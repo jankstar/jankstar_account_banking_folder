@@ -1,0 +1,11 @@
+#
+msgid ""
+msgstr "Content-Type: text/plain; charset=utf-8\n"
+
+msgctxt "model:ir.ui.menu,name:menu_sfirm"
+msgid "SFirm"
+msgstr "SFirm"
+
+msgctxt "model:ir.ui.menu,name:menu_sfirm_configuration"
+msgid "SFirm"
+msgstr "SFirm"

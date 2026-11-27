@@ -1,0 +1,70 @@
+# Bytecode und Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.mypy_cache/
+.pytest_cache/
+
+# Virtuelle Umgebungen
+venv/
+env/
+.venv/
+.venv
+
+# Distribution / Packaging
+.Python
+build/
+_build/
+develop-eggs/
+dist/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Logs und Datenbanken
+*.log
+local.sqlite
+local.db
+.DS_Store
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.sublime-*
+
+# Umgebungsvariablen
+.env
+.env.local
+
+# Tests/Coverage
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.hypothesis/
+TEST-*.xml
+coverage.xml
+
+# Claude Code
+.claude/
+CLAUDE.md
+*.skill
+
+# Spezifikation (nicht im Repository)
+specs/
+# Referenzdokumente (SFirm-Leitfäden, ISO-20022-Schemas) - ausdrücklich, falls
+# specs/ später ins Repository kommt
+specs/referenz/
+
+# Lokale Austauschverzeichnisse und echte Bankdateien (nur Abnahme S07, nie im Repository)
+IN_CAMT/
+OUT_PAIN/

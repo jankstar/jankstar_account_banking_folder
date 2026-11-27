@@ -1,0 +1,68 @@
+################
+Account DE SFirm
+################
+
+The *Account DE SFirm* module connects Tryton to the banking software
+SFirm through shared directories.
+
+SFirm is the only participant with a bank connection and EBICS keys;
+Tryton reads and writes files only:
+
+* bank statements (camt.053, optionally camt.052 and camt.054) exported
+  by SFirm are read from the directory ``IN_CAMT``;
+* SEPA messages (pain.001 credit transfers, pain.008 direct debits)
+  created by Tryton are written to the directory ``OUT_PAIN``, where SFirm
+  picks them up.
+
+The module is a file transport layer only: bank statements are parsed by
+``account_statement_sepa``, payment files are created by
+``account_payment_sepa``, and matching against open items is done by
+``account_statement_rule`` (optional). The module adds the templates
+pain.001.001.09 and pain.008.001.08, which Tryton 8.0 does not provide.
+
+Status
+******
+
+In development, not yet usable. The module can be activated (block
+S01: packaging, menu folders *Financial › Configuration › SFirm* and
+*Financial › SFirm*, module tests); no functionality is available yet.
+
+Planned:
+
+* Exchange directories per company, optionally per bank account, with a
+  check of the directories.
+* Import of statements by cron and button, one transaction per file,
+  duplicate check, archive and error folders, list of the imported files.
+* Export of SEPA messages when they are set to done, by cron and button;
+  files are written atomically and never twice.
+
+Dependencies
+************
+
+* Tryton 8.0 modules: ``company``, ``bank``, ``account_statement``,
+  ``account_statement_sepa``, ``account_payment``,
+  ``account_payment_sepa``; optional ``account_statement_rule``.
+* Python 3.10 to 3.13 with ``lxml`` and ``genshi`` (dependencies of
+  Tryton).
+* Database: PostgreSQL in production; SQLite only for development and
+  tests.
+
+Tests
+*****
+
+The tests run without a database server (SQLite in memory), without
+network and in temporary directories only:
+
+.. code-block:: bash
+
+    TRYTOND_CONFIG=/dev/null TRYTOND_DATABASE_URI=sqlite:// DB_NAME=:memory: \
+        python -m unittest discover -s tests
+
+To run them against PostgreSQL, set ``TRYTOND_DATABASE_URI`` to the
+server and ``DB_NAME`` to a test database; the tests about locking run
+only there.
+
+License
+*******
+
+GPL-3.0-or-later, see ``LICENSE`` and ``COPYRIGHT``.
