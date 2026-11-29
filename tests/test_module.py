@@ -2,6 +2,7 @@
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 import contextlib
+import datetime
 import os
 import tempfile
 from unittest.mock import patch
@@ -31,7 +32,6 @@ FOLDERS = {
     'camt_error_path': 'camt_fehler',
     'pain_path': 'OUT_PAIN',
     'pain_staging_path': 'pain_staging',
-    'pain_archive_path': 'pain_archiv',
     }
 
 
@@ -263,8 +263,8 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
         self.assertTrue(directory.camt_apply_rules)
         self.assertIsNotNone(directory.pain_export_since)
         self.assertEqual(directory.camt_path, 'Ges1/IN_CAMT')
-        Directory.write([directory], {'pain_archive_path': 'Ges1\\pain'})
-        self.assertEqual(directory.pain_archive_path, 'Ges1/pain')
+        Directory.write([directory], {'pain_staging_path': 'Ges1\\pain'})
+        self.assertEqual(directory.pain_staging_path, 'Ges1/pain')
 
     def test_directory_rejected(self):
         "F-CONF-01, -02, -03, -05, -06, required fields and directions"
@@ -296,7 +296,7 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
                 ("F-CONF-01 drive", {'pain_path': 'C:\\OUT_PAIN'},
                     'without drive'),
                 ("F-CONF-01 UNC",
-                    {'pain_archive_path': '\\\\Server\\Share\\Archiv'},
+                    {'pain_staging_path': '\\\\Server\\Share\\Archiv'},
                     'without UNC'),
                 ("F-CONF-01 parent", {'camt_error_path': 'Ges1/../x'},
                     'must not contain ".."'),
@@ -319,7 +319,7 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
                     'of the active exchange directory'),
                 ("F-CONF-05 other nested",
                     {'first': {'companies': ['company2'], 'prefix': 'Ges2',
-                            'pain_archive_path': 'Ges1/OUT_PAIN/Archiv'}},
+                            'pain_staging_path': 'Ges1/OUT_PAIN/tmp'}},
                     'of the active exchange directory'),
                 ("F-CONF-05 other parent folder",
                     {'first': {'companies': ['company2'], 'prefix': 'Ges2',
@@ -509,8 +509,7 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
         pool = Pool()
         Directory = pool.get('sfirm.directory')
         company1, *_ = self.setup_companies()
-        directory = self.create_directory(
-            [company1], 'Ges1', pain_archive_path=None)
+        directory = self.create_directory([company1], 'Ges1')
         transaction = Transaction()
 
         def check(root):
@@ -735,14 +734,107 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
         self.assertIn((False, "Umzug"), rows)
         self.assertEqual(rows[-1], (True, None))
 
-        # a copy is a new directory without archive fields
-        self.archive([directory], reason="Kopie")
-        copy, = Directory.copy([directory])
-        self.assertTrue(copy.active)
-        self.assertIsNone(copy.archive_reason)
-        self.assertIsNone(copy.archived_at)
-        self.assertIsNotNone(copy.pain_export_since)
-        self.assertEqual(copy.camt_path, directory.camt_path)
+    # S02.2
+
+    @with_transaction()
+    def test_no_pain_archive_path(self):
+        "S02.2 (D9 (9)): pain_archive_path is removed"
+        pool = Pool()
+        Directory = pool.get('sfirm.directory')
+        View = pool.get('ir.ui.view')
+        Translation = pool.get('ir.translation')
+        self.assertNotIn('pain_archive_path', Directory._fields)
+        self.assertNotIn('pain_archive_path', Directory.fields_get())
+        for view in View.search([('model', '=', 'sfirm.directory')]):
+            self.assertNotIn('pain_archive_path', view.arch or '')
+        self.assertFalse(Translation.search([
+                    ('module', '=', 'account_de_sfirm'),
+                    ('name', 'like', '%pain_archive_path%'),
+                    ]))
+        po_file = os.path.join(
+            os.path.dirname(__file__), '..', 'locale', 'de.po')
+        with open(po_file, encoding='utf-8') as fp:
+            self.assertNotIn('pain_archive_path', fp.read())
+
+    @with_transaction()
+    def test_copy_archived(self):
+        """S02.2: the copy is archived with reason, folders free only after
+        a change, active only with Reactivate"""
+        pool = Pool()
+        Directory = pool.get('sfirm.directory')
+        company1, *_ = self.setup_companies()
+        user = create_user('admin1', [company1], [ADMIN])
+        active = self.create_directory([company1], 'Ges1')
+        archived = self.create_directory(
+            [company1], 'Alt', bank_accounts=[
+                create_bank_account(company1.party, TEST_IBAN_3)])
+        self.archive([archived], reason="Umzug")
+        since = datetime.datetime(2000, 1, 1)
+        Directory.write([active, archived], {'pain_export_since': since})
+
+        for original in [active, archived]:
+            with self.subTest(original=original.name), as_user(user):
+                copy, = Directory.copy([Directory(original.id)])
+            copy = Directory(copy.id)
+            original = Directory(original.id)
+            self.assertNotEqual(copy, original)
+            self.assertFalse(copy.active)
+            self.assertEqual(
+                copy.archive_reason, "Copy of %s" % original.name)
+            self.assertEqual(copy.archived_by, user)
+            self.assertIsNotNone(copy.archived_at)
+            self.assertGreater(copy.pain_export_since, since)
+            self.assertEqual(copy.camt_path, original.camt_path)
+            self.assertEqual(copy.companies, original.companies)
+            # the original is unchanged
+            self.assertEqual(original.pain_export_since, since)
+        self.assertEqual(Directory.search([]), [active])
+
+    def test_copy_reactivate(self):
+        "S02.2: Reactivate of the copy (F-CONF-05), history of the copy"
+        def setup():
+            Directory = Pool().get('sfirm.directory')
+            company1, *_ = self.setup_companies()
+            original = self.create_directory([company1], 'Ges1')
+            copy, = Directory.copy([original])
+            return Directory, original, copy
+
+        def unchanged():
+            Directory, original, copy = setup()
+            Directory.reactivate([copy])
+        self.assertRejected(
+            "copy with the folders of the original", unchanged,
+            'of the active exchange directory')
+
+        @with_transaction()
+        def changed():
+            Directory, original, copy = setup()
+            # the archived copy can be changed, its folders are free
+            values = directory_values([], 'Ges2')
+            del values['name'], values['companies']
+            Directory.write([copy], values)
+            # a second generic directory of the company: with bank account
+            account = create_bank_account(
+                original.companies[0].party, TEST_IBAN_3)
+            Directory.write([copy], {
+                    'bank_accounts': [('add', [account.id])]})
+            Directory.reactivate([copy])
+            copy = Directory(copy.id)
+            self.assertTrue(copy.active)
+            self.assertIsNone(copy.archived_at)
+            self.assertIsNone(copy.archived_by)
+            self.assertIsNone(copy.archive_reason)
+
+            cursor = Transaction().connection.cursor()
+            history = Directory.__table_history__()
+            cursor.execute(*history.select(
+                    history.active, history.archive_reason,
+                    where=history.id == copy.id,
+                    order_by=[Column(history, '__id').asc]))
+            rows = cursor.fetchall()
+            self.assertEqual(rows[0], (False, "Copy of Directory Ges1"))
+            self.assertEqual(rows[-1], (True, None))
+        changed()
 
 
 del ModuleTestCase

@@ -73,6 +73,9 @@ copyright notices and license terms. -->
         <record model="ir.message" id="msg_directory_relation">
             <field name="text">The companies and bank accounts of an exchange directory can only be changed in the exchange directory.</field>
         </record>
+        <record model="ir.message" id="msg_directory_copy_reason">
+            <field name="text">Copy of %(directory)s</field>
+        </record>
         <record model="ir.message" id="msg_directory_archive_reason">
             <field name="text">To archive, enter a reason and confirm.</field>
         </record>

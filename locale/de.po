@@ -78,10 +78,6 @@ msgctxt "field:sfirm.directory,name:"
 msgid "Name"
 msgstr "Name"
 
-msgctxt "field:sfirm.directory,pain_archive_path:"
-msgid "Payment Archive Folder"
-msgstr "Archivordner Zahlungen"
-
 msgctxt "field:sfirm.directory,pain_export:"
 msgid "Submit Payments"
 msgstr "Zahlungen übergeben"
@@ -184,14 +180,6 @@ msgid "The companies whose bank files are exchanged through this directory."
 msgstr ""
 "Die Unternehmen, deren Bankdateien über dieses Austauschverzeichnis "
 "ausgetauscht werden."
-
-msgctxt "help:sfirm.directory,pain_archive_path:"
-msgid ""
-"Optional folder of Tryton for a copy of each submitted file, relative to the"
-" root; not inside the folders of SFirm."
-msgstr ""
-"Optionaler Ordner von Tryton für eine Kopie jeder übergebenen Datei, relativ"
-" zur Wurzel; nicht in den Ordnern von SFirm."
 
 msgctxt "help:sfirm.directory,pain_export_since:"
 msgid "Only messages created from this time on are submitted automatically."
@@ -372,6 +360,11 @@ msgid ""
 msgstr ""
 "Sie können das Austauschverzeichnis „%(directory)s“ nicht ändern, weil Sie "
 "nicht allen seinen Unternehmen angehören."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_directory_copy_reason"
+msgid "Copy of %(directory)s"
+msgstr "Kopie von %(directory)s"
 
 msgctxt "model:ir.message,text:msg_directory_delete"
 msgid "Exchange directories are not deleted but archived."

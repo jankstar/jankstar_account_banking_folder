@@ -21,18 +21,20 @@ logger = logging.getLogger('trytond.modules.account_de_sfirm')
 #: All folder fields of a directory (F-CONF-05)
 PATH_FIELDS = [
     'camt_path', 'camt_archive_path', 'camt_error_path',
-    'pain_path', 'pain_staging_path', 'pain_archive_path',
+    'pain_path', 'pain_staging_path',
     ]
 #: Folder fields per direction; IN_CAMT is read and written, the others
 #: only written (F-CONF-09)
 CAMT_PATH_FIELDS = ['camt_path', 'camt_archive_path', 'camt_error_path']
-PAIN_PATH_FIELDS = ['pain_path', 'pain_staging_path', 'pain_archive_path']
+PAIN_PATH_FIELDS = ['pain_path', 'pain_staging_path']
 READ_PATH_FIELDS = {'camt_path'}
 #: Fields set only by the buttons Archive and Reactivate (D7)
 ARCHIVE_FIELDS = ['active', 'archived_at', 'archived_by', 'archive_reason']
 #: Context key of the directory for the changes of its relations (F14);
 #: keys with "_" are removed from the context of a client call
 RELATION_CONTEXT = '_sfirm_directory_relation'
+#: Context key of copy(): the copy is created archived (S02.2)
+COPY_CONTEXT = '_sfirm_directory_copy'
 
 _CAMT_STATES = {
     'required': Bool(Eval('camt_import')),
@@ -135,12 +137,6 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         help="Folder of Tryton where the payment files are written before "
         "they are submitted, relative to the root; on the same share as "
         "the payment folder, not inside the folders of SFirm.")
-    pain_archive_path = fields.Char(
-        "Payment Archive Folder", states={
-            'invisible': ~Eval('pain_export'),
-            },
-        help="Optional folder of Tryton for a copy of each submitted file, "
-        "relative to the root; not inside the folders of SFirm.")
     pain_export_since = fields.DateTime(
         "Submit Since", states=_PAIN_STATES,
         help="Only messages created from this time on are submitted "
@@ -259,9 +255,10 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                         ('id', 'not in', [d.id for d in active]),
                         ('active', '=', True),
                         ])
+                # folders first: the most useful finding for a copy (S02.2)
+                cls.check_other_paths(active, others)
                 cls.check_generic(active, others)
                 cls.check_bank_accounts(active, others)
-                cls.check_other_paths(active, others)
 
     def check_direction(self):
         "At least one direction"
@@ -415,7 +412,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
 
     @classmethod
     def create(cls, vlist):
-        if _external():
+        if _external() and not Transaction().context.get(COPY_CONTEXT):
             for values in vlist:
                 if (values.get('active', True) is not True
                         or any(values.get(n) for n in ARCHIVE_FIELDS[1:])):
@@ -448,15 +445,22 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
 
     @classmethod
     def copy(cls, directories, default=None):
+        """S02.2 (variant a): the copy is created archived with the reason
+        "Copy of <name>"; the archive fields of the original are not taken
+        over. It becomes active only with Reactivate (F-CONF-02, -03, -05);
+        F-CONF-07 applies to the creation as before"""
         default = default.copy() if default is not None else {}
-        # D7: a copy is a new directory without archive fields
-        default.setdefault('active', True)
-        for name in ARCHIVE_FIELDS[1:]:
-            default.setdefault(name, None)
+        now = datetime.datetime.now()
+        default['active'] = False
+        default['archived_at'] = now
+        default['archived_by'] = Transaction().user
+        default['archive_reason'] = lambda data: gettext(
+            'account_de_sfirm.msg_directory_copy_reason',
+            directory=data['name'])
         # the protection of the start of operation from the copy on
-        default.setdefault(
-            'pain_export_since', lambda data: datetime.datetime.now())
-        return super().copy(directories, default=default)
+        default['pain_export_since'] = now
+        with Transaction().set_context(**{COPY_CONTEXT: True}):
+            return super().copy(directories, default=default)
 
     def _write_internal(self, values):
         "Change of the server code, logged in ir.model.log"

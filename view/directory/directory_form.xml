@@ -47,8 +47,6 @@ copyright notices and license terms. -->
             <field name="pain_path"/>
             <label name="pain_staging_path"/>
             <field name="pain_staging_path"/>
-            <label name="pain_archive_path"/>
-            <field name="pain_archive_path"/>
             <label name="pain_export_since"/>
             <field name="pain_export_since"/>
         </page>

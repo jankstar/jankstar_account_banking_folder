@@ -70,9 +70,8 @@ and enters them in the exchange directory:
 
 * the folders of SFirm: statements (``IN_CAMT``) and payments
   (``OUT_PAIN``);
-* the folders of Tryton only: statement archive, statement errors, payment
-  staging (on the same share as ``OUT_PAIN``) and, optionally, payment
-  archive.
+* the folders of Tryton only: statement archive, statement errors and
+  payment staging (on the same share as ``OUT_PAIN``).
 
 No folder may be the same as another or lie inside another, within one
 exchange directory and over all active exchange directories.
