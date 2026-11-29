@@ -2,6 +2,508 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
+msgctxt "field:sfirm.directory,active:"
+msgid "Active"
+msgstr "Aktiv"
+
+msgctxt "field:sfirm.directory,archive_reason:"
+msgid "Archive Reason"
+msgstr "Begründung der Archivierung"
+
+msgctxt "field:sfirm.directory,archived_at:"
+msgid "Archived at"
+msgstr "Archiviert am"
+
+msgctxt "field:sfirm.directory,archived_by:"
+msgid "Archived by"
+msgstr "Archiviert von"
+
+msgctxt "field:sfirm.directory,bank_accounts:"
+msgid "Bank Accounts"
+msgstr "Bankkonten"
+
+msgctxt "field:sfirm.directory,camt_052:"
+msgid "camt.052 (Intraday)"
+msgstr "camt.052 (Vormerkposten)"
+
+msgctxt "field:sfirm.directory,camt_053:"
+msgid "camt.053 (Statement)"
+msgstr "camt.053 (Kontoauszug)"
+
+msgctxt "field:sfirm.directory,camt_054:"
+msgid "camt.054 (Debit/Credit Notification)"
+msgstr "camt.054 (Sammlerauflösung)"
+
+msgctxt "field:sfirm.directory,camt_apply_rules:"
+msgid "Apply Statement Rules"
+msgstr "Kontoauszugsregeln anwenden"
+
+msgctxt "field:sfirm.directory,camt_archive_path:"
+msgid "Statement Archive Folder"
+msgstr "Archivordner Kontoauszüge"
+
+msgctxt "field:sfirm.directory,camt_error_path:"
+msgid "Statement Error Folder"
+msgstr "Fehlerordner Kontoauszüge"
+
+msgctxt "field:sfirm.directory,camt_import:"
+msgid "Import Statements"
+msgstr "Kontoauszüge einlesen"
+
+msgctxt "field:sfirm.directory,camt_min_age:"
+msgid "Minimum Age"
+msgstr "Mindestalter"
+
+msgctxt "field:sfirm.directory,camt_path:"
+msgid "Statement Folder (IN_CAMT)"
+msgstr "Eingang Kontoauszüge (IN_CAMT)"
+
+msgctxt "field:sfirm.directory,camt_pattern:"
+msgid "File Pattern"
+msgstr "Dateimuster"
+
+msgctxt "field:sfirm.directory,companies:"
+msgid "Companies"
+msgstr "Unternehmen"
+
+msgctxt "field:sfirm.directory,company_parties:"
+msgid "Company Parties"
+msgstr "Parteien der Unternehmen"
+
+msgctxt "field:sfirm.directory,exchange_enabled:"
+msgid "File Exchange"
+msgstr "Dateiaustausch"
+
+msgctxt "field:sfirm.directory,name:"
+msgid "Name"
+msgstr "Name"
+
+msgctxt "field:sfirm.directory,pain_archive_path:"
+msgid "Payment Archive Folder"
+msgstr "Archivordner Zahlungen"
+
+msgctxt "field:sfirm.directory,pain_export:"
+msgid "Submit Payments"
+msgstr "Zahlungen übergeben"
+
+msgctxt "field:sfirm.directory,pain_export_since:"
+msgid "Submit Since"
+msgstr "Übergabe ab"
+
+msgctxt "field:sfirm.directory,pain_path:"
+msgid "Payment Folder (OUT_PAIN)"
+msgstr "Ausgang Zahlungen (OUT_PAIN)"
+
+msgctxt "field:sfirm.directory,pain_staging_path:"
+msgid "Payment Staging Folder"
+msgstr "Bereitstellungsordner Zahlungen"
+
+msgctxt "field:sfirm.directory,root:"
+msgid "Root"
+msgstr "Wurzel"
+
+msgctxt "field:sfirm.directory-bank.account,bank_account:"
+msgid "Bank Account"
+msgstr "Bankkonto"
+
+msgctxt "field:sfirm.directory-bank.account,directory:"
+msgid "Directory"
+msgstr "Austauschverzeichnis"
+
+msgctxt "field:sfirm.directory-company.company,company:"
+msgid "Company"
+msgstr "Unternehmen"
+
+msgctxt "field:sfirm.directory-company.company,directory:"
+msgid "Directory"
+msgstr "Austauschverzeichnis"
+
+msgctxt "field:sfirm.directory.archive.start,confirm:"
+msgid "Yes, archive the directories"
+msgstr "Ja, die Austauschverzeichnisse archivieren"
+
+msgctxt "field:sfirm.directory.archive.start,directories:"
+msgid "Directories"
+msgstr "Austauschverzeichnisse"
+
+msgctxt "field:sfirm.directory.archive.start,reason:"
+msgid "Reason"
+msgstr "Begründung"
+
+msgctxt "help:sfirm.directory,active:"
+msgid "Changed only with the buttons Archive and Reactivate."
+msgstr ""
+"Wird nur über die Schaltflächen Archivieren und Reaktivieren geändert."
+
+msgctxt "help:sfirm.directory,bank_accounts:"
+msgid ""
+"Limit the directory to these bank accounts of the companies.\n"
+"Leave empty for all bank accounts of the companies."
+msgstr ""
+"Das Austauschverzeichnis auf diese Bankkonten der Unternehmen beschränken.\n"
+"Leer lassen für alle Bankkonten der Unternehmen."
+
+msgctxt "help:sfirm.directory,camt_apply_rules:"
+msgid "Apply the statement rules to the imported statements."
+msgstr "Die Kontoauszugsregeln auf die eingelesenen Kontoauszüge anwenden."
+
+msgctxt "help:sfirm.directory,camt_archive_path:"
+msgid ""
+"Folder of Tryton for the imported and ignored files, relative to the root; "
+"not inside the folders of SFirm."
+msgstr ""
+"Ordner von Tryton für eingelesene und ignorierte Dateien, relativ zur "
+"Wurzel; nicht in den Ordnern von SFirm."
+
+msgctxt "help:sfirm.directory,camt_error_path:"
+msgid ""
+"Folder of Tryton for duplicates and erroneous files, relative to the root; "
+"not inside the folders of SFirm."
+msgstr ""
+"Ordner von Tryton für Duplikate und fehlerhafte Dateien, relativ zur Wurzel;"
+" nicht in den Ordnern von SFirm."
+
+msgctxt "help:sfirm.directory,camt_min_age:"
+msgid "Minimum age of a file in seconds before it is imported."
+msgstr "Mindestalter einer Datei in Sekunden, bevor sie eingelesen wird."
+
+msgctxt "help:sfirm.directory,camt_path:"
+msgid ""
+"Folder where SFirm puts the statements, relative to the root of the exchange"
+" directories."
+msgstr ""
+"Ordner, in den SFirm die Kontoauszüge legt, relativ zur Wurzel der "
+"Austauschverzeichnisse."
+
+msgctxt "help:sfirm.directory,camt_pattern:"
+msgid "Patterns of the statement files, separated by spaces."
+msgstr "Muster der Auszugsdateien, durch Leerzeichen getrennt."
+
+msgctxt "help:sfirm.directory,companies:"
+msgid "The companies whose bank files are exchanged through this directory."
+msgstr ""
+"Die Unternehmen, deren Bankdateien über dieses Austauschverzeichnis "
+"ausgetauscht werden."
+
+msgctxt "help:sfirm.directory,pain_archive_path:"
+msgid ""
+"Optional folder of Tryton for a copy of each submitted file, relative to the"
+" root; not inside the folders of SFirm."
+msgstr ""
+"Optionaler Ordner von Tryton für eine Kopie jeder übergebenen Datei, relativ"
+" zur Wurzel; nicht in den Ordnern von SFirm."
+
+msgctxt "help:sfirm.directory,pain_export_since:"
+msgid "Only messages created from this time on are submitted automatically."
+msgstr ""
+"Automatisch übergeben werden nur Nachrichten, die ab diesem Zeitpunkt "
+"erstellt wurden."
+
+msgctxt "help:sfirm.directory,pain_path:"
+msgid ""
+"Folder where SFirm picks up the payment files, relative to the root of the "
+"exchange directories."
+msgstr ""
+"Ordner, aus dem SFirm die Zahlungsdateien abholt, relativ zur Wurzel der "
+"Austauschverzeichnisse."
+
+msgctxt "help:sfirm.directory,pain_staging_path:"
+msgid ""
+"Folder of Tryton where the payment files are written before they are "
+"submitted, relative to the root; on the same share as the payment folder, "
+"not inside the folders of SFirm."
+msgstr ""
+"Ordner von Tryton, in den die Zahlungsdateien vor der Übergabe geschrieben "
+"werden, relativ zur Wurzel; auf derselben Freigabe wie der Ausgang "
+"Zahlungen, nicht in den Ordnern von SFirm."
+
+msgctxt "help:sfirm.directory.archive.start,confirm:"
+msgid ""
+"Archived directories are not processed any more; their folders can be used "
+"by other directories."
+msgstr ""
+"Archivierte Austauschverzeichnisse werden nicht mehr verarbeitet; ihre "
+"Ordner können von anderen Austauschverzeichnissen genutzt werden."
+
+msgctxt "model:ir.action,name:act_directory_form"
+msgid "SFirm Directories"
+msgstr "SFirm-Verzeichnisse"
+
+msgctxt "model:ir.action,name:wizard_directory_archive"
+msgid "Archive"
+msgstr "Archivieren"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_directory_form_domain_active"
+msgid "Active"
+msgstr "Aktiv"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_directory_form_domain_archived"
+msgid "Archived"
+msgstr "Archiviert"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_check_failed"
+msgid "Exchange directory \"%(directory)s\": %(count)s folder(s) with findings."
+msgstr "Austauschverzeichnis „%(directory)s“: %(count)s Ordner mit Befund."
+
+msgctxt "model:ir.message,text:msg_check_folder_ok"
+msgid "ready"
+msgstr "bereit"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_check_line"
+msgid "%(field)s \"%(path)s\": %(finding)s"
+msgstr "%(field)s „%(path)s“: %(finding)s"
+
+msgctxt "model:ir.message,text:msg_check_missing"
+msgid "does not exist (Tryton creates no folders)"
+msgstr "nicht vorhanden (Tryton legt keine Ordner an)"
+
+msgctxt "model:ir.message,text:msg_check_no_read_write"
+msgid "no access to read and write"
+msgstr "kein Recht zum Lesen und Schreiben"
+
+msgctxt "model:ir.message,text:msg_check_no_write"
+msgid "no access to write"
+msgstr "kein Recht zum Schreiben"
+
+msgctxt "model:ir.message,text:msg_check_not_directory"
+msgid "is not a folder"
+msgstr "ist kein Ordner"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_check_ok"
+msgid "Exchange directory \"%(directory)s\": all folders are ready."
+msgstr "Austauschverzeichnis „%(directory)s“: alle Ordner sind bereit."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_check_other_device"
+msgid "not on the same share as the %(field)s"
+msgstr "nicht auf derselben Freigabe wie %(field)s"
+
+msgctxt "model:ir.message,text:msg_check_outside_root"
+msgid "lies outside the root of the exchange directories"
+msgstr "liegt außerhalb der Wurzel der Austauschverzeichnisse"
+
+msgctxt "model:ir.message,text:msg_config_exchange_disabled"
+msgid ""
+"The file exchange with SFirm is switched off on this server (option "
+"\"exchange\" in the section [account_de_sfirm]); no file is read or written."
+msgstr ""
+"Der Dateiaustausch mit SFirm ist auf diesem Server ausgeschaltet (Option "
+"„exchange“ im Abschnitt [account_de_sfirm]); es wird keine Datei gelesen "
+"oder geschrieben."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_config_exchange_invalid"
+msgid ""
+"The value \"%(value)s\" of the option \"exchange\" in the section "
+"[account_de_sfirm] is not valid; use True or False."
+msgstr ""
+"Der Wert „%(value)s“ der Option „exchange“ im Abschnitt [account_de_sfirm] "
+"ist ungültig; zulässig sind True und False."
+
+msgctxt "model:ir.message,text:msg_config_root_missing"
+msgid ""
+"The root of the exchange directories is not configured (option \"roots\" in "
+"the section [account_de_sfirm] of the server configuration); no file is read"
+" or written."
+msgstr ""
+"Die Wurzel der Austauschverzeichnisse ist nicht konfiguriert (Option „roots“"
+" im Abschnitt [account_de_sfirm] der Serverkonfiguration); es wird keine "
+"Datei gelesen oder geschrieben."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_config_root_multiple"
+msgid ""
+"The server configuration lists %(count)s roots of the exchange directories; "
+"only one root is supported."
+msgstr ""
+"Die Serverkonfiguration nennt %(count)s Wurzeln der Austauschverzeichnisse; "
+"unterstützt wird nur eine Wurzel."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_config_root_relative"
+msgid "The root \"%(root)s\" of the exchange directories is not an absolute path."
+msgstr ""
+"Die Wurzel „%(root)s“ der Austauschverzeichnisse ist kein absoluter Pfad."
+
+msgctxt "model:ir.message,text:msg_directory_archive_fields"
+msgid ""
+"Exchange directories are archived and reactivated only with the buttons "
+"\"Archive\" and \"Reactivate\"."
+msgstr ""
+"Austauschverzeichnisse werden nur über die Schaltflächen „Archivieren“ und "
+"„Reaktivieren“ archiviert und reaktiviert."
+
+msgctxt "model:ir.message,text:msg_directory_archive_reason"
+msgid "To archive, enter a reason and confirm."
+msgstr "Zum Archivieren eine Begründung eingeben und bestätigen."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_directory_bank_account_company"
+msgid ""
+"The bank account \"%(account)s\" does not belong to a company of the "
+"exchange directory \"%(directory)s\"."
+msgstr ""
+"Das Bankkonto „%(account)s“ gehört zu keinem Unternehmen des "
+"Austauschverzeichnisses „%(directory)s“."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_directory_bank_account_unique"
+msgid ""
+"The bank account \"%(account)s\" of the exchange directory \"%(directory)s\""
+" is already in the active exchange directory \"%(other)s\"."
+msgstr ""
+"Das Bankkonto „%(account)s“ des Austauschverzeichnisses „%(directory)s“ "
+"steht bereits im aktiven Austauschverzeichnis „%(other)s“."
+
+msgctxt "model:ir.message,text:msg_directory_camt_min_age"
+msgid "The minimum age of the statement files must not be negative."
+msgstr "Das Mindestalter der Auszugsdateien darf nicht negativ sein."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_directory_company_access"
+msgid ""
+"You cannot change the exchange directory \"%(directory)s\" because you do "
+"not have access to all its companies."
+msgstr ""
+"Sie können das Austauschverzeichnis „%(directory)s“ nicht ändern, weil Sie "
+"nicht allen seinen Unternehmen angehören."
+
+msgctxt "model:ir.message,text:msg_directory_delete"
+msgid "Exchange directories are not deleted but archived."
+msgstr "Austauschverzeichnisse werden nicht gelöscht, sondern archiviert."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_directory_direction"
+msgid ""
+"The exchange directory \"%(directory)s\" must import statements or submit "
+"payments."
+msgstr ""
+"Das Austauschverzeichnis „%(directory)s“ muss Kontoauszüge einlesen oder "
+"Zahlungen übergeben."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_directory_generic"
+msgid ""
+"The company \"%(company)s\" already has the active exchange directory "
+"\"%(other)s\" without bank accounts; \"%(directory)s\" needs bank accounts."
+msgstr ""
+"Das Unternehmen „%(company)s“ hat bereits das aktive Austauschverzeichnis "
+"„%(other)s“ ohne Bankkonten; „%(directory)s“ braucht Bankkonten."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_directory_path_nested"
+msgid ""
+"In the exchange directory \"%(directory)s\" the folder \"%(path)s\" "
+"(%(field)s) is the same as or nested with the folder \"%(other_path)s\" "
+"(%(other_field)s)."
+msgstr ""
+"Im Austauschverzeichnis „%(directory)s“ ist der Ordner „%(path)s“ "
+"(%(field)s) gleich dem Ordner „%(other_path)s“ (%(other_field)s) oder mit "
+"ihm verschachtelt."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_directory_path_other"
+msgid ""
+"The folder \"%(path)s\" (%(field)s) of the exchange directory "
+"\"%(directory)s\" is the same as or nested with the folder "
+"\"%(other_path)s\" (%(other_field)s) of the active exchange directory "
+"\"%(other)s\"."
+msgstr ""
+"Der Ordner „%(path)s“ (%(field)s) des Austauschverzeichnisses "
+"„%(directory)s“ ist gleich dem Ordner „%(other_path)s“ (%(other_field)s) des"
+" aktiven Austauschverzeichnisses „%(other)s“ oder mit ihm verschachtelt."
+
+msgctxt "model:ir.message,text:msg_directory_relation"
+msgid ""
+"The companies and bank accounts of an exchange directory can only be changed"
+" in the exchange directory."
+msgstr ""
+"Unternehmen und Bankkonten eines Austauschverzeichnisses können nur im "
+"Austauschverzeichnis geändert werden."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_path_absolute"
+msgid ""
+"The folder \"%(path)s\" (%(field)s) of the exchange directory "
+"\"%(directory)s\" must be relative to the root, without leading separator."
+msgstr ""
+"Der Ordner „%(path)s“ (%(field)s) des Austauschverzeichnisses "
+"„%(directory)s“ muss relativ zur Wurzel sein, ohne führenden Trenner."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_path_current"
+msgid ""
+"The folder \"%(path)s\" (%(field)s) of the exchange directory "
+"\"%(directory)s\" must not contain \".\"."
+msgstr ""
+"Der Ordner „%(path)s“ (%(field)s) des Austauschverzeichnisses "
+"„%(directory)s“ darf kein „.“ enthalten."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_path_drive"
+msgid ""
+"The folder \"%(path)s\" (%(field)s) of the exchange directory "
+"\"%(directory)s\" must be relative to the root, without drive."
+msgstr ""
+"Der Ordner „%(path)s“ (%(field)s) des Austauschverzeichnisses "
+"„%(directory)s“ muss relativ zur Wurzel sein, ohne Laufwerk."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_path_empty_part"
+msgid ""
+"The folder \"%(path)s\" (%(field)s) of the exchange directory "
+"\"%(directory)s\" must not contain empty parts."
+msgstr ""
+"Der Ordner „%(path)s“ (%(field)s) des Austauschverzeichnisses "
+"„%(directory)s“ darf keine leeren Teile enthalten."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_path_parent"
+msgid ""
+"The folder \"%(path)s\" (%(field)s) of the exchange directory "
+"\"%(directory)s\" must not contain \"..\"."
+msgstr ""
+"Der Ordner „%(path)s“ (%(field)s) des Austauschverzeichnisses "
+"„%(directory)s“ darf kein „..“ enthalten."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_path_unc"
+msgid ""
+"The folder \"%(path)s\" (%(field)s) of the exchange directory "
+"\"%(directory)s\" must be relative to the root, without UNC server."
+msgstr ""
+"Der Ordner „%(path)s“ (%(field)s) des Austauschverzeichnisses "
+"„%(directory)s“ muss relativ zur Wurzel sein, ohne UNC-Server."
+
+msgctxt "model:ir.message,text:msg_root_not_configured"
+msgid "not configured"
+msgstr "nicht konfiguriert"
+
+msgctxt "model:ir.model.button,string:directory_archive_button"
+msgid "Archive"
+msgstr "Archivieren"
+
+msgctxt "model:ir.model.button,string:directory_check_directories_button"
+msgid "Check Directories"
+msgstr "Verzeichnisse prüfen"
+
+msgctxt "model:ir.model.button,string:directory_reactivate_button"
+msgid "Reactivate"
+msgstr "Reaktivieren"
+
+msgctxt "model:ir.rule.group,name:rule_group_directory_companies"
+msgid "User in companies"
+msgstr "Benutzer im Unternehmen"
+
+msgctxt "model:ir.ui.menu,name:menu_directory_form"
+msgid "SFirm Directories"
+msgstr "SFirm-Verzeichnisse"
+
 msgctxt "model:ir.ui.menu,name:menu_sfirm"
 msgid "SFirm"
 msgstr "SFirm"
@@ -9,3 +511,43 @@ msgstr "SFirm"
 msgctxt "model:ir.ui.menu,name:menu_sfirm_configuration"
 msgid "SFirm"
 msgstr "SFirm"
+
+msgctxt "model:sfirm.directory,string:"
+msgid "SFirm Exchange Directory"
+msgstr "SFirm-Austauschverzeichnis"
+
+msgctxt "model:sfirm.directory-bank.account,string:"
+msgid "SFirm Exchange Directory - Bank Account"
+msgstr "SFirm-Austauschverzeichnis - Bankkonto"
+
+msgctxt "model:sfirm.directory-company.company,string:"
+msgid "SFirm Exchange Directory - Company"
+msgstr "SFirm-Austauschverzeichnis - Unternehmen"
+
+msgctxt "model:sfirm.directory.archive.start,string:"
+msgid "Archive SFirm Exchange Directory"
+msgstr "SFirm-Austauschverzeichnis archivieren"
+
+msgctxt "view:sfirm.directory:"
+msgid "Archive"
+msgstr "Archiv"
+
+msgctxt "view:sfirm.directory:"
+msgid "Formats"
+msgstr "Formate"
+
+msgctxt "view:sfirm.directory:"
+msgid "Payments (pain)"
+msgstr "Zahlungen (pain)"
+
+msgctxt "view:sfirm.directory:"
+msgid "Statements (camt)"
+msgstr "Kontoauszüge (camt)"
+
+msgctxt "wizard_button:sfirm.directory.archive,start,archive:"
+msgid "Archive"
+msgstr "Archivieren"
+
+msgctxt "wizard_button:sfirm.directory.archive,start,end:"
+msgid "Cancel"
+msgstr "Abbrechen"

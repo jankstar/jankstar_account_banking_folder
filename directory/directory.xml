@@ -1,0 +1,219 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<tryton>
+    <data>
+        <record model="ir.ui.view" id="directory_view_form">
+            <field name="model">sfirm.directory</field>
+            <field name="type">form</field>
+            <field name="name">directory/directory_form</field>
+        </record>
+        <record model="ir.ui.view" id="directory_view_list">
+            <field name="model">sfirm.directory</field>
+            <field name="type">tree</field>
+            <field name="name">directory/directory_list</field>
+        </record>
+
+        <record model="ir.action.act_window" id="act_directory_form">
+            <field name="name">SFirm Directories</field>
+            <field name="res_model">sfirm.directory</field>
+        </record>
+        <record model="ir.action.act_window.view" id="act_directory_form_view1">
+            <field name="sequence" eval="10"/>
+            <field name="view" ref="directory_view_list"/>
+            <field name="act_window" ref="act_directory_form"/>
+        </record>
+        <record model="ir.action.act_window.view" id="act_directory_form_view2">
+            <field name="sequence" eval="20"/>
+            <field name="view" ref="directory_view_form"/>
+            <field name="act_window" ref="act_directory_form"/>
+        </record>
+        <record model="ir.action.act_window.domain" id="act_directory_form_domain_active">
+            <field name="name">Active</field>
+            <field name="sequence" eval="10"/>
+            <field name="domain" eval="[('active', '=', True)]" pyson="1"/>
+            <field name="act_window" ref="act_directory_form"/>
+        </record>
+        <record model="ir.action.act_window.domain" id="act_directory_form_domain_archived">
+            <field name="name">Archived</field>
+            <field name="sequence" eval="20"/>
+            <field name="domain" eval="[('active', '=', False)]" pyson="1"/>
+            <field name="act_window" ref="act_directory_form"/>
+        </record>
+
+        <!-- Financial > Configuration > SFirm > SFirm Directories (F6:
+             no entry in the operation folder menu_sfirm) -->
+        <menuitem
+            parent="menu_sfirm_configuration"
+            action="act_directory_form"
+            sequence="10"
+            id="menu_directory_form"/>
+
+        <!-- Rights (working paper S02 ch. 4.5): administration reads,
+             writes and creates; statement and payment only read (without
+             menu); nobody deletes (D7) -->
+        <record model="ir.model.access" id="access_directory">
+            <field name="model">sfirm.directory</field>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_account_admin">
+            <field name="model">sfirm.directory</field>
+            <field name="group" ref="account.group_account_admin"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_statement">
+            <field name="model">sfirm.directory</field>
+            <field name="group" ref="account_statement.group_statement"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_payment">
+            <field name="model">sfirm.directory</field>
+            <field name="group" ref="account_payment.group_payment"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+
+        <!-- Relations (F14): read only; changed only through the
+             Many2Many fields of the directory -->
+        <record model="ir.model.access" id="access_directory_company">
+            <field name="model">sfirm.directory-company.company</field>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_company_account_admin">
+            <field name="model">sfirm.directory-company.company</field>
+            <field name="group" ref="account.group_account_admin"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_company_statement">
+            <field name="model">sfirm.directory-company.company</field>
+            <field name="group" ref="account_statement.group_statement"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_company_payment">
+            <field name="model">sfirm.directory-company.company</field>
+            <field name="group" ref="account_payment.group_payment"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_bank_account">
+            <field name="model">sfirm.directory-bank.account</field>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_bank_account_account_admin">
+            <field name="model">sfirm.directory-bank.account</field>
+            <field name="group" ref="account.group_account_admin"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_bank_account_statement">
+            <field name="model">sfirm.directory-bank.account</field>
+            <field name="group" ref="account_statement.group_statement"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+        <record model="ir.model.access" id="access_directory_bank_account_payment">
+            <field name="model">sfirm.directory-bank.account</field>
+            <field name="group" ref="account_payment.group_payment"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_delete" eval="False"/>
+        </record>
+
+        <!-- Record rule: visible when one of its companies is a company of
+             the user (F-CONF-07 for changes in the code) -->
+        <record model="ir.rule.group" id="rule_group_directory_companies">
+            <field name="name">User in companies</field>
+            <field name="model">sfirm.directory</field>
+            <field name="global_p" eval="True"/>
+        </record>
+        <record model="ir.rule" id="rule_directory_companies">
+            <field name="domain"
+                eval="[('companies', 'in', Eval('companies', []))]"
+                pyson="1"/>
+            <field name="rule_group" ref="rule_group_directory_companies"/>
+        </record>
+
+        <!-- Buttons only for the accounting administration -->
+        <record model="ir.model.button" id="directory_check_directories_button">
+            <field name="model">sfirm.directory</field>
+            <field name="name">check_directories</field>
+            <field name="string">Check Directories</field>
+        </record>
+        <record model="ir.model.button-res.group" id="directory_check_directories_button_group_account_admin">
+            <field name="button" ref="directory_check_directories_button"/>
+            <field name="group" ref="account.group_account_admin"/>
+        </record>
+        <record model="ir.model.button" id="directory_archive_button">
+            <field name="model">sfirm.directory</field>
+            <field name="name">archive</field>
+            <field name="string">Archive</field>
+        </record>
+        <record model="ir.model.button-res.group" id="directory_archive_button_group_account_admin">
+            <field name="button" ref="directory_archive_button"/>
+            <field name="group" ref="account.group_account_admin"/>
+        </record>
+        <record model="ir.model.button" id="directory_reactivate_button">
+            <field name="model">sfirm.directory</field>
+            <field name="name">reactivate</field>
+            <field name="string">Reactivate</field>
+        </record>
+        <record model="ir.model.button-res.group" id="directory_reactivate_button_group_account_admin">
+            <field name="button" ref="directory_reactivate_button"/>
+            <field name="group" ref="account.group_account_admin"/>
+        </record>
+
+        <!-- Dialog "Archive" (D7) -->
+        <record model="ir.ui.view" id="directory_archive_start_view_form">
+            <field name="model">sfirm.directory.archive.start</field>
+            <field name="type">form</field>
+            <field name="name">directory/directory_archive_start_form</field>
+        </record>
+        <record model="ir.action.wizard" id="wizard_directory_archive">
+            <field name="name">Archive</field>
+            <field name="wiz_name">sfirm.directory.archive</field>
+            <field name="model">sfirm.directory</field>
+        </record>
+        <record model="ir.action-res.group" id="wizard_directory_archive_group_account_admin">
+            <field name="action" ref="wizard_directory_archive"/>
+            <field name="group" ref="account.group_account_admin"/>
+        </record>
+    </data>
+    <data depends="account_statement_rule">
+        <record model="ir.ui.view" id="directory_view_form_statement_rule">
+            <field name="model">sfirm.directory</field>
+            <field name="inherit" ref="directory_view_form"/>
+            <field name="name">directory/directory_form_statement_rule</field>
+        </record>
+    </data>
+</tryton>

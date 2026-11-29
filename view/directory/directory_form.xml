@@ -1,0 +1,69 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<form>
+    <label name="name"/>
+    <field name="name"/>
+    <label name="active"/>
+    <field name="active"/>
+    <label name="root"/>
+    <field name="root"/>
+    <label name="exchange_enabled"/>
+    <field name="exchange_enabled"/>
+    <field name="companies" colspan="2"/>
+    <field name="bank_accounts" colspan="2"/>
+    <field name="company_parties" invisible="1" colspan="4"/>
+    <notebook colspan="4">
+        <page string="Statements (camt)" id="camt">
+            <label name="camt_import"/>
+            <field name="camt_import"/>
+            <newline/>
+            <label name="camt_path"/>
+            <field name="camt_path"/>
+            <label name="camt_pattern"/>
+            <field name="camt_pattern"/>
+            <label name="camt_archive_path"/>
+            <field name="camt_archive_path"/>
+            <label name="camt_error_path"/>
+            <field name="camt_error_path"/>
+            <label name="camt_min_age"/>
+            <field name="camt_min_age"/>
+            <newline/>
+            <group id="formats" string="Formats" colspan="4" col="6">
+                <label name="camt_053"/>
+                <field name="camt_053"/>
+                <label name="camt_052"/>
+                <field name="camt_052"/>
+                <label name="camt_054"/>
+                <field name="camt_054"/>
+            </group>
+        </page>
+        <page string="Payments (pain)" id="pain">
+            <label name="pain_export"/>
+            <field name="pain_export"/>
+            <newline/>
+            <label name="pain_path"/>
+            <field name="pain_path"/>
+            <label name="pain_staging_path"/>
+            <field name="pain_staging_path"/>
+            <label name="pain_archive_path"/>
+            <field name="pain_archive_path"/>
+            <label name="pain_export_since"/>
+            <field name="pain_export_since"/>
+        </page>
+        <page string="Archive" id="archive">
+            <label name="archived_at"/>
+            <field name="archived_at"/>
+            <label name="archived_by"/>
+            <field name="archived_by"/>
+            <separator name="archive_reason" colspan="4"/>
+            <field name="archive_reason" colspan="4"/>
+        </page>
+    </notebook>
+    <group id="buttons" colspan="4" col="-1">
+        <button name="check_directories" icon="tryton-search"/>
+        <button name="archive" icon="tryton-archive"/>
+        <button name="reactivate" icon="tryton-unarchive"/>
+    </group>
+</form>

@@ -1,0 +1,688 @@
+# This file is part of the account_de_sfirm module for Tryton.
+# The COPYRIGHT file at the top level of this repository contains the full
+# copyright notices and license terms.
+import datetime
+import logging
+
+from trytond.exceptions import UserError
+from trytond.i18n import gettext
+from trytond.model import ModelSQL, ModelView, fields
+from trytond.model.exceptions import AccessError, ValidationError
+from trytond.pool import Pool, PoolMeta
+from trytond.pyson import Bool, Eval
+from trytond.transaction import Transaction, without_check_access
+from trytond.wizard import Button, StateTransition, StateView, Wizard
+
+from ..core import config, paths
+from ..core.history import HistoryMixin
+
+logger = logging.getLogger('trytond.modules.account_de_sfirm')
+
+#: All folder fields of a directory (F-CONF-05)
+PATH_FIELDS = [
+    'camt_path', 'camt_archive_path', 'camt_error_path',
+    'pain_path', 'pain_staging_path', 'pain_archive_path',
+    ]
+#: Folder fields per direction; IN_CAMT is read and written, the others
+#: only written (F-CONF-09)
+CAMT_PATH_FIELDS = ['camt_path', 'camt_archive_path', 'camt_error_path']
+PAIN_PATH_FIELDS = ['pain_path', 'pain_staging_path', 'pain_archive_path']
+READ_PATH_FIELDS = {'camt_path'}
+#: Fields set only by the buttons Archive and Reactivate (D7)
+ARCHIVE_FIELDS = ['active', 'archived_at', 'archived_by', 'archive_reason']
+#: Context key of the directory for the changes of its relations (F14);
+#: keys with "_" are removed from the context of a client call
+RELATION_CONTEXT = '_sfirm_directory_relation'
+
+_CAMT_STATES = {
+    'required': Bool(Eval('camt_import')),
+    'invisible': ~Eval('camt_import'),
+    }
+_PAIN_STATES = {
+    'required': Bool(Eval('pain_export')),
+    'invisible': ~Eval('pain_export'),
+    }
+_PATH_REASONS = {
+    paths.ABSOLUTE: 'msg_path_absolute',
+    paths.DRIVE: 'msg_path_drive',
+    paths.UNC: 'msg_path_unc',
+    paths.PARENT: 'msg_path_parent',
+    paths.CURRENT: 'msg_path_current',
+    paths.EMPTY_PART: 'msg_path_empty_part',
+    }
+_FINDINGS = {
+    paths.MISSING: 'msg_check_missing',
+    paths.NOT_DIRECTORY: 'msg_check_not_directory',
+    paths.OUTSIDE_ROOT: 'msg_check_outside_root',
+    paths.ROOT_INVALID: 'msg_check_outside_root',
+    }
+
+
+def _external():
+    "True for a client call with access check"
+    transaction = Transaction()
+    return bool(transaction.user and transaction.check_access)
+
+
+class Directory(HistoryMixin, ModelSQL, ModelView):
+    __name__ = 'sfirm.directory'
+    __string__ = "SFirm Exchange Directory"
+
+    name = fields.Char("Name", required=True)
+    active = fields.Boolean(
+        "Active", readonly=True,
+        help="Changed only with the buttons Archive and Reactivate.")
+    companies = fields.Many2Many(
+        'sfirm.directory-company.company', 'directory', 'company',
+        "Companies", required=True,
+        help="The companies whose bank files are exchanged through this "
+        "directory.")
+    company_parties = fields.Function(fields.Many2Many(
+            'party.party', None, None, "Company Parties"),
+        'on_change_with_company_parties')
+    bank_accounts = fields.Many2Many(
+        'sfirm.directory-bank.account', 'directory', 'bank_account',
+        "Bank Accounts",
+        domain=[
+            ('owners', 'in', Eval('company_parties', [])),
+            ],
+        help="Limit the directory to these bank accounts of the companies.\n"
+        "Leave empty for all bank accounts of the companies.")
+
+    archived_at = fields.DateTime("Archived at", readonly=True)
+    archived_by = fields.Many2One('res.user', "Archived by", readonly=True)
+    archive_reason = fields.Text("Archive Reason", readonly=True)
+
+    camt_import = fields.Boolean("Import Statements")
+    camt_path = fields.Char(
+        "Statement Folder (IN_CAMT)", states=_CAMT_STATES,
+        help="Folder where SFirm puts the statements, relative to the root "
+        "of the exchange directories.")
+    camt_archive_path = fields.Char(
+        "Statement Archive Folder", states=_CAMT_STATES,
+        help="Folder of Tryton for the imported and ignored files, relative "
+        "to the root; not inside the folders of SFirm.")
+    camt_error_path = fields.Char(
+        "Statement Error Folder", states=_CAMT_STATES,
+        help="Folder of Tryton for duplicates and erroneous files, relative "
+        "to the root; not inside the folders of SFirm.")
+    camt_pattern = fields.Char(
+        "File Pattern", states=_CAMT_STATES,
+        help="Patterns of the statement files, separated by spaces.")
+    camt_052 = fields.Boolean(
+        "camt.052 (Intraday)", states={
+            'invisible': ~Eval('camt_import'),
+            })
+    camt_053 = fields.Boolean(
+        "camt.053 (Statement)", states={
+            'invisible': ~Eval('camt_import'),
+            })
+    camt_054 = fields.Boolean(
+        "camt.054 (Debit/Credit Notification)", states={
+            'invisible': ~Eval('camt_import'),
+            })
+    camt_min_age = fields.Integer(
+        "Minimum Age", states=_CAMT_STATES,
+        help="Minimum age of a file in seconds before it is imported.")
+
+    pain_export = fields.Boolean("Submit Payments")
+    pain_path = fields.Char(
+        "Payment Folder (OUT_PAIN)", states=_PAIN_STATES,
+        help="Folder where SFirm picks up the payment files, relative to "
+        "the root of the exchange directories.")
+    pain_staging_path = fields.Char(
+        "Payment Staging Folder", states=_PAIN_STATES,
+        help="Folder of Tryton where the payment files are written before "
+        "they are submitted, relative to the root; on the same share as "
+        "the payment folder, not inside the folders of SFirm.")
+    pain_archive_path = fields.Char(
+        "Payment Archive Folder", states={
+            'invisible': ~Eval('pain_export'),
+            },
+        help="Optional folder of Tryton for a copy of each submitted file, "
+        "relative to the root; not inside the folders of SFirm.")
+    pain_export_since = fields.DateTime(
+        "Submit Since", states=_PAIN_STATES,
+        help="Only messages created from this time on are submitted "
+        "automatically.")
+
+    root = fields.Function(fields.Char("Root"), 'get_root')
+    exchange_enabled = fields.Function(
+        fields.Boolean("File Exchange"), 'get_exchange_enabled')
+
+    @classmethod
+    def __setup__(cls):
+        super().__setup__()
+        cls._order.insert(0, ('name', 'ASC'))
+        cls._buttons.update({
+                'check_directories': {
+                    'invisible': ~Eval('active'),
+                    'depends': ['active'],
+                    },
+                'archive': {
+                    'invisible': ~Eval('active'),
+                    'depends': ['active'],
+                    },
+                'reactivate': {
+                    'invisible': Bool(Eval('active')),
+                    'depends': ['active'],
+                    },
+                })
+
+    @staticmethod
+    def default_active():
+        return True
+
+    @staticmethod
+    def default_companies():
+        company = Transaction().context.get('company')
+        return [company] if company is not None else []
+
+    @staticmethod
+    def default_camt_import():
+        return True
+
+    @staticmethod
+    def default_camt_pattern():
+        return '*.xml'
+
+    @staticmethod
+    def default_camt_052():
+        return False
+
+    @staticmethod
+    def default_camt_053():
+        return True
+
+    @staticmethod
+    def default_camt_054():
+        return False
+
+    @staticmethod
+    def default_camt_min_age():
+        return 30
+
+    @staticmethod
+    def default_pain_export():
+        return True
+
+    @staticmethod
+    def default_pain_export_since():
+        return datetime.datetime.now()
+
+    @fields.depends('companies')
+    def on_change_with_company_parties(self, name=None):
+        return [c.party.id for c in (self.companies or []) if c.party]
+
+    @classmethod
+    def get_root(cls, directories, name):
+        try:
+            value = config.root()
+        except UserError:
+            value = gettext('account_de_sfirm.msg_root_not_configured')
+        return {d.id: value for d in directories}
+
+    @classmethod
+    def get_exchange_enabled(cls, directories, name):
+        try:
+            value = config.exchange_enabled()
+        except UserError:
+            value = False
+        return {d.id: value for d in directories}
+
+    # Paths: "\" -> "/", without trailing separator (F-CONF-01)
+
+    @classmethod
+    def preprocess_values(cls, mode, values):
+        values = super().preprocess_values(mode, values)
+        for name in PATH_FIELDS:
+            if name in values:
+                values[name] = paths.clean(values[name])
+        return values
+
+    # Validation (working paper S02 ch. 4.2)
+
+    @classmethod
+    def validate(cls, directories):
+        super().validate(directories)
+        with without_check_access():
+            directories = cls.browse(directories)
+            for directory in directories:
+                directory.check_direction()
+                directory.check_camt_min_age()
+                directory.check_relative_paths()
+                directory.check_own_paths()
+                directory.check_bank_account_companies()
+            active = [d for d in directories if d.active]
+            if active:
+                others = cls.search([
+                        ('id', 'not in', [d.id for d in active]),
+                        ('active', '=', True),
+                        ])
+                cls.check_generic(active, others)
+                cls.check_bank_accounts(active, others)
+                cls.check_other_paths(active, others)
+
+    def check_direction(self):
+        "At least one direction"
+        if not self.camt_import and not self.pain_export:
+            raise ValidationError(gettext(
+                    'account_de_sfirm.msg_directory_direction',
+                    directory=self.rec_name))
+
+    def check_camt_min_age(self):
+        "Minimum age not negative"
+        if self.camt_min_age is not None and self.camt_min_age < 0:
+            raise ValidationError(gettext(
+                    'account_de_sfirm.msg_directory_camt_min_age'))
+
+    def _path_items(self):
+        "Set folder fields of the active directions"
+        names = []
+        if self.camt_import:
+            names.extend(CAMT_PATH_FIELDS)
+        if self.pain_export:
+            names.extend(PAIN_PATH_FIELDS)
+        return [(n, getattr(self, n)) for n in names if getattr(self, n)]
+
+    def _field_string(self, name):
+        return self.__class__.fields_get([name])[name]['string']
+
+    def check_relative_paths(self):
+        "F-CONF-01: all paths relative to the root"
+        for name in PATH_FIELDS:
+            path = getattr(self, name)
+            if not path:
+                continue
+            try:
+                paths.check_relative(path)
+            except paths.PathError as exception:
+                raise ValidationError(gettext(
+                        'account_de_sfirm.' + _PATH_REASONS[exception.code],
+                        path=path,
+                        field=self._field_string(name),
+                        directory=self.rec_name))
+
+    def check_own_paths(self):
+        "F-CONF-05 within the directory"
+        items = self._path_items()
+        for i, (name, path) in enumerate(items):
+            for other_name, other_path in items[i + 1:]:
+                if paths.nested(path, other_path):
+                    raise ValidationError(gettext(
+                            'account_de_sfirm.msg_directory_path_nested',
+                            directory=self.rec_name,
+                            path=path, field=self._field_string(name),
+                            other_path=other_path,
+                            other_field=self._field_string(other_name)))
+
+    @classmethod
+    def check_other_paths(cls, directories, others):
+        "F-CONF-05 over all active directories"
+        checked = list(others)
+        for directory in directories:
+            for other in checked:
+                for name, path in directory._path_items():
+                    for other_name, other_path in other._path_items():
+                        if paths.nested(path, other_path):
+                            raise ValidationError(gettext(
+                                    'account_de_sfirm'
+                                    '.msg_directory_path_other',
+                                    directory=directory.rec_name,
+                                    path=path,
+                                    field=directory._field_string(name),
+                                    other=other.rec_name,
+                                    other_path=other_path,
+                                    other_field=other._field_string(
+                                        other_name)))
+            checked.append(directory)
+
+    @classmethod
+    def check_generic(cls, directories, others):
+        "F-CONF-02: per company at most one active directory without accounts"
+        generic = {}
+        for directory in list(others) + list(directories):
+            if directory.bank_accounts:
+                continue
+            for company in directory.companies:
+                generic.setdefault(company, []).append(directory)
+        for directory in directories:
+            if directory.bank_accounts:
+                continue
+            for company in directory.companies:
+                for other in generic[company]:
+                    if other != directory:
+                        raise ValidationError(gettext(
+                                'account_de_sfirm.msg_directory_generic',
+                                directory=directory.rec_name,
+                                company=company.rec_name,
+                                other=other.rec_name))
+
+    @classmethod
+    def check_bank_accounts(cls, directories, others):
+        "F-CONF-03: a bank account in only one active directory"
+        owner = {}
+        for directory in list(others) + list(directories):
+            for account in directory.bank_accounts:
+                owner.setdefault(account, []).append(directory)
+        for directory in directories:
+            for account in directory.bank_accounts:
+                for other in owner[account]:
+                    if other != directory:
+                        raise ValidationError(gettext(
+                                'account_de_sfirm'
+                                '.msg_directory_bank_account_unique',
+                                directory=directory.rec_name,
+                                account=account.rec_name,
+                                other=other.rec_name))
+
+    def check_bank_account_companies(self):
+        "F-CONF-06: the bank accounts belong to a company of the directory"
+        parties = {c.party for c in self.companies}
+        for account in self.bank_accounts:
+            if not parties.intersection(account.owners):
+                raise ValidationError(gettext(
+                        'account_de_sfirm'
+                        '.msg_directory_bank_account_company',
+                        directory=self.rec_name,
+                        account=account.rec_name))
+
+    # Changes (F-CONF-07, D7, F14)
+
+    @classmethod
+    def check_companies_access(cls, directories):
+        """F-CONF-07: only a user of all companies of the directory may
+        change it; only for client calls"""
+        if not _external():
+            return
+        pool = Pool()
+        User = pool.get('res.user')
+        with without_check_access():
+            user = User(Transaction().user)
+            allowed = {c.id for c in user.companies}
+            for directory in cls.browse(directories):
+                if not {c.id for c in directory.companies} <= allowed:
+                    raise AccessError(gettext(
+                            'account_de_sfirm.msg_directory_company_access',
+                            directory=directory.rec_name))
+
+    @classmethod
+    def _check_archive_values(cls, values):
+        "D7: the archive fields only through the buttons"
+        if _external() and any(n in values for n in ARCHIVE_FIELDS):
+            raise AccessError(gettext(
+                    'account_de_sfirm.msg_directory_archive_fields'))
+
+    @classmethod
+    def create(cls, vlist):
+        if _external():
+            for values in vlist:
+                if (values.get('active', True) is not True
+                        or any(values.get(n) for n in ARCHIVE_FIELDS[1:])):
+                    raise AccessError(gettext(
+                            'account_de_sfirm.msg_directory_archive_fields'))
+        with Transaction().set_context(**{RELATION_CONTEXT: True}):
+            directories = super().create(vlist)
+        cls.check_companies_access(directories)
+        return directories
+
+    @classmethod
+    def write(cls, *args):
+        actions = iter(args)
+        all_directories = []
+        for directories, values in zip(actions, actions):
+            cls._check_archive_values(values)
+            all_directories.extend(directories)
+        cls.check_companies_access(all_directories)
+        with Transaction().set_context(**{RELATION_CONTEXT: True}):
+            super().write(*args)
+        cls.check_companies_access(all_directories)
+
+    @classmethod
+    def delete(cls, directories):
+        "D7: never delete, archive"
+        if directories:
+            raise AccessError(gettext(
+                    'account_de_sfirm.msg_directory_delete'))
+        super().delete(directories)
+
+    @classmethod
+    def copy(cls, directories, default=None):
+        default = default.copy() if default is not None else {}
+        # D7: a copy is a new directory without archive fields
+        default.setdefault('active', True)
+        for name in ARCHIVE_FIELDS[1:]:
+            default.setdefault(name, None)
+        # the protection of the start of operation from the copy on
+        default.setdefault(
+            'pain_export_since', lambda data: datetime.datetime.now())
+        return super().copy(directories, default=default)
+
+    def _write_internal(self, values):
+        "Change of the server code, logged in ir.model.log"
+        with without_check_access(), \
+                Transaction().set_context(_log=True):
+            self.__class__.write([self], values)
+
+    # Buttons
+
+    @classmethod
+    @ModelView.button
+    def check_directories(cls, directories):
+        """Check the folders (F-CONF-08, F-CONF-09); nothing is created,
+        written or deleted (F-CONF-04, D5); one notification per directory
+        (F7)"""
+        root = config.check_access()
+        for directory in directories:
+            findings = directory.folder_findings(root)
+            failed = [f for f in findings if f[2]]
+            if failed:
+                icon = 'tryton-warning'
+                label = gettext(
+                    'account_de_sfirm.msg_check_failed',
+                    directory=directory.rec_name, count=len(failed))
+            else:
+                icon = 'tryton-info'
+                label = gettext(
+                    'account_de_sfirm.msg_check_ok',
+                    directory=directory.rec_name)
+            # res.notification.description is a Char: no new lines
+            description = '; '.join(
+                gettext('account_de_sfirm.msg_check_line',
+                    field=directory._field_string(name), path=path,
+                    finding=finding or gettext(
+                        'account_de_sfirm.msg_check_folder_ok'))
+                for name, path, finding in findings)
+            logger.info(
+                "check of exchange directory %s: %s folder(s) with findings",
+                directory.id, len(failed))
+            cls.notify_user(
+                [directory], icon, label, description=description)
+
+    def folder_findings(self, root):
+        """(field, path, finding text or None) per folder of the active
+        directions (F-CONF-09)"""
+        result = []
+        resolved = {}
+        for name, path in self._path_items():
+            try:
+                target = paths.resolve(root, path)
+            except paths.PathError as exception:
+                message = _FINDINGS.get(exception.code)
+                if message is None:
+                    message = _PATH_REASONS[exception.code]
+                result.append((name, path, gettext(
+                            'account_de_sfirm.' + message,
+                            path=path, field=self._field_string(name),
+                            directory=self.rec_name)))
+                continue
+            codes = paths.check_folder(
+                target, read=name in READ_PATH_FIELDS)
+            if codes:
+                code, = codes
+                if code == paths.NO_ACCESS:
+                    message = gettext(
+                        'account_de_sfirm.msg_check_no_read_write'
+                        if name in READ_PATH_FIELDS
+                        else 'account_de_sfirm.msg_check_no_write')
+                else:
+                    message = gettext('account_de_sfirm.' + _FINDINGS[code])
+                result.append((name, path, message))
+                continue
+            resolved[name] = target
+            result.append((name, path, None))
+        # staging on the same device as OUT_PAIN (D5, D6)
+        if 'pain_staging_path' in resolved and 'pain_path' in resolved:
+            if not paths.same_device(
+                    resolved['pain_staging_path'], resolved['pain_path']):
+                result = [
+                    (n, p, f if n != 'pain_staging_path' else gettext(
+                            'account_de_sfirm.msg_check_other_device',
+                            field=self._field_string('pain_path')))
+                    for n, p, f in result]
+        return result
+
+    @classmethod
+    @ModelView.button_action('account_de_sfirm.wizard_directory_archive')
+    def archive(cls, directories):
+        pass
+
+    @classmethod
+    @ModelView.button
+    def reactivate(cls, directories):
+        """D7: active again, archive fields cleared; validate checks
+        F-CONF-02, -03, -05 again"""
+        cls.check_companies_access(directories)
+        for directory in directories:
+            if directory.active:
+                continue
+            directory._write_internal({
+                    'active': True,
+                    'archived_at': None,
+                    'archived_by': None,
+                    'archive_reason': None,
+                    })
+
+
+class DirectoryRelationMixin(HistoryMixin):
+    """Relations of the directory with history (D7); changed only through
+    the Many2Many field of the directory (F14): no access rights of their
+    own, the directory sets the context of its create and write"""
+    __slots__ = ()
+
+    @classmethod
+    def _check_through_directory(cls):
+        if not Transaction().context.get(RELATION_CONTEXT):
+            raise AccessError(gettext(
+                    'account_de_sfirm.msg_directory_relation'))
+
+    @classmethod
+    def create(cls, vlist):
+        cls._check_through_directory()
+        with without_check_access():
+            return super().create(vlist)
+
+    @classmethod
+    def write(cls, *args):
+        raise AccessError(gettext('account_de_sfirm.msg_directory_relation'))
+
+    @classmethod
+    def delete(cls, records):
+        if records:
+            cls._check_through_directory()
+        with without_check_access():
+            super().delete(records)
+
+
+class DirectoryCompany(DirectoryRelationMixin, ModelSQL):
+    __name__ = 'sfirm.directory-company.company'
+    __string__ = "SFirm Exchange Directory - Company"
+
+    directory = fields.Many2One(
+        'sfirm.directory', "Directory", required=True, ondelete='CASCADE')
+    company = fields.Many2One(
+        'company.company', "Company", required=True, ondelete='RESTRICT')
+
+
+class DirectoryBankAccount(DirectoryRelationMixin, ModelSQL):
+    __name__ = 'sfirm.directory-bank.account'
+    __string__ = "SFirm Exchange Directory - Bank Account"
+
+    directory = fields.Many2One(
+        'sfirm.directory', "Directory", required=True, ondelete='CASCADE')
+    bank_account = fields.Many2One(
+        'bank.account', "Bank Account", required=True, ondelete='RESTRICT')
+
+
+class DirectoryStatementRule(metaclass=PoolMeta):
+    "Only with account_statement_rule (extras_depend)"
+    __name__ = 'sfirm.directory'
+
+    camt_apply_rules = fields.Boolean(
+        "Apply Statement Rules", states={
+            'invisible': ~Eval('camt_import'),
+            },
+        help="Apply the statement rules to the imported statements.")
+
+    @staticmethod
+    def default_camt_apply_rules():
+        return True
+
+
+class DirectoryArchiveStart(ModelView):
+    __name__ = 'sfirm.directory.archive.start'
+    __string__ = "Archive SFirm Exchange Directory"
+
+    directories = fields.Many2Many(
+        'sfirm.directory', None, None, "Directories", readonly=True)
+    reason = fields.Text("Reason", required=True)
+    confirm = fields.Boolean(
+        "Yes, archive the directories",
+        help="Archived directories are not processed any more; their "
+        "folders can be used by other directories.")
+
+
+class DirectoryArchive(Wizard):
+    "Archive exchange directories with confirmation and reason (D7)"
+    __name__ = 'sfirm.directory.archive'
+
+    start = StateView(
+        'sfirm.directory.archive.start',
+        'account_de_sfirm.directory_archive_start_view_form', [
+            Button("Cancel", 'end', 'tryton-cancel'),
+            Button("Archive", 'archive', 'tryton-ok', default=True,
+                states={
+                    'readonly': (~Eval('confirm', False)
+                        | ~Eval('reason')),
+                    }),
+            ])
+    archive = StateTransition()
+
+    def default_start(self, fields):
+        return {
+            'directories': [d.id for d in self.records if d.active],
+            'confirm': False,
+            }
+
+    def transition_archive(self):
+        pool = Pool()
+        ModelAccess = pool.get('ir.model.access')
+        Directory = pool.get('sfirm.directory')
+        # the server checks confirmation and reason again
+        reason = (self.start.reason or '').strip()
+        if not self.start.confirm or not reason:
+            raise UserError(gettext(
+                    'account_de_sfirm.msg_directory_archive_reason'))
+        ModelAccess.check(Directory.__name__, 'write')
+        directories = [d for d in self.records if d.active]
+        Directory.check_companies_access(directories)
+        now = datetime.datetime.now()
+        user = Transaction().user
+        for directory in directories:
+            directory._write_internal({
+                    'active': False,
+                    'archived_at': now,
+                    'archived_by': user,
+                    'archive_reason': reason,
+                    })
+        return 'end'

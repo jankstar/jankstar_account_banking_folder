@@ -1,0 +1,110 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<tryton>
+    <data grouped="1">
+        <record model="ir.message" id="msg_config_root_missing">
+            <field name="text">The root of the exchange directories is not configured (option "roots" in the section [account_de_sfirm] of the server configuration); no file is read or written.</field>
+        </record>
+        <record model="ir.message" id="msg_config_root_multiple">
+            <field name="text">The server configuration lists %(count)s roots of the exchange directories; only one root is supported.</field>
+        </record>
+        <record model="ir.message" id="msg_config_root_relative">
+            <field name="text">The root "%(root)s" of the exchange directories is not an absolute path.</field>
+        </record>
+        <record model="ir.message" id="msg_config_exchange_invalid">
+            <field name="text">The value "%(value)s" of the option "exchange" in the section [account_de_sfirm] is not valid; use True or False.</field>
+        </record>
+        <record model="ir.message" id="msg_config_exchange_disabled">
+            <field name="text">The file exchange with SFirm is switched off on this server (option "exchange" in the section [account_de_sfirm]); no file is read or written.</field>
+        </record>
+        <record model="ir.message" id="msg_root_not_configured">
+            <field name="text">not configured</field>
+        </record>
+        <record model="ir.message" id="msg_directory_camt_min_age">
+            <field name="text">The minimum age of the statement files must not be negative.</field>
+        </record>
+        <record model="ir.message" id="msg_directory_direction">
+            <field name="text">The exchange directory "%(directory)s" must import statements or submit payments.</field>
+        </record>
+        <record model="ir.message" id="msg_path_absolute">
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must be relative to the root, without leading separator.</field>
+        </record>
+        <record model="ir.message" id="msg_path_drive">
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must be relative to the root, without drive.</field>
+        </record>
+        <record model="ir.message" id="msg_path_unc">
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must be relative to the root, without UNC server.</field>
+        </record>
+        <record model="ir.message" id="msg_path_parent">
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must not contain "..".</field>
+        </record>
+        <record model="ir.message" id="msg_path_current">
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must not contain ".".</field>
+        </record>
+        <record model="ir.message" id="msg_path_empty_part">
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must not contain empty parts.</field>
+        </record>
+        <record model="ir.message" id="msg_directory_path_nested">
+            <field name="text">In the exchange directory "%(directory)s" the folder "%(path)s" (%(field)s) is the same as or nested with the folder "%(other_path)s" (%(other_field)s).</field>
+        </record>
+        <record model="ir.message" id="msg_directory_path_other">
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" is the same as or nested with the folder "%(other_path)s" (%(other_field)s) of the active exchange directory "%(other)s".</field>
+        </record>
+        <record model="ir.message" id="msg_directory_generic">
+            <field name="text">The company "%(company)s" already has the active exchange directory "%(other)s" without bank accounts; "%(directory)s" needs bank accounts.</field>
+        </record>
+        <record model="ir.message" id="msg_directory_bank_account_unique">
+            <field name="text">The bank account "%(account)s" of the exchange directory "%(directory)s" is already in the active exchange directory "%(other)s".</field>
+        </record>
+        <record model="ir.message" id="msg_directory_bank_account_company">
+            <field name="text">The bank account "%(account)s" does not belong to a company of the exchange directory "%(directory)s".</field>
+        </record>
+        <record model="ir.message" id="msg_directory_company_access">
+            <field name="text">You cannot change the exchange directory "%(directory)s" because you do not have access to all its companies.</field>
+        </record>
+        <record model="ir.message" id="msg_directory_archive_fields">
+            <field name="text">Exchange directories are archived and reactivated only with the buttons "Archive" and "Reactivate".</field>
+        </record>
+        <record model="ir.message" id="msg_directory_delete">
+            <field name="text">Exchange directories are not deleted but archived.</field>
+        </record>
+        <record model="ir.message" id="msg_directory_relation">
+            <field name="text">The companies and bank accounts of an exchange directory can only be changed in the exchange directory.</field>
+        </record>
+        <record model="ir.message" id="msg_directory_archive_reason">
+            <field name="text">To archive, enter a reason and confirm.</field>
+        </record>
+        <record model="ir.message" id="msg_check_ok">
+            <field name="text">Exchange directory "%(directory)s": all folders are ready.</field>
+        </record>
+        <record model="ir.message" id="msg_check_failed">
+            <field name="text">Exchange directory "%(directory)s": %(count)s folder(s) with findings.</field>
+        </record>
+        <record model="ir.message" id="msg_check_line">
+            <field name="text">%(field)s "%(path)s": %(finding)s</field>
+        </record>
+        <record model="ir.message" id="msg_check_folder_ok">
+            <field name="text">ready</field>
+        </record>
+        <record model="ir.message" id="msg_check_missing">
+            <field name="text">does not exist (Tryton creates no folders)</field>
+        </record>
+        <record model="ir.message" id="msg_check_not_directory">
+            <field name="text">is not a folder</field>
+        </record>
+        <record model="ir.message" id="msg_check_outside_root">
+            <field name="text">lies outside the root of the exchange directories</field>
+        </record>
+        <record model="ir.message" id="msg_check_no_read_write">
+            <field name="text">no access to read and write</field>
+        </record>
+        <record model="ir.message" id="msg_check_no_write">
+            <field name="text">no access to write</field>
+        </record>
+        <record model="ir.message" id="msg_check_other_device">
+            <field name="text">not on the same share as the %(field)s</field>
+        </record>
+    </data>
+</tryton>

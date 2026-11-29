@@ -23,14 +23,19 @@ pain.001.001.09 and pain.008.001.08, which Tryton 8.0 does not provide.
 Status
 ******
 
-In development, not yet usable. The module can be activated (block
-S01: packaging, menu folders *Financial › Configuration › SFirm* and
-*Financial › SFirm*, module tests); no functionality is available yet.
+In development, not yet usable for the file exchange.
+
+Available:
+
+* Exchange directories (*Financial › Configuration › SFirm › SFirm
+  Directories*) for one or more companies, optionally limited to bank
+  accounts, with folders relative to the root configured in
+  ``trytond.conf`` (see ``doc/configuration.rst``), separate folders for
+  SFirm and Tryton, the button *Check Directories* (checks only, creates
+  and writes nothing), history, and archiving instead of deleting.
 
 Planned:
 
-* Exchange directories per company, optionally per bank account, with a
-  check of the directories.
 * Import of statements by cron and button, one transaction per file,
   duplicate check, archive and error folders, list of the imported files.
 * Export of SEPA messages when they are set to done, by cron and button;

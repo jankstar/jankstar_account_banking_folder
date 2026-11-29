@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<form col="2">
+    <field name="directories" colspan="2"/>
+    <separator name="reason" colspan="2"/>
+    <field name="reason" colspan="2"/>
+    <label name="confirm"/>
+    <field name="confirm"/>
+</form>

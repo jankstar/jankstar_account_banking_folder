@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<data>
+    <xpath expr="//field[@name='camt_min_age']" position="after">
+        <label name="camt_apply_rules"/>
+        <field name="camt_apply_rules"/>
+    </xpath>
+</data>
