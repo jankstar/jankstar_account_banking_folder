@@ -5,6 +5,7 @@ import contextlib
 import datetime
 import os
 import tempfile
+import uuid
 from unittest.mock import patch
 
 from sql import Column
@@ -14,9 +15,11 @@ from trytond.exceptions import UserError
 from trytond.model.exceptions import AccessError
 from trytond.modules.account_de_sfirm.core import config as sfirm_config
 from trytond.modules.account_de_sfirm.core import paths
+from trytond.modules.account_de_sfirm.log.run import CHECK_RECOVERY_AGE
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.pool import Pool
+from trytond.pyson import PYSONDecoder, PYSONEncoder
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 from trytond.transaction import Transaction
 
@@ -121,6 +124,21 @@ def as_user(user):
         yield
 
 
+def unique(prefix):
+    """Unique folder prefix or login: the recorder commits the test
+    transaction (own transactions, SQLite in memory shares the
+    connection), the records stay for the following tests"""
+    return '%s%s' % (prefix, uuid.uuid4().hex[:8])
+
+
+def commit():
+    """Commit the test transaction: the recorder works in transactions of
+    its own and sees only committed data (PostgreSQL)"""
+    transaction = Transaction()
+    transaction.commit()
+    transaction.cache.clear()
+
+
 ADMIN = 'account.group_account_admin'
 
 
@@ -156,6 +174,36 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
         directory, = Directory.create([
                 directory_values(companies, prefix, **values)])
         return directory
+
+    def run_companies(self, count):
+        "Companies without bank accounts (they stay after a commit)"
+        companies = [create_company(name="Testgesellschaft Lauf 1")]
+        for i in range(2, count + 1):
+            companies.append(create_company(
+                    name="Testgesellschaft Lauf %s" % i,
+                    currency=companies[0].currency))
+        return companies
+
+    def runs(self, directory=None, **domain):
+        Run = Pool().get('sfirm.run')
+        clause = [('directory', '=', directory.id if directory else None)]
+        clause.extend((k, '=', v) for k, v in domain.items())
+        return Run.search(clause, order=[('id', 'ASC')])
+
+    def check_wizard(self, directories):
+        "Dialog Check Directories: the result page (S08 F10)"
+        Check = Pool().get('sfirm.directory.check', type='wizard')
+        session_id, _, _ = Check.create()
+        wizard = Check(session_id)
+        with Transaction().set_context(
+                active_model='sfirm.directory',
+                active_id=directories[0].id,
+                active_ids=[d.id for d in directories]):
+            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+                self.assertEqual(wizard.transition_start(), 'result')
+            result = wizard.default_result(None)
+        commit()
+        return result
 
     def archive(self, directories, reason="Test archive", confirm=True):
         pool = Pool()
@@ -381,7 +429,9 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
         directory3 = self.create_directory(
             [company1], 'Ges1_Konto', bank_accounts=[account1])
         self.assertEqual(
-            Directory.search([], order=[('id', 'ASC')]),
+            Directory.search([
+                    ('companies', 'in', [company1.id, company2.id]),
+                    ], order=[('id', 'ASC')]),
             [directory1, directory2, directory3])
 
     def test_variant_b(self):
@@ -501,83 +551,122 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
                         Directory.write([Directory(directory.id)], {
                                 'camt_min_age': 60})
 
-    # T7
+    # T7 (S02), S08 T7: Check Directories with runs and result dialog
 
     @with_transaction()
     def test_check_directories(self):
-        "F-CONF-08, -09: findings; nothing created, written or deleted"
+        """F-CONF-08, -09: findings in the dialog and one run per directory;
+        nothing created, written or deleted; no notification (S08 F10)"""
         pool = Pool()
         Directory = pool.get('sfirm.directory')
-        company1, *_ = self.setup_companies()
-        directory = self.create_directory([company1], 'Ges1')
+        Run = pool.get('sfirm.run')
+        company, = self.run_companies(1)
+        prefix = unique('Chk')
+        directory = self.create_directory([company], prefix)
+        commit()
         transaction = Transaction()
 
         def check(root):
             del transaction.user_notifications[:]
             before = snapshot(root)
             with sfirm_settings(roots=root, exchange='True'):
-                Directory.check_directories([directory])
+                result = self.check_wizard([directory])
             self.assertEqual(snapshot(root), before)
-            notification, = transaction.user_notifications
-            # stored as at the commit (Char fields without new lines)
-            notification.save()
-            self.assertNotIn('\n', notification.description)
-            return notification
+            self.assertEqual(transaction.user_notifications, [])
+            run_id, = result['runs']
+            return result['result'], Run(run_id)
 
         with tempfile.TemporaryDirectory() as root:
-            # without root or with exchange off nothing is checked
+            # display mode: nothing is checked, no run (F9)
             with sfirm_settings(roots=None, exchange='True'):
+                with self.assertRaises(UserError):
+                    self.check_wizard([directory])
                 with self.assertRaises(UserError):
                     Directory.check_directories([directory])
             with sfirm_settings(roots=root, exchange='False'):
                 with self.assertRaises(UserError) as cm:
-                    Directory.check_directories([directory])
+                    self.check_wizard([directory])
                 self.assertIn('switched off', str(cm.exception))
+            self.assertEqual(self.runs(directory), [])
+
+            # the button opens the dialog
+            with sfirm_settings(roots=root, exchange='True'):
+                action = Directory.check_directories([directory])
+            self.assertIsInstance(action, int)
 
             # nothing exists: every folder is missing, none is created
-            notification = check(root)
-            self.assertEqual(notification.icon, 'tryton-warning')
-            self.assertIn('5 folder(s) with findings', notification.label)
-            self.assertEqual(
-                notification.description.count('does not exist'), 5)
+            text, run = check(root)
+            self.assertIn('5 folder(s) with findings', text)
+            self.assertEqual(text.count('does not exist'), 5)
+            self.assertIn('Run %s' % run.id, text)
             self.assertEqual(os.listdir(root), [])
+            self.assertEqual(
+                (run.direction, run.function, run.trigger, run.state),
+                ('directories', 'check_directories', 'button', 'error'))
+            self.assertEqual(run.directory, directory)
+            self.assertEqual(list(run.companies), [company])
+            self.assertEqual(run.user.id, transaction.user)
+            self.assertTrue(run.end)
+            self.assertEqual(
+                (run.count_total, run.count_done, run.count_warning,
+                    run.count_error, run.count_recovered),
+                (5, 0, 0, 5, 0))
+            self.assertEqual(
+                run.summary, '5 folder(s), of them 5 with findings')
+            lines = run.history.splitlines()
+            # start, one step per folder, end
+            self.assertEqual(len(lines), 7)
+            self.assertIn('Run started: Button', lines[0])
+            self.assertEqual(
+                sum('[Error]' in line and 'does not exist' in line
+                    for line in lines), 5)
+            self.assertIn('Run finished: 5 folder(s)', lines[-1])
 
-            os.mkdir(os.path.join(root, 'Ges1'))
+            os.mkdir(os.path.join(root, prefix))
             for name in ['IN_CAMT', 'camt_archiv', 'camt_fehler',
                     'OUT_PAIN', 'pain_staging']:
-                os.mkdir(os.path.join(root, 'Ges1', name))
-            notification = check(root)
-            self.assertEqual(notification.icon, 'tryton-info')
-            self.assertIn('all folders are ready', notification.label)
-            self.assertEqual(notification.description.count('ready'), 5)
+                os.mkdir(os.path.join(root, prefix, name))
+            text, run = check(root)
+            self.assertIn('all folders are ready', text)
+            self.assertEqual(text.count(': ready'), 5)
+            self.assertEqual(run.state, 'done')
+            self.assertEqual(
+                (run.count_total, run.count_done, run.count_error),
+                (5, 5, 0))
+            self.assertEqual(
+                run.summary, '5 folder(s), of them 0 with findings')
 
             # one folder missing
-            os.rmdir(os.path.join(root, 'Ges1', 'camt_fehler'))
-            notification = check(root)
-            self.assertIn('1 folder(s) with findings', notification.label)
+            os.rmdir(os.path.join(root, prefix, 'camt_fehler'))
+            text, run = check(root)
+            self.assertIn('1 folder(s) with findings', text)
             self.assertIn(
-                '"Ges1/camt_fehler": does not exist',
-                notification.description)
+                '"%s/camt_fehler": does not exist' % prefix, text)
+            self.assertIn(
+                '"%s/camt_fehler": does not exist' % prefix, run.history)
+            self.assertEqual(
+                (run.count_total, run.count_done, run.count_error),
+                (5, 4, 1))
 
             # a file instead of the folder
-            with open(os.path.join(root, 'Ges1', 'camt_fehler'), 'wb') as fp:
+            path = os.path.join(root, prefix, 'camt_fehler')
+            with open(path, 'wb') as fp:
                 fp.write(b'test')
-            notification = check(root)
+            text, run = check(root)
             self.assertIn(
-                '"Ges1/camt_fehler": is not a folder',
-                notification.description)
-            os.remove(os.path.join(root, 'Ges1', 'camt_fehler'))
-            os.mkdir(os.path.join(root, 'Ges1', 'camt_fehler'))
+                '"%s/camt_fehler": is not a folder' % prefix, text)
+            os.remove(path)
+            os.mkdir(path)
 
             # not writable
-            archive = os.path.join(root, 'Ges1', 'camt_archiv')
+            archive = os.path.join(root, prefix, 'camt_archiv')
             os.chmod(archive, 0o500)
             try:
                 if not os.access(archive, os.W_OK):
-                    notification = check(root)
+                    text, run = check(root)
                     self.assertIn(
-                        '"Ges1/camt_archiv": no access to write',
-                        notification.description)
+                        '"%s/camt_archiv": no access to write' % prefix,
+                        text)
             finally:
                 os.chmod(archive, 0o700)
 
@@ -585,27 +674,55 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
             def device(path):
                 return 2 if path.endswith('pain_staging') else 1
             with patch.object(paths, 'device', side_effect=device):
-                notification = check(root)
+                text, run = check(root)
             self.assertIn(
-                '"Ges1/pain_staging": not on the same share',
-                notification.description)
+                '"%s/pain_staging": not on the same share' % prefix, text)
 
             # symbolic link to outside of the root
             with tempfile.TemporaryDirectory() as outside:
-                os.rmdir(os.path.join(root, 'Ges1', 'OUT_PAIN'))
-                os.symlink(outside, os.path.join(root, 'Ges1', 'OUT_PAIN'))
-                notification = check(root)
+                os.rmdir(os.path.join(root, prefix, 'OUT_PAIN'))
+                os.symlink(
+                    outside, os.path.join(root, prefix, 'OUT_PAIN'))
+                text, run = check(root)
                 self.assertIn(
-                    '"Ges1/OUT_PAIN": lies outside the root',
-                    notification.description)
+                    '"%s/OUT_PAIN": lies outside the root' % prefix, text)
                 self.assertEqual(os.listdir(outside), [])
 
             # only the active directions are checked
             Directory.write([directory], {'pain_export': False})
-            os.remove(os.path.join(root, 'Ges1', 'OUT_PAIN'))
-            notification = check(root)
-            self.assertIn('all folders are ready', notification.label)
-            self.assertEqual(notification.description.count('ready'), 3)
+            commit()
+            os.remove(os.path.join(root, prefix, 'OUT_PAIN'))
+            text, run = check(root)
+            self.assertIn('all folders are ready', text)
+            self.assertEqual(text.count(': ready'), 3)
+            self.assertEqual(run.count_total, 3)
+
+    @with_transaction()
+    def test_check_directories_several(self):
+        "S08 T7: one run per selected directory, one dialog for all"
+        company1, company2, company3 = self.run_companies(3)
+        prefix1, prefix2 = unique('Chk'), unique('Chk')
+        directory1 = self.create_directory([company1], prefix1)
+        directory2 = self.create_directory([company2, company3], prefix2)
+        commit()
+        with tempfile.TemporaryDirectory() as root:
+            os.mkdir(os.path.join(root, prefix1))
+            for name in FOLDERS.values():
+                os.mkdir(os.path.join(root, prefix1, name))
+            with sfirm_settings(roots=root, exchange='True'):
+                result = self.check_wizard([directory1, directory2])
+        run1, run2 = [Pool().get('sfirm.run')(r) for r in result['runs']]
+        self.assertEqual(
+            (run1.directory, run1.state), (directory1, 'done'))
+        self.assertEqual(
+            (run2.directory, run2.state), (directory2, 'error'))
+        self.assertEqual(set(run2.companies), {company2, company3})
+        paragraphs = result['result'].split('\n\n')
+        self.assertEqual(len(paragraphs), 2)
+        self.assertIn('Directory %s": all folders are ready' % prefix1,
+            paragraphs[0])
+        self.assertIn('Directory %s": 5 folder(s) with findings' % prefix2,
+            paragraphs[1])
 
     # T7a
 
@@ -703,7 +820,8 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
         self.assertEqual(directory.archive_reason, "Umzug")
         self.assertEqual(directory.archived_by, user)
         self.assertIsNotNone(directory.archived_at)
-        self.assertEqual(Directory.search([]), [])
+        self.assertEqual(Directory.search([
+                    ('companies', '=', company1.id)]), [])
 
         # the folders are free
         other = self.create_directory(
@@ -788,7 +906,8 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
             self.assertEqual(copy.companies, original.companies)
             # the original is unchanged
             self.assertEqual(original.pain_export_since, since)
-        self.assertEqual(Directory.search([]), [active])
+        self.assertEqual(Directory.search([
+                    ('companies', '=', company1.id)]), [active])
 
     def test_copy_reactivate(self):
         "S02.2: Reactivate of the copy (F-CONF-05), history of the copy"
@@ -835,6 +954,625 @@ class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
             self.assertEqual(rows[0], (False, "Copy of Directory Ges1"))
             self.assertEqual(rows[-1], (True, None))
         changed()
+
+    # S08: run log sfirm.run
+
+    def run_directory(self):
+        "A committed directory of a new company for the recorder"
+        company, = self.run_companies(1)
+        directory = self.create_directory([company], unique('Run'))
+        commit()
+        return company, directory
+
+    def record(self, *args, **kwargs):
+        "Run.recording with logging captured"
+        Run = Pool().get('sfirm.run')
+        stack = contextlib.ExitStack()
+        stack.enter_context(
+            self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'))
+        stack.enter_context(Run.recording(*args, **kwargs))
+        return stack
+
+    @with_transaction()
+    def test_run_recorder(self):
+        "S08 T2: run created, steps, counters, finish, trigger"
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        User = pool.get('res.user')
+        company, directory = self.run_directory()
+        with tempfile.TemporaryDirectory() as root, \
+                sfirm_settings(roots=root, exchange='True'):
+            with self.assertLogs(
+                    'trytond.modules.account_de_sfirm', 'INFO') as logs, \
+                    Run.recording('camt', 'check_directories', 'list',
+                        directory=directory) as recorder:
+                recorder.count(total=3, done=1)
+                recorder.step('file a imported')
+                recorder.step('file b not ready', 'warning')
+                recorder.step('file c broken', 'error')
+                recorder.finish('3 file(s)')
+            commit()
+            run = Run(recorder.run_id)
+            self.assertEqual(
+                (run.direction, run.function, run.trigger, run.state),
+                ('camt', 'check_directories', 'list', 'error'))
+            self.assertEqual(run.directory, directory)
+            self.assertEqual(list(run.companies), [company])
+            self.assertEqual(run.user, User(Transaction().user))
+            self.assertIn('List', run.trigger_text)
+            self.assertIn('user %s' % run.user.rec_name, run.trigger_text)
+            self.assertTrue(run.start <= run.end)
+            self.assertEqual(run.summary, '3 file(s)')
+            self.assertEqual(
+                (run.count_total, run.count_done, run.count_warning,
+                    run.count_error, run.count_recovered),
+                (3, 1, 1, 1, 0))
+            lines = run.history.splitlines()
+            self.assertEqual(len(lines), 5)
+            self.assertIn('Run started: List', lines[0])
+            self.assertTrue(lines[1].endswith(' file a imported'))
+            self.assertIn('[Warning] file b not ready', lines[2])
+            self.assertIn('[Error] file c broken', lines[3])
+            self.assertIn('Run finished: 3 file(s)', lines[4])
+            self.assertTrue(any(
+                    'WARNING' in o and 'file b not ready' in o
+                    for o in logs.output))
+            self.assertTrue(any(
+                    'ERROR' in o and 'file c broken' in o
+                    for o in logs.output))
+            self.assertEqual(run.rec_name.split(' ')[0], 'List')
+
+            # without finish and without error: Done; run without
+            # directory and without company (L3)
+            with self.record('pain', 'check_directories', 'cron_manual'):
+                pass
+            # a new snapshot shows the committed run (PostgreSQL)
+            commit()
+            run, = self.runs(None, direction='pain', state='done')[-1:]
+            self.assertEqual(run.trigger, 'cron_manual')
+            self.assertEqual(list(run.companies), [])
+            self.assertIsNone(run.summary)
+            self.assertEqual(len(run.history.splitlines()), 2)
+
+            # the scheduler sets _cron: Cron, started automatically
+            with Transaction().set_context(_cron='sfirm.run|test_cron'):
+                with self.record('pain', 'check_directories',
+                        'cron_manual', directory=directory):
+                    pass
+            commit()
+            run, = self.runs(directory, direction='pain')
+            self.assertEqual(run.trigger, 'cron')
+            self.assertIn('cron sfirm.run|test_cron', run.trigger_text)
+
+    @with_transaction()
+    def test_run_rollback(self):
+        "S08 T3: the run and its steps survive a rollback of the work"
+        Run = Pool().get('sfirm.run')
+        company, directory = self.run_directory()
+        with tempfile.TemporaryDirectory() as root, \
+                sfirm_settings(roots=root, exchange='True'):
+            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+                with Run.recording('camt', 'check_directories', 'list',
+                        directory=directory) as recorder:
+                    recorder.step('step 1')
+                    recorder.step('step 2', 'error')
+                    run_id = recorder.run_id
+                    Transaction().rollback()
+            Transaction().rollback()
+            Transaction().cache.clear()
+            run = Run(run_id)
+            self.assertEqual(run.state, 'error')
+            self.assertEqual(run.count_error, 1)
+            self.assertIn('step 1', run.history)
+            self.assertIn('step 2', run.history)
+            self.assertTrue(run.end)
+
+    @with_transaction()
+    def test_run_aborted(self):
+        "S08 T4: unexpected error: Aborted, last step, error raised again"
+        Run = Pool().get('sfirm.run')
+        company, directory = self.run_directory()
+        with tempfile.TemporaryDirectory() as root, \
+                sfirm_settings(roots=root, exchange='True'):
+            with self.assertRaises(ZeroDivisionError):
+                with self.record('camt', 'check_directories', 'list',
+                        directory=directory):
+                    1 / 0
+            Transaction().rollback()
+            Transaction().cache.clear()
+            run, = self.runs(directory)
+            self.assertEqual(run.state, 'aborted')
+            self.assertTrue(run.end)
+            last = run.history.splitlines()[-1]
+            self.assertIn(
+                '[Error] Run aborted by an unexpected error: '
+                'ZeroDivisionError', last)
+            self.assertIn('ZeroDivisionError', run.summary)
+
+            # refused (D6, used by S03 and S05)
+            with self.record('pain', 'check_directories', 'list',
+                    directory=directory):
+                pass
+            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+                with Run.recording('pain', 'check_directories', 'list',
+                        directory=directory) as recorder:
+                    recorder.refuse('already running')
+                    recorder.finish('ignored')
+            commit()
+            run = Run(recorder.run_id)
+            self.assertEqual(run.state, 'refused')
+            self.assertEqual(run.summary, 'already running')
+            self.assertIn('Run refused: already running', run.history)
+            self.assertNotIn('ignored', run.history)
+
+    @with_transaction()
+    def test_run_locked(self):
+        """S08 T5: no create, write, delete, copy from outside; no delete
+        by root"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        RunCompany = pool.get('sfirm.run-company.company')
+        company, directory = self.run_directory()
+        with tempfile.TemporaryDirectory() as root, \
+                sfirm_settings(roots=root, exchange='True'):
+            with self.record('camt', 'check_directories', 'list',
+                    directory=directory):
+                pass
+        commit()
+        run, = self.runs(directory)
+        relation, = RunCompany.search([('run', '=', run.id)])
+        user = create_user(unique('admin'), [company], [ADMIN])
+        values = {
+            'direction': 'camt', 'function': 'check_directories',
+            'trigger': 'list', 'start': datetime.datetime.now(),
+            }
+        with as_user(user):
+            for check, action in [
+                    ("create", lambda: Run.create([values])),
+                    ("write", lambda: Run.write(
+                            [Run(run.id)], {'summary': 'x'})),
+                    ("delete", lambda: Run.delete([Run(run.id)])),
+                    ("copy", lambda: Run.copy([Run(run.id)])),
+                    ("relation create", lambda: RunCompany.create([{
+                                    'run': run.id,
+                                    'company': company.id}])),
+                    ("relation delete", lambda: RunCompany.delete(
+                            [RunCompany(relation.id)])),
+                    ]:
+                with self.subTest(check=check):
+                    with self.assertRaises(AccessError):
+                        action()
+        # R-RUN-01 also for root, R-RUN-04 also internal
+        with Transaction().set_user(0):
+            with self.assertRaises(AccessError) as cm:
+                Run.delete([run])
+            self.assertIn('never deleted', str(cm.exception))
+            with self.assertRaises(AccessError):
+                RunCompany.delete([relation])
+            with self.assertRaises(AccessError):
+                Run.copy([run])
+        # R-RUN-03: internal only the fields of the recorder
+        with self.assertRaises(AccessError) as cm:
+            Run.write([run], {'direction': 'pain'})
+        self.assertIn('Direction', str(cm.exception))
+        Run.write([run], {'summary': 'internal'})
+        self.assertEqual(Run(run.id).summary, 'internal')
+        self.assertTrue(Run.search([('id', '=', run.id)]))
+
+    @with_transaction()
+    def test_run_access(self):
+        """S08 T6: read only for accounting administration, statement and
+        payment; record rule companies of the user or no company"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        company1, company2 = self.run_companies(2)
+        now = datetime.datetime.now()
+
+        def create(companies):
+            # created like the recorder: internal, without access check
+            with Transaction().set_user(0):
+                run, = Run.create([{
+                            'direction': 'directories',
+                            'function': 'check_directories',
+                            'trigger': 'button',
+                            'start': now,
+                            'companies': [
+                                ('add', [c.id for c in companies])],
+                            }])
+            return run
+        run1 = create([company1])
+        run2 = create([company2])
+        run12 = create([company1, company2])
+        run0 = create([])
+        ids = [r.id for r in [run1, run2, run12, run0]]
+        for groups, read in [
+                ([ADMIN], True),
+                (['account_statement.group_statement'], True),
+                (['account_payment.group_payment'], True),
+                (['account.group_account'], False),
+                ([], False),
+                ]:
+            user = create_user(
+                unique('user'), [company1], groups or [])
+            with self.subTest(groups=groups), as_user(user):
+                if read:
+                    self.assertEqual(
+                        set(Run.search([('id', 'in', ids)])),
+                        {run1, run12, run0})
+                    with self.assertRaises(AccessError):
+                        Run.write([Run(run1.id)], {'summary': 'x'})
+                    with self.assertRaises(AccessError):
+                        Run.delete([Run(run1.id)])
+                else:
+                    with self.assertRaises(AccessError):
+                        Run.search([])
+
+    @with_transaction()
+    def test_run_display_mode(self):
+        """S08 T8: exchange off or invalid root: no run, message, no file
+        touched, button invisible"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        Directory = pool.get('sfirm.directory')
+        company, directory = self.run_directory()
+        invisible = Directory._buttons['check_directories']['invisible']
+
+        def button_invisible(record):
+            return PYSONDecoder({
+                    'active': record.active,
+                    'exchange_enabled': record.exchange_enabled,
+                    }).decode(PYSONEncoder().encode(invisible))
+
+        with tempfile.TemporaryDirectory() as root:
+            os.mkdir(os.path.join(root, 'IN_CAMT'))
+            before = snapshot(root)
+            count = Run.search_count([])
+            for settings, reason in [
+                    ({'roots': root, 'exchange': None}, 'switched off'),
+                    ({'roots': root, 'exchange': 'False'}, 'switched off'),
+                    ({'roots': None, 'exchange': 'True'}, 'not configured'),
+                    ({'roots': 'relativ', 'exchange': 'True'},
+                        'not an absolute path'),
+                    ({'roots': '%s\n%s' % (root, root), 'exchange': 'True'},
+                        '2 roots'),
+                    ]:
+                with self.subTest(settings=settings), \
+                        sfirm_settings(**settings):
+                    for action in [
+                            lambda: Run.recording(
+                                'camt', 'check_directories', 'list',
+                                directory=directory).__enter__(),
+                            lambda: Directory.check_folders([directory]),
+                            lambda: Directory.check_directories(
+                                [directory]),
+                            lambda: self.check_wizard([directory]),
+                            ]:
+                        with self.assertRaises(UserError) as cm:
+                            action()
+                        self.assertIn(reason, str(cm.exception))
+                    record = Directory(directory.id)
+                    self.assertFalse(record.exchange_enabled)
+                    self.assertIn(reason, record.exchange_notice)
+                    self.assertTrue(button_invisible(record))
+            commit()
+            self.assertEqual(Run.search_count([]), count)
+            self.assertEqual(snapshot(root), before)
+
+            with sfirm_settings(roots=root, exchange='True'):
+                record = Directory(directory.id)
+                self.assertTrue(record.exchange_enabled)
+                self.assertIsNone(record.exchange_notice)
+                self.assertFalse(button_invisible(record))
+
+    @with_transaction()
+    def test_run_recovery(self):
+        """S08 T9 (F8), S08.1: runs of Check Directories left running for
+        more than CHECK_RECOVERY_AGE are aborted by the next check, noted as
+        recovery; younger runs, other directions and other directories stay;
+        camt/pain with recover=False only after recover_runs()"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        company, directory = self.run_directory()
+        other_company, other = self.run_directory()
+        now = datetime.datetime.now()
+        earlier = now - datetime.timedelta(hours=1)
+
+        def stale(direction, directory, start=None):
+            with Transaction().set_user(0):
+                run, = Run.create([{
+                            'direction': direction,
+                            'function': 'check_directories',
+                            'trigger': 'button',
+                            'directory': directory.id,
+                            'start': start or earlier,
+                            'history': 'started',
+                            }])
+            return run
+        old = stale('directories', directory)
+        # just over the delay: aborted; under the delay: a check that may
+        # still run at the same time (S08.1)
+        over = stale('directories', directory,
+            now - CHECK_RECOVERY_AGE - datetime.timedelta(seconds=30))
+        young = stale('directories', directory,
+            now - datetime.timedelta(minutes=5))
+        old_camt = stale('camt', directory)
+        young_camt = stale('camt', directory,
+            now - datetime.timedelta(minutes=1))
+        old_other = stale('directories', other)
+        commit()
+        with tempfile.TemporaryDirectory() as root, \
+                sfirm_settings(roots=root, exchange='True'):
+            result = self.check_wizard([directory])
+        run, = [Run(r) for r in result['runs']]
+        old, over, young, old_camt, old_other = Run.browse(
+            [old, over, young, old_camt, old_other])
+        self.assertEqual(old.state, 'aborted')
+        self.assertEqual(over.state, 'aborted')
+        self.assertIn('continued in run %s' % run.id, over.summary)
+        # younger than the delay: unchanged
+        self.assertEqual(young.state, 'running')
+        self.assertEqual(young.history, 'started')
+        self.assertIsNone(young.summary)
+        self.assertEqual(
+            old.summary,
+            'Not finished (server abort), continued in run %s' % run.id)
+        self.assertTrue(old.history.startswith('started\n'))
+        self.assertIn('continued in run %s' % run.id, old.history)
+        self.assertEqual(run.count_recovered, 2)
+        self.assertNotIn('Run %s of' % young.id, run.history)
+        self.assertIn(
+            '[Recovery] Run %s of %s was not finished' % (
+                old.id, earlier.replace(microsecond=0)), run.history)
+        # other direction, other directory: unchanged
+        self.assertEqual(old_camt.state, 'running')
+        self.assertEqual(old_other.state, 'running')
+
+        # recover=False: the caller completes them after the lock (D6),
+        # without delay (also the young camt run)
+        with tempfile.TemporaryDirectory() as root, \
+                sfirm_settings(roots=root, exchange='True'):
+            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+                with Run.recording('camt', 'check_directories', 'list',
+                        directory=directory, recover=False) as recorder:
+                    commit()
+                    self.assertEqual(Run(old_camt.id).state, 'running')
+                    self.assertEqual(
+                        recorder.recover_runs(),
+                        [old_camt.id, young_camt.id])
+        commit()
+        self.assertEqual(Run(old_camt.id).state, 'aborted')
+        self.assertEqual(Run(young_camt.id).state, 'aborted')
+        self.assertEqual(Run(recorder.run_id).count_recovered, 2)
+        self.assertEqual(Run(old_other.id).state, 'running')
+        self.assertEqual(Run(young.id).state, 'running')
+
+    # S08.2: Acknowledge and open errors
+
+    def new_run(self, directory, state, start, direction='directories',
+            function='check_directories', companies=None):
+        "A run created like the recorder (internal)"
+        Run = Pool().get('sfirm.run')
+        if companies is None:
+            companies = list(directory.companies) if directory else []
+        with Transaction().set_user(0):
+            run, = Run.create([{
+                        'direction': direction,
+                        'function': function,
+                        'trigger': 'button',
+                        'directory': directory.id if directory else None,
+                        'start': start,
+                        'end': start,
+                        'state': state,
+                        'summary': "Result %s" % state,
+                        'history': 'step 1\nstep 2',
+                        'companies': [('add', [c.id for c in companies])],
+                        }])
+        return run
+
+    def acknowledge(self, runs, note="Befund geprüft, Ordner angelegt"):
+        "Dialog Acknowledge for the runs"
+        Acknowledge = Pool().get('sfirm.run.acknowledge', type='wizard')
+        session_id, _, _ = Acknowledge.create()
+        wizard = Acknowledge(session_id)
+        with Transaction().set_context(
+                active_model='sfirm.run', active_id=runs[0].id,
+                active_ids=[r.id for r in runs]):
+            defaults = wizard.default_start(None)
+            self.assertEqual(defaults['runs'], [r.id for r in runs])
+            wizard.start.note = note
+            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+                self.assertEqual(wizard.transition_acknowledge(), 'end')
+
+    @with_transaction()
+    def test_run_acknowledge(self):
+        """S08.2: Acknowledge sets the three fields once; steps, state and
+        result unchanged; only runs with errors; note required; the fields
+        not writable otherwise"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        User = pool.get('res.user')
+        company, = self.run_companies(1)
+        directory = self.create_directory([company], unique('Ack'))
+        now = datetime.datetime.now()
+        run = self.new_run(directory, 'error', now)
+        aborted = self.new_run(directory, 'aborted', now)
+        done = self.new_run(directory, 'done', now)
+        invisible = Run._buttons['acknowledge']['invisible']
+
+        def button_invisible(record):
+            return PYSONDecoder({
+                    'state': record.state,
+                    'acknowledged_at': record.acknowledged_at,
+                    }).decode(PYSONEncoder().encode(invisible))
+        self.assertFalse(button_invisible(run))
+        self.assertFalse(button_invisible(aborted))
+        self.assertTrue(button_invisible(done))
+
+        before = (run.history, run.state, run.summary, run.end)
+        self.acknowledge([run])
+        run = Run(run.id)
+        self.assertIsNotNone(run.acknowledged_at)
+        self.assertEqual(run.acknowledged_by, User(Transaction().user))
+        self.assertEqual(
+            run.acknowledge_note, "Befund geprüft, Ordner angelegt")
+        self.assertTrue(run.acknowledged)
+        self.assertTrue(button_invisible(run))
+        self.assertEqual(
+            (run.history, run.state, run.summary, run.end), before)
+        self.assertIn(run, Run.search([('acknowledged', '=', True)]))
+        self.assertNotIn(run, Run.search([('acknowledged', '=', False)]))
+
+        # only once, not for Done, not without note
+        for check, runs, note, expected in [
+                ("again", [run], "zweite", 'already acknowledged'),
+                ("done", [done], "x", 'only runs with errors'),
+                ("mixed", [aborted, done], "x", 'only runs with errors'),
+                ("no note", [aborted], "  ", 'enter a note'),
+                ]:
+            with self.subTest(check=check):
+                with self.assertRaises(UserError) as cm:
+                    self.acknowledge(runs, note=note)
+                self.assertIn(expected, str(cm.exception))
+        self.assertIsNone(Run(aborted.id).acknowledged_at)
+        self.assertIsNone(Run(done.id).acknowledged_at)
+        self.assertEqual(
+            Run(run.id).acknowledge_note, "Befund geprüft, Ordner angelegt")
+        # the button checks too
+        with self.assertRaises(UserError):
+            Run.acknowledge([done])
+
+        # several marked runs at once
+        other = self.new_run(directory, 'error', now)
+        self.acknowledge([aborted, other], note="beide erledigt")
+        self.assertEqual(
+            {r.acknowledge_note for r in Run.browse([aborted, other])},
+            {"beide erledigt"})
+
+        # the fields only through Acknowledge (R-RUN-02, -03)
+        fresh = self.new_run(directory, 'error', now)
+        values = {
+            'acknowledged_at': now, 'acknowledged_by': Transaction().user,
+            'acknowledge_note': 'direkt'}
+        user = create_user(unique('admin'), [company], [ADMIN])
+        with as_user(user):
+            with self.assertRaises(AccessError):
+                Run.write([Run(fresh.id)], values)
+        with Transaction().set_user(0):
+            with self.assertRaises(AccessError):
+                Run.write([fresh], values)
+            ack = {'_sfirm_run_acknowledge': True}
+            with Transaction().set_context(**ack):
+                # once only, and nothing else
+                with self.assertRaises(AccessError) as cm:
+                    Run.write([run], values)
+                self.assertIn('only once', str(cm.exception))
+                with self.assertRaises(AccessError):
+                    Run.write([fresh], dict(values, summary='x'))
+            # R-RUN-01, -04 unchanged
+            with self.assertRaises(AccessError):
+                Run.delete([run])
+            with self.assertRaises(AccessError):
+                Run.copy([run])
+        self.assertIsNone(Run(fresh.id).acknowledged_at)
+
+    @with_transaction()
+    def test_run_acknowledge_rights(self):
+        """S08.2: administration acknowledges all runs, statement camt,
+        payment pain; others refused"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        company, = self.run_companies(1)
+        directory = self.create_directory([company], unique('Ack'))
+        now = datetime.datetime.now()
+        for groups, allowed in [
+                ([ADMIN], {'camt', 'pain', 'directories'}),
+                (['account_statement.group_statement'], {'camt'}),
+                (['account_payment.group_payment'], {'pain'}),
+                (['account.group_account'], set()),
+                ]:
+            user = create_user(unique('user'), [company], groups)
+            for direction in ['camt', 'pain', 'directories']:
+                run = self.new_run(directory, 'error', now,
+                    direction=direction)
+                with self.subTest(groups=groups, direction=direction):
+                    with as_user(user):
+                        if direction in allowed:
+                            self.acknowledge([Run(run.id)])
+                        else:
+                            with self.assertRaises(AccessError):
+                                self.acknowledge([Run(run.id)])
+                    self.assertEqual(
+                        bool(Run(run.id).acknowledged_at),
+                        direction in allowed)
+
+    @with_transaction()
+    def test_run_open_errors(self):
+        """S08.2: tab Open Errors – latest run of directory, direction and
+        function with errors or aborted, not acknowledged"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        company1, company2 = self.run_companies(2)
+        directory1 = self.create_directory([company1], unique('Open'))
+        directory2 = self.create_directory([company2], unique('Open'))
+        start = datetime.datetime.now() - datetime.timedelta(hours=1)
+        minute = datetime.timedelta(minutes=1)
+        created = []
+
+        def run(directory, state, offset, **kwargs):
+            record = self.new_run(
+                directory, state, start + offset * minute, **kwargs)
+            created.append(record)
+            return record
+
+        def open_errors():
+            ids = [r.id for r in created]
+            found = set(Run.search([
+                        ('id', 'in', ids), ('is_open_error', '=', True)]))
+            # getter and searcher agree, also the negation
+            self.assertEqual(
+                {r for r in Run.browse(ids) if r.is_open_error}, found)
+            self.assertEqual(
+                set(Run.search([
+                            ('id', 'in', ids),
+                            ('is_open_error', '=', False)])),
+                set(Run.browse(ids)) - found)
+            return found
+
+        selection = Run.function.selection + [
+            ('test_function', "Test Function")]
+        with patch.object(Run.function, 'selection', selection):
+            error = run(directory1, 'error', 0)
+            self.assertEqual(open_errors(), {error})
+            # other directory, direction, function: no change
+            run(directory2, 'done', 1)
+            run(directory1, 'done', 2, direction='camt')
+            run(directory1, 'done', 3, function='test_function')
+            # without directory: a combination of its own
+            none_error = run(None, 'aborted', 4)
+            self.assertEqual(open_errors(), {error, none_error})
+            run(None, 'done', 5)
+            self.assertEqual(open_errors(), {error})
+            # a later run of the same combination without error
+            run(directory1, 'done', 6)
+            self.assertEqual(open_errors(), set())
+            # a later aborted run is open until it is acknowledged
+            aborted = run(directory1, 'aborted', 7)
+            camt_error = run(directory1, 'error', 8, direction='camt')
+            self.assertEqual(open_errors(), {aborted, camt_error})
+            self.acknowledge([Run(aborted.id)])
+            self.assertEqual(open_errors(), {camt_error})
+            # the same start: the higher id is the latest
+            same = run(directory2, 'error', 9)
+            run(directory2, 'done', 9)
+            self.assertNotIn(same, open_errors())
+            # S08.2 (4): a later refused or running run does not hide it
+            refused_error = run(directory2, 'error', 10)
+            run(directory2, 'refused', 11)
+            run(directory2, 'running', 12)
+            self.assertEqual(open_errors(), {camt_error, refused_error})
+            # only a later finished run does
+            run(directory2, 'aborted', 13)
+            self.assertNotIn(refused_error, open_errors())
 
 
 del ModuleTestCase

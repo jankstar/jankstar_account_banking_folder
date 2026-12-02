@@ -15,6 +15,7 @@ from trytond.wizard import Button, StateTransition, StateView, Wizard
 
 from ..core import config, paths
 from ..core.history import HistoryMixin
+from ..log.run import CHECK_RECOVERY_AGE
 
 logger = logging.getLogger('trytond.modules.account_de_sfirm')
 
@@ -144,7 +145,18 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
 
     root = fields.Function(fields.Char("Root"), 'get_root')
     exchange_enabled = fields.Function(
-        fields.Boolean("File Exchange"), 'get_exchange_enabled')
+        fields.Boolean(
+            "File Exchange",
+            help="On when the file exchange is switched on in the server "
+            "configuration and the root is valid; otherwise the module only "
+            "shows the data (display mode)."),
+        'get_exchange_enabled')
+    exchange_notice = fields.Function(
+        fields.Char(
+            "Display Mode", states={
+                'invisible': Bool(Eval('exchange_enabled')),
+                }),
+        'get_exchange_enabled')
 
     @classmethod
     def __setup__(cls):
@@ -152,8 +164,10 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         cls._order.insert(0, ('name', 'ASC'))
         cls._buttons.update({
                 'check_directories': {
-                    'invisible': ~Eval('active'),
-                    'depends': ['active'],
+                    # S08 F9: display mode without the button
+                    'invisible': (~Eval('active')
+                        | ~Eval('exchange_enabled', False)),
+                    'depends': ['active', 'exchange_enabled'],
                     },
                 'archive': {
                     'invisible': ~Eval('active'),
@@ -219,12 +233,21 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         return {d.id: value for d in directories}
 
     @classmethod
-    def get_exchange_enabled(cls, directories, name):
+    def get_exchange_enabled(cls, directories, names):
+        """exchange_enabled: exchange on and root valid (F-CONF-08);
+        exchange_notice: the reason of the display mode (S08 F9)"""
         try:
-            value = config.exchange_enabled()
-        except UserError:
-            value = False
-        return {d.id: value for d in directories}
+            config.check_access()
+        except UserError as exception:
+            enabled, notice = False, exception.message
+        else:
+            enabled, notice = True, None
+        result = {}
+        if 'exchange_enabled' in names:
+            result['exchange_enabled'] = {d.id: enabled for d in directories}
+        if 'exchange_notice' in names:
+            result['exchange_notice'] = {d.id: notice for d in directories}
+        return result
 
     # Paths: "\" -> "/", without trailing separator (F-CONF-01)
 
@@ -471,37 +494,50 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
     # Buttons
 
     @classmethod
-    @ModelView.button
+    @ModelView.button_action('account_de_sfirm.wizard_directory_check')
     def check_directories(cls, directories):
+        """Opens the dialog Check Directories (S08 F10); in display mode
+        the call ends with the message (F9)"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        Run.check_exchange()
+
+    @classmethod
+    def check_folders(cls, directories, trigger='button'):
         """Check the folders (F-CONF-08, F-CONF-09); nothing is created,
-        written or deleted (F-CONF-04, D5); one notification per directory
-        (F7)"""
-        root = config.check_access()
+        written or deleted (F-CONF-04, D5). One run per directory with a
+        step per folder (S08 ch. 4.4, L2); display mode: UserError before
+        the first run (F9). Returns per directory (directory, run id,
+        findings)"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        root = Run.check_exchange()
+        result = []
         for directory in directories:
-            findings = directory.folder_findings(root)
-            failed = [f for f in findings if f[2]]
-            if failed:
-                icon = 'tryton-warning'
-                label = gettext(
-                    'account_de_sfirm.msg_check_failed',
-                    directory=directory.rec_name, count=len(failed))
-            else:
-                icon = 'tryton-info'
-                label = gettext(
-                    'account_de_sfirm.msg_check_ok',
-                    directory=directory.rec_name)
-            # res.notification.description is a Char: no new lines
-            description = '; '.join(
-                gettext('account_de_sfirm.msg_check_line',
-                    field=directory._field_string(name), path=path,
-                    finding=finding or gettext(
-                        'account_de_sfirm.msg_check_folder_ok'))
-                for name, path, finding in findings)
-            logger.info(
-                "check of exchange directory %s: %s folder(s) with findings",
-                directory.id, len(failed))
-            cls.notify_user(
-                [directory], icon, label, description=description)
+            # S08.1: no lock; recovery only of runs older than the delay
+            with Run.recording('directories', 'check_directories', trigger,
+                    directory=directory,
+                    recover_age=CHECK_RECOVERY_AGE) as recorder:
+                findings = directory.folder_findings(root)
+                failed = 0
+                for name, path, finding in findings:
+                    recorder.count(total=1, done=0 if finding else 1)
+                    if finding:
+                        failed += 1
+                    recorder.step(
+                        directory._check_line(name, path, finding),
+                        'error' if finding else 'info')
+                recorder.finish(gettext(
+                        'account_de_sfirm.msg_check_summary',
+                        count=len(findings), failed=failed))
+            result.append((directory, recorder.run_id, findings))
+        return result
+
+    def _check_line(self, name, path, finding):
+        return gettext('account_de_sfirm.msg_check_line',
+            field=self._field_string(name), path=path,
+            finding=finding or gettext(
+                'account_de_sfirm.msg_check_folder_ok'))
 
     def folder_findings(self, root):
         """(field, path, finding text or None) per folder of the active
@@ -690,3 +726,61 @@ class DirectoryArchive(Wizard):
                     'archive_reason': reason,
                     })
         return 'end'
+
+
+class DirectoryCheckResult(ModelView):
+    __name__ = 'sfirm.directory.check.result'
+    __string__ = "Check SFirm Exchange Directories"
+
+    result = fields.Text("Result", readonly=True)
+    runs = fields.Many2Many(
+        'sfirm.run', None, None, "Runs", readonly=True,
+        help="The runs of the check with all steps.")
+
+
+class DirectoryCheck(Wizard):
+    """Check Directories with result dialog (S08 F10): one run per
+    directory, the result of all selected directories on one page"""
+    __name__ = 'sfirm.directory.check'
+
+    start = StateTransition()
+    result = StateView(
+        'sfirm.directory.check.result',
+        'account_de_sfirm.directory_check_result_view_form', [
+            Button("OK", 'end', 'tryton-ok', default=True),
+            ])
+
+    def transition_start(self):
+        pool = Pool()
+        Directory = pool.get('sfirm.directory')
+        paragraphs = []
+        runs = []
+        for directory, run_id, findings in Directory.check_folders(
+                self.records):
+            failed = [f for f in findings if f[2]]
+            if failed:
+                head = gettext(
+                    'account_de_sfirm.msg_check_failed',
+                    directory=directory.rec_name, count=len(failed))
+            else:
+                head = gettext(
+                    'account_de_sfirm.msg_check_ok',
+                    directory=directory.rec_name)
+            lines = [head]
+            lines.extend(
+                '- ' + directory._check_line(*f) for f in findings)
+            lines.append(gettext('account_de_sfirm.msg_check_run', run=run_id))
+            paragraphs.append('\n'.join(lines))
+            runs.append(run_id)
+            logger.info(
+                "check of exchange directory %s: %s folder(s) with findings "
+                "(run %s)", directory.id, len(failed), run_id)
+        self.result.result = '\n\n'.join(paragraphs)
+        self.result.runs = runs
+        return 'result'
+
+    def default_result(self, fields):
+        return {
+            'result': self.result.result,
+            'runs': [int(r) for r in self.result.runs],
+            }

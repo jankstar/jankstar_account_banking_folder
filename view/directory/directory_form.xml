@@ -11,6 +11,8 @@ copyright notices and license terms. -->
     <field name="root"/>
     <label name="exchange_enabled"/>
     <field name="exchange_enabled"/>
+    <label name="exchange_notice"/>
+    <field name="exchange_notice" colspan="3"/>
     <field name="companies" colspan="2"/>
     <field name="bank_accounts" colspan="2"/>
     <field name="company_parties" invisible="1" colspan="4"/>

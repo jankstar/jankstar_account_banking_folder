@@ -109,5 +109,74 @@ copyright notices and license terms. -->
         <record model="ir.message" id="msg_check_other_device">
             <field name="text">not on the same share as the %(field)s</field>
         </record>
+        <record model="ir.message" id="msg_check_summary">
+            <field name="text">%(count)s folder(s), of them %(failed)s with findings</field>
+        </record>
+        <record model="ir.message" id="msg_check_run">
+            <field name="text">Run %(run)s (SFirm Runs) with all steps</field>
+        </record>
+        <record model="ir.message" id="msg_run_delete">
+            <field name="text">Records of "%(model)s" are never deleted.</field>
+        </record>
+        <record model="ir.message" id="msg_run_create">
+            <field name="text">Records of "%(model)s" are created only by the functions of the module.</field>
+        </record>
+        <record model="ir.message" id="msg_run_write">
+            <field name="text">Records of "%(model)s" cannot be changed.</field>
+        </record>
+        <record model="ir.message" id="msg_run_write_fields">
+            <field name="text">The fields "%(fields)s" of "%(model)s" cannot be changed.</field>
+        </record>
+        <record model="ir.message" id="msg_run_copy">
+            <field name="text">Records of "%(model)s" cannot be copied.</field>
+        </record>
+        <record model="ir.message" id="msg_run_started">
+            <field name="text">Run started: %(trigger)s</field>
+        </record>
+        <record model="ir.message" id="msg_run_cron">
+            <field name="text">cron %(cron)s</field>
+        </record>
+        <record model="ir.message" id="msg_run_user">
+            <field name="text">user %(user)s</field>
+        </record>
+        <record model="ir.message" id="msg_run_finished">
+            <field name="text">Run finished: %(summary)s</field>
+        </record>
+        <record model="ir.message" id="msg_run_refused">
+            <field name="text">Run refused: %(reason)s</field>
+        </record>
+        <record model="ir.message" id="msg_run_aborted">
+            <field name="text">Run aborted by an unexpected error: %(error)s</field>
+        </record>
+        <record model="ir.message" id="msg_run_stale">
+            <field name="text">Not finished (server abort), continued in run %(run)s</field>
+        </record>
+        <record model="ir.message" id="msg_run_recovered">
+            <field name="text">Run %(run)s of %(start)s was not finished (server abort) and is set to Aborted</field>
+        </record>
+        <record model="ir.message" id="msg_run_level_warning">
+            <field name="text">Warning</field>
+        </record>
+        <record model="ir.message" id="msg_run_level_error">
+            <field name="text">Error</field>
+        </record>
+        <record model="ir.message" id="msg_run_level_recovery">
+            <field name="text">Recovery</field>
+        </record>
+        <record model="ir.message" id="msg_run_acknowledge_state">
+            <field name="text">The run "%(run)s" has the state "%(state)s"; only runs with errors or aborted runs are acknowledged.</field>
+        </record>
+        <record model="ir.message" id="msg_run_acknowledge_done">
+            <field name="text">The run "%(run)s" was already acknowledged by %(user)s on %(date)s.</field>
+        </record>
+        <record model="ir.message" id="msg_run_acknowledge_access">
+            <field name="text">You cannot acknowledge the run "%(run)s" of the direction "%(direction)s".</field>
+        </record>
+        <record model="ir.message" id="msg_run_acknowledge_once">
+            <field name="text">A run is acknowledged only once.</field>
+        </record>
+        <record model="ir.message" id="msg_run_acknowledge_note">
+            <field name="text">To acknowledge, enter a note.</field>
+        </record>
     </data>
 </tryton>

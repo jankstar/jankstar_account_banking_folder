@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<form col="2">
+    <separator name="result" colspan="2"/>
+    <field name="result" colspan="2" height="250" width="600"/>
+    <field name="runs" colspan="2" height="150"/>
+</form>

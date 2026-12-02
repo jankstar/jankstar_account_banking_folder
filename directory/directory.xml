@@ -193,6 +193,22 @@ copyright notices and license terms. -->
             <field name="group" ref="account.group_account_admin"/>
         </record>
 
+        <!-- Dialog "Check Directories" with result page (S08 F10) -->
+        <record model="ir.ui.view" id="directory_check_result_view_form">
+            <field name="model">sfirm.directory.check.result</field>
+            <field name="type">form</field>
+            <field name="name">directory/directory_check_result_form</field>
+        </record>
+        <record model="ir.action.wizard" id="wizard_directory_check">
+            <field name="name">Check Directories</field>
+            <field name="wiz_name">sfirm.directory.check</field>
+            <field name="model">sfirm.directory</field>
+        </record>
+        <record model="ir.action-res.group" id="wizard_directory_check_group_account_admin">
+            <field name="action" ref="wizard_directory_check"/>
+            <field name="group" ref="account.group_account_admin"/>
+        </record>
+
         <!-- Dialog "Archive" (D7) -->
         <record model="ir.ui.view" id="directory_archive_start_view_form">
             <field name="model">sfirm.directory.archive.start</field>

@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<form>
+    <label name="direction"/>
+    <field name="direction"/>
+    <label name="function"/>
+    <field name="function"/>
+    <label name="trigger"/>
+    <field name="trigger"/>
+    <label name="state"/>
+    <field name="state"/>
+    <label name="trigger_text"/>
+    <field name="trigger_text" colspan="3"/>
+    <label name="directory"/>
+    <field name="directory"/>
+    <label name="user"/>
+    <field name="user"/>
+    <label name="start"/>
+    <field name="start"/>
+    <label name="end"/>
+    <field name="end"/>
+    <label name="summary"/>
+    <field name="summary" colspan="3"/>
+    <group id="counters" string="Counters" colspan="4" col="10">
+        <label name="count_total"/>
+        <field name="count_total"/>
+        <label name="count_done"/>
+        <field name="count_done"/>
+        <label name="count_warning"/>
+        <field name="count_warning"/>
+        <label name="count_error"/>
+        <field name="count_error"/>
+        <label name="count_recovered"/>
+        <field name="count_recovered"/>
+    </group>
+    <notebook colspan="4">
+        <page name="history">
+            <field name="history" colspan="4" height="300"/>
+        </page>
+        <page name="companies">
+            <field name="companies" colspan="4"/>
+        </page>
+        <page string="Acknowledgement" id="acknowledgement">
+            <label name="acknowledged_at"/>
+            <field name="acknowledged_at"/>
+            <label name="acknowledged_by"/>
+            <field name="acknowledged_by"/>
+            <separator name="acknowledge_note" colspan="4"/>
+            <field name="acknowledge_note" colspan="4"/>
+        </page>
+    </notebook>
+    <group id="buttons" colspan="4" col="-1">
+        <button name="acknowledge" icon="tryton-ok"/>
+    </group>
+</form>

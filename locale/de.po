@@ -74,6 +74,10 @@ msgctxt "field:sfirm.directory,exchange_enabled:"
 msgid "File Exchange"
 msgstr "Dateiaustausch"
 
+msgctxt "field:sfirm.directory,exchange_notice:"
+msgid "Display Mode"
+msgstr "Anzeigemodus"
+
 msgctxt "field:sfirm.directory,name:"
 msgid "Name"
 msgstr "Name"
@@ -125,6 +129,118 @@ msgstr "Austauschverzeichnisse"
 msgctxt "field:sfirm.directory.archive.start,reason:"
 msgid "Reason"
 msgstr "Begründung"
+
+msgctxt "field:sfirm.directory.check.result,result:"
+msgid "Result"
+msgstr "Ergebnis"
+
+msgctxt "field:sfirm.directory.check.result,runs:"
+msgid "Runs"
+msgstr "Läufe"
+
+msgctxt "field:sfirm.run,acknowledge_note:"
+msgid "Acknowledgement Note"
+msgstr "Bemerkung zur Quittung"
+
+msgctxt "field:sfirm.run,acknowledged:"
+msgid "Acknowledged"
+msgstr "Quittiert"
+
+msgctxt "field:sfirm.run,acknowledged_at:"
+msgid "Acknowledged at"
+msgstr "Quittiert am"
+
+msgctxt "field:sfirm.run,acknowledged_by:"
+msgid "Acknowledged by"
+msgstr "Quittiert von"
+
+msgctxt "field:sfirm.run,companies:"
+msgid "Companies"
+msgstr "Unternehmen"
+
+msgctxt "field:sfirm.run,count_done:"
+msgid "Done"
+msgstr "Erfolgreich"
+
+msgctxt "field:sfirm.run,count_error:"
+msgid "Errors"
+msgstr "Fehler"
+
+msgctxt "field:sfirm.run,count_recovered:"
+msgid "Recovered"
+msgstr "Wiederanlauf"
+
+msgctxt "field:sfirm.run,count_total:"
+msgid "Total"
+msgstr "Gesamt"
+
+msgctxt "field:sfirm.run,count_warning:"
+msgid "Warnings"
+msgstr "Warnungen"
+
+msgctxt "field:sfirm.run,direction:"
+msgid "Direction"
+msgstr "Richtung"
+
+msgctxt "field:sfirm.run,directory:"
+msgid "Exchange Directory"
+msgstr "Austauschverzeichnis"
+
+msgctxt "field:sfirm.run,end:"
+msgid "End"
+msgstr "Ende"
+
+msgctxt "field:sfirm.run,function:"
+msgid "Function"
+msgstr "Funktion"
+
+msgctxt "field:sfirm.run,history:"
+msgid "Steps"
+msgstr "Schritte"
+
+msgctxt "field:sfirm.run,is_open_error:"
+msgid "Open Error"
+msgstr "Offener Fehler"
+
+msgctxt "field:sfirm.run,start:"
+msgid "Start"
+msgstr "Start"
+
+msgctxt "field:sfirm.run,state:"
+msgid "State"
+msgstr "Status"
+
+msgctxt "field:sfirm.run,summary:"
+msgid "Result"
+msgstr "Ergebnis"
+
+msgctxt "field:sfirm.run,trigger:"
+msgid "Trigger"
+msgstr "Auslöser"
+
+msgctxt "field:sfirm.run,trigger_text:"
+msgid "Started"
+msgstr "Gestartet"
+
+msgctxt "field:sfirm.run,user:"
+msgid "User"
+msgstr "Benutzer"
+
+msgctxt "field:sfirm.run-company.company,company:"
+msgid "Company"
+msgstr "Unternehmen"
+
+msgctxt "field:sfirm.run-company.company,run:"
+msgid "Run"
+msgstr "Lauf"
+
+msgctxt "field:sfirm.run.acknowledge.start,note:"
+msgid "Note"
+msgstr "Bemerkung"
+
+msgctxt "field:sfirm.run.acknowledge.start,runs:"
+msgid "Runs"
+msgstr "Läufe"
 
 msgctxt "help:sfirm.directory,active:"
 msgid "Changed only with the buttons Archive and Reactivate."
@@ -181,6 +297,15 @@ msgstr ""
 "Die Unternehmen, deren Bankdateien über dieses Austauschverzeichnis "
 "ausgetauscht werden."
 
+msgctxt "help:sfirm.directory,exchange_enabled:"
+msgid ""
+"On when the file exchange is switched on in the server configuration and the"
+" root is valid; otherwise the module only shows the data (display mode)."
+msgstr ""
+"An, wenn der Dateiaustausch in der Server-Konfiguration eingeschaltet und "
+"die Wurzel gültig ist; sonst zeigt das Modul die Daten nur an "
+"(Anzeigemodus)."
+
 msgctxt "help:sfirm.directory,pain_export_since:"
 msgid "Only messages created from this time on are submitted automatically."
 msgstr ""
@@ -213,13 +338,81 @@ msgstr ""
 "Archivierte Austauschverzeichnisse werden nicht mehr verarbeitet; ihre "
 "Ordner können von anderen Austauschverzeichnissen genutzt werden."
 
+msgctxt "help:sfirm.directory.check.result,runs:"
+msgid "The runs of the check with all steps."
+msgstr "Die Läufe der Prüfung mit allen Schritten."
+
+msgctxt "help:sfirm.run,companies:"
+msgid "The companies of the exchange directory at the start of the run."
+msgstr "Die Unternehmen des Austauschverzeichnisses beim Start des Laufs."
+
+msgctxt "help:sfirm.run,count_done:"
+msgid "Entries or folders without finding."
+msgstr "Einträge bzw. Ordner ohne Befund."
+
+msgctxt "help:sfirm.run,count_error:"
+msgid "Entries or folders with an error."
+msgstr "Einträge bzw. Ordner mit Fehler."
+
+msgctxt "help:sfirm.run,count_recovered:"
+msgid "Entries or runs completed by the restart."
+msgstr "Im Wiederanlauf abgeschlossene Einträge bzw. Läufe."
+
+msgctxt "help:sfirm.run,count_total:"
+msgid "Processed entries or folders."
+msgstr "Bearbeitete Einträge bzw. Ordner."
+
+msgctxt "help:sfirm.run,count_warning:"
+msgid "Entries or folders with a warning."
+msgstr "Einträge bzw. Ordner mit Warnung."
+
+msgctxt "help:sfirm.run,directory:"
+msgid "Empty for a run that found no exchange directory."
+msgstr "Leer bei einem Lauf, der kein Austauschverzeichnis gefunden hat."
+
+msgctxt "help:sfirm.run,is_open_error:"
+msgid ""
+"With errors or aborted, the latest run of the same directory, direction and "
+"function, and not acknowledged."
+msgstr ""
+"Mit Fehlern oder abgebrochen, der neueste Lauf desselben Verzeichnisses, "
+"derselben Richtung und derselben Funktion und nicht quittiert."
+
+msgctxt "help:sfirm.run,trigger_text:"
+msgid "How the run was started, with cron method and user."
+msgstr "Wie der Lauf gestartet wurde, mit Cron-Methode und Benutzer."
+
+msgctxt "help:sfirm.run,user:"
+msgid "The user who started the run (root for the scheduler)."
+msgstr "Der Benutzer, der den Lauf gestartet hat (root beim Scheduler)."
+
+msgctxt "help:sfirm.run.acknowledge.start,note:"
+msgid "Why the errors of the runs are settled."
+msgstr "Warum die Fehler der Läufe erledigt sind."
+
 msgctxt "model:ir.action,name:act_directory_form"
 msgid "SFirm Directories"
 msgstr "SFirm-Verzeichnisse"
 
+msgctxt "model:ir.action,name:act_run_directory"
+msgid "Runs"
+msgstr "Läufe"
+
+msgctxt "model:ir.action,name:act_run_form"
+msgid "SFirm Runs"
+msgstr "SFirm-Läufe"
+
 msgctxt "model:ir.action,name:wizard_directory_archive"
 msgid "Archive"
 msgstr "Archivieren"
+
+msgctxt "model:ir.action,name:wizard_directory_check"
+msgid "Check Directories"
+msgstr "Verzeichnisse prüfen"
+
+msgctxt "model:ir.action,name:wizard_run_acknowledge"
+msgid "Acknowledge"
+msgstr "Quittieren"
 
 msgctxt ""
 "model:ir.action.act_window.domain,name:act_directory_form_domain_active"
@@ -230,6 +423,28 @@ msgctxt ""
 "model:ir.action.act_window.domain,name:act_directory_form_domain_archived"
 msgid "Archived"
 msgstr "Archiviert"
+
+msgctxt "model:ir.action.act_window.domain,name:act_run_form_domain_all"
+msgid "All"
+msgstr "Alle"
+
+msgctxt "model:ir.action.act_window.domain,name:act_run_form_domain_camt"
+msgid "Statements (camt)"
+msgstr "Kontoauszüge (camt)"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_run_form_domain_directories"
+msgid "Directories"
+msgstr "Verzeichnisse"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_run_form_domain_open_errors"
+msgid "Open Errors"
+msgstr "Offene Fehler"
+
+msgctxt "model:ir.action.act_window.domain,name:act_run_form_domain_pain"
+msgid "Payments (pain)"
+msgstr "Zahlungen (pain)"
 
 #, python-format
 msgctxt "model:ir.message,text:msg_check_failed"
@@ -274,6 +489,16 @@ msgstr "nicht auf derselben Freigabe wie %(field)s"
 msgctxt "model:ir.message,text:msg_check_outside_root"
 msgid "lies outside the root of the exchange directories"
 msgstr "liegt außerhalb der Wurzel der Austauschverzeichnisse"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_check_run"
+msgid "Run %(run)s (SFirm Runs) with all steps"
+msgstr "Lauf %(run)s (SFirm-Läufe) mit allen Schritten"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_check_summary"
+msgid "%(count)s folder(s), of them %(failed)s with findings"
+msgstr "%(count)s Ordner, davon %(failed)s mit Befund"
 
 msgctxt "model:ir.message,text:msg_config_exchange_disabled"
 msgid ""
@@ -477,6 +702,117 @@ msgctxt "model:ir.message,text:msg_root_not_configured"
 msgid "not configured"
 msgstr "nicht konfiguriert"
 
+#, python-format
+msgctxt "model:ir.message,text:msg_run_aborted"
+msgid "Run aborted by an unexpected error: %(error)s"
+msgstr "Lauf durch einen unerwarteten Fehler abgebrochen: %(error)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_acknowledge_access"
+msgid "You cannot acknowledge the run \"%(run)s\" of the direction \"%(direction)s\"."
+msgstr ""
+"Sie können den Lauf „%(run)s“ der Richtung „%(direction)s“ nicht quittieren."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_acknowledge_done"
+msgid "The run \"%(run)s\" was already acknowledged by %(user)s on %(date)s."
+msgstr "Der Lauf „%(run)s“ wurde bereits von %(user)s am %(date)s quittiert."
+
+msgctxt "model:ir.message,text:msg_run_acknowledge_note"
+msgid "To acknowledge, enter a note."
+msgstr "Zum Quittieren eine Bemerkung eingeben."
+
+msgctxt "model:ir.message,text:msg_run_acknowledge_once"
+msgid "A run is acknowledged only once."
+msgstr "Ein Lauf wird nur einmal quittiert."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_acknowledge_state"
+msgid ""
+"The run \"%(run)s\" has the state \"%(state)s\"; only runs with errors or "
+"aborted runs are acknowledged."
+msgstr ""
+"Der Lauf „%(run)s“ hat den Status „%(state)s“; quittiert werden nur Läufe "
+"mit Fehlern oder abgebrochene Läufe."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_copy"
+msgid "Records of \"%(model)s\" cannot be copied."
+msgstr "Datensätze von „%(model)s“ können nicht kopiert werden."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_create"
+msgid "Records of \"%(model)s\" are created only by the functions of the module."
+msgstr ""
+"Datensätze von „%(model)s“ werden nur von den Funktionen des Moduls "
+"angelegt."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_cron"
+msgid "cron %(cron)s"
+msgstr "Cron %(cron)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_delete"
+msgid "Records of \"%(model)s\" are never deleted."
+msgstr "Datensätze von „%(model)s“ werden nie gelöscht."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_finished"
+msgid "Run finished: %(summary)s"
+msgstr "Lauf beendet: %(summary)s"
+
+msgctxt "model:ir.message,text:msg_run_level_error"
+msgid "Error"
+msgstr "Fehler"
+
+msgctxt "model:ir.message,text:msg_run_level_recovery"
+msgid "Recovery"
+msgstr "Wiederanlauf"
+
+msgctxt "model:ir.message,text:msg_run_level_warning"
+msgid "Warning"
+msgstr "Warnung"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_recovered"
+msgid ""
+"Run %(run)s of %(start)s was not finished (server abort) and is set to "
+"Aborted"
+msgstr ""
+"Lauf %(run)s vom %(start)s wurde nicht beendet (Server-Abbruch) und ist auf "
+"Abgebrochen gesetzt"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_refused"
+msgid "Run refused: %(reason)s"
+msgstr "Lauf abgewiesen: %(reason)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_stale"
+msgid "Not finished (server abort), continued in run %(run)s"
+msgstr "Nicht beendet (Server-Abbruch), fortgesetzt in Lauf %(run)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_started"
+msgid "Run started: %(trigger)s"
+msgstr "Lauf gestartet: %(trigger)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_user"
+msgid "user %(user)s"
+msgstr "Benutzer %(user)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_write"
+msgid "Records of \"%(model)s\" cannot be changed."
+msgstr "Datensätze von „%(model)s“ können nicht geändert werden."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_run_write_fields"
+msgid "The fields \"%(fields)s\" of \"%(model)s\" cannot be changed."
+msgstr "Die Felder „%(fields)s“ von „%(model)s“ können nicht geändert werden."
+
 msgctxt "model:ir.model.button,string:directory_archive_button"
 msgid "Archive"
 msgstr "Archivieren"
@@ -489,13 +825,25 @@ msgctxt "model:ir.model.button,string:directory_reactivate_button"
 msgid "Reactivate"
 msgstr "Reaktivieren"
 
+msgctxt "model:ir.model.button,string:run_acknowledge_button"
+msgid "Acknowledge"
+msgstr "Quittieren"
+
 msgctxt "model:ir.rule.group,name:rule_group_directory_companies"
+msgid "User in companies"
+msgstr "Benutzer im Unternehmen"
+
+msgctxt "model:ir.rule.group,name:rule_group_run_companies"
 msgid "User in companies"
 msgstr "Benutzer im Unternehmen"
 
 msgctxt "model:ir.ui.menu,name:menu_directory_form"
 msgid "SFirm Directories"
 msgstr "SFirm-Verzeichnisse"
+
+msgctxt "model:ir.ui.menu,name:menu_run_form"
+msgid "SFirm Runs"
+msgstr "SFirm-Läufe"
 
 msgctxt "model:ir.ui.menu,name:menu_sfirm"
 msgid "SFirm"
@@ -521,6 +869,74 @@ msgctxt "model:sfirm.directory.archive.start,string:"
 msgid "Archive SFirm Exchange Directory"
 msgstr "SFirm-Austauschverzeichnis archivieren"
 
+msgctxt "model:sfirm.directory.check.result,string:"
+msgid "Check SFirm Exchange Directories"
+msgstr "SFirm-Austauschverzeichnisse prüfen"
+
+msgctxt "model:sfirm.run,string:"
+msgid "SFirm Run"
+msgstr "SFirm-Lauf"
+
+msgctxt "model:sfirm.run-company.company,string:"
+msgid "SFirm Run - Company"
+msgstr "SFirm-Lauf - Unternehmen"
+
+msgctxt "model:sfirm.run.acknowledge.start,string:"
+msgid "Acknowledge SFirm Runs"
+msgstr "SFirm-Läufe quittieren"
+
+msgctxt "selection:sfirm.run,direction:"
+msgid "Directories"
+msgstr "Verzeichnisse"
+
+msgctxt "selection:sfirm.run,direction:"
+msgid "Payments (pain)"
+msgstr "Zahlungen (pain)"
+
+msgctxt "selection:sfirm.run,direction:"
+msgid "Statements (camt)"
+msgstr "Kontoauszüge (camt)"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Check Directories"
+msgstr "Verzeichnisse prüfen"
+
+msgctxt "selection:sfirm.run,state:"
+msgid "Aborted"
+msgstr "Abgebrochen"
+
+msgctxt "selection:sfirm.run,state:"
+msgid "Done"
+msgstr "Erledigt"
+
+msgctxt "selection:sfirm.run,state:"
+msgid "Refused"
+msgstr "Abgewiesen"
+
+msgctxt "selection:sfirm.run,state:"
+msgid "Running"
+msgstr "Läuft"
+
+msgctxt "selection:sfirm.run,state:"
+msgid "With Errors"
+msgstr "Mit Fehlern"
+
+msgctxt "selection:sfirm.run,trigger:"
+msgid "Button"
+msgstr "Schaltfläche"
+
+msgctxt "selection:sfirm.run,trigger:"
+msgid "Cron, started automatically"
+msgstr "Cron automatisch"
+
+msgctxt "selection:sfirm.run,trigger:"
+msgid "Cron, started manually"
+msgstr "Cron manuell"
+
+msgctxt "selection:sfirm.run,trigger:"
+msgid "List"
+msgstr "Liste"
+
 msgctxt "view:sfirm.directory:"
 msgid "Archive"
 msgstr "Archiv"
@@ -537,10 +953,38 @@ msgctxt "view:sfirm.directory:"
 msgid "Statements (camt)"
 msgstr "Kontoauszüge (camt)"
 
+msgctxt "view:sfirm.run:"
+msgid "Acknowledgement"
+msgstr "Quittung"
+
+msgctxt "view:sfirm.run:"
+msgid "Counters"
+msgstr "Zähler"
+
+msgctxt "view:sfirm.run:"
+msgid "Date"
+msgstr "Datum"
+
+msgctxt "view:sfirm.run:"
+msgid "Time"
+msgstr "Uhrzeit"
+
 msgctxt "wizard_button:sfirm.directory.archive,start,archive:"
 msgid "Archive"
 msgstr "Archivieren"
 
 msgctxt "wizard_button:sfirm.directory.archive,start,end:"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "wizard_button:sfirm.directory.check,result,end:"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "wizard_button:sfirm.run.acknowledge,start,acknowledge:"
+msgid "Acknowledge"
+msgstr "Quittieren"
+
+msgctxt "wizard_button:sfirm.run.acknowledge,start,end:"
 msgid "Cancel"
 msgstr "Abbrechen"

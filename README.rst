@@ -33,6 +33,10 @@ Available:
   ``trytond.conf`` (see ``doc/configuration.rst``), separate folders for
   SFirm and Tryton, the button *Check Directories* (checks only, creates
   and writes nothing), history, and archiving instead of deleting.
+* Run log (*Financial › SFirm › SFirm Runs*): one run per function call,
+  exchange directory and direction, with all steps, committed on its own and
+  never deleted; *Check Directories* records a run per directory and shows
+  the result in a dialog. Display mode when the file exchange is off.
 
 Planned:
 

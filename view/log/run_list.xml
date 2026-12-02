@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<tree>
+    <field name="start" widget="date" string="Date"/>
+    <field name="start" widget="time" string="Time"/>
+    <field name="direction"/>
+    <field name="function"/>
+    <field name="directory" expand="1"/>
+    <field name="trigger"/>
+    <field name="summary" expand="2"/>
+    <field name="state"/>
+    <field name="acknowledged" optional="1"/>
+</tree>
