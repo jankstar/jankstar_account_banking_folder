@@ -127,6 +127,33 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
     camt_min_age = fields.Integer(
         "Minimum Age", states=_CAMT_STATES,
         help="Minimum age of a file in seconds before it is imported.")
+    # S03 (D8 (4), (5), (7))
+    camt_auto_import = fields.Boolean(
+        "Import Automatically", states={
+            'invisible': ~Eval('camt_import'),
+            },
+        help="The cron imports a file after its successful assignment.")
+    camt_archive_days = fields.Integer(
+        "Days until Archiving", states=_CAMT_STATES,
+        help="Imported statement files are archived automatically after "
+        "this number of days.")
+    camt_dup_stmt_id = fields.Boolean(
+        "Statement ID", states={
+            'invisible': ~Eval('camt_import'),
+            },
+        help="Duplicate check: compare the statement identification "
+        "(Stmt/Id).")
+    camt_dup_sequence = fields.Boolean(
+        "Electronic Sequence Number", states={
+            'invisible': ~Eval('camt_import'),
+            },
+        help="Duplicate check: compare the electronic sequence number "
+        "(Stmt/ElctrncSeqNb).")
+    camt_dup_to_date = fields.Boolean(
+        "To Date", states={
+            'invisible': ~Eval('camt_import'),
+            },
+        help="Duplicate check: compare the date of Stmt/FrToDt/ToDtTm.")
 
     pain_export = fields.Boolean("Submit Payments")
     pain_path = fields.Char(
@@ -213,6 +240,26 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         return 30
 
     @staticmethod
+    def default_camt_auto_import():
+        return False
+
+    @staticmethod
+    def default_camt_archive_days():
+        return 30
+
+    @staticmethod
+    def default_camt_dup_stmt_id():
+        return True
+
+    @staticmethod
+    def default_camt_dup_sequence():
+        return True
+
+    @staticmethod
+    def default_camt_dup_to_date():
+        return True
+
+    @staticmethod
     def default_pain_export():
         return True
 
@@ -269,6 +316,8 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             for directory in directories:
                 directory.check_direction()
                 directory.check_camt_min_age()
+                directory.check_camt_archive_days()
+                directory.check_duplicate_features()
                 directory.check_relative_paths()
                 directory.check_own_paths()
                 directory.check_bank_account_companies()
@@ -295,6 +344,22 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         if self.camt_min_age is not None and self.camt_min_age < 0:
             raise ValidationError(gettext(
                     'account_de_sfirm.msg_directory_camt_min_age'))
+
+    def check_camt_archive_days(self):
+        "S03 (4.4): days until archiving not negative"
+        if self.camt_archive_days is not None and self.camt_archive_days < 0:
+            raise ValidationError(gettext(
+                    'account_de_sfirm.msg_directory_camt_archive_days',
+                    directory=self.rec_name))
+
+    def check_duplicate_features(self):
+        "S03 (4.4, D8 (5)): at least one feature of the duplicate check"
+        if (self.camt_import
+                and not (self.camt_dup_stmt_id or self.camt_dup_sequence
+                    or self.camt_dup_to_date)):
+            raise ValidationError(gettext(
+                    'account_de_sfirm.msg_directory_duplicate_features',
+                    directory=self.rec_name))
 
     def _path_items(self):
         "Set folder fields of the active directions"

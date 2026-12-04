@@ -2,6 +2,158 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
+msgctxt "field:account.statement,camt_account_number:"
+msgid "camt Account Number"
+msgstr "camt-Kontonummer"
+
+msgctxt "field:account.statement,camt_message_id:"
+msgid "camt Message ID"
+msgstr "camt-Nachrichten-ID"
+
+msgctxt "field:account.statement,camt_sequence_number:"
+msgid "Electronic Sequence Number"
+msgstr "Elektronische Auszugsnummer"
+
+msgctxt "field:account.statement,camt_to_date:"
+msgid "camt To Date"
+msgstr "camt-Bis-Datum"
+
+msgctxt "field:account.statement,sfirm_file:"
+msgid "SFirm Statement File"
+msgstr "SFirm-Auszugsdatei"
+
+msgctxt "field:sfirm.camt.file,account_numbers:"
+msgid "Accounts"
+msgstr "Konten"
+
+msgctxt "field:sfirm.camt.file,archived_at:"
+msgid "Archived at"
+msgstr "Archiviert am"
+
+msgctxt "field:sfirm.camt.file,checked_at:"
+msgid "Checked at"
+msgstr "Geprüft am"
+
+msgctxt "field:sfirm.camt.file,companies:"
+msgid "Companies"
+msgstr "Unternehmen"
+
+msgctxt "field:sfirm.camt.file,company:"
+msgid "Company"
+msgstr "Gesellschaft"
+
+msgctxt "field:sfirm.camt.file,detected_at:"
+msgid "Collected at"
+msgstr "Erfasst am"
+
+msgctxt "field:sfirm.camt.file,directory:"
+msgid "Exchange Directory"
+msgstr "Austauschverzeichnis"
+
+msgctxt "field:sfirm.camt.file,entry_count:"
+msgid "Entries"
+msgstr "Umsätze"
+
+msgctxt "field:sfirm.camt.file,error_step:"
+msgid "Error Step"
+msgstr "Schritt des Fehlers"
+
+msgctxt "field:sfirm.camt.file,exchange_enabled:"
+msgid "File Exchange"
+msgstr "Dateiaustausch"
+
+msgctxt "field:sfirm.camt.file,file_format:"
+msgid "Format"
+msgstr "Format"
+
+msgctxt "field:sfirm.camt.file,filename:"
+msgid "File Name"
+msgstr "Dateiname"
+
+msgctxt "field:sfirm.camt.file,imported_at:"
+msgid "Imported at"
+msgstr "Importiert am"
+
+msgctxt "field:sfirm.camt.file,message:"
+msgid "Message"
+msgstr "Meldung"
+
+msgctxt "field:sfirm.camt.file,message_id:"
+msgid "Message ID"
+msgstr "Nachrichten-ID"
+
+msgctxt "field:sfirm.camt.file,moved_at:"
+msgid "Moved at"
+msgstr "Verschoben am"
+
+msgctxt "field:sfirm.camt.file,mtime:"
+msgid "Modified at"
+msgstr "Geändert am"
+
+msgctxt "field:sfirm.camt.file,processing_state:"
+msgid "Processing State"
+msgstr "Verarbeitungsstatus"
+
+msgctxt "field:sfirm.camt.file,reason:"
+msgid "Reason"
+msgstr "Begründung"
+
+msgctxt "field:sfirm.camt.file,runs:"
+msgid "Runs"
+msgstr "Läufe"
+
+msgctxt "field:sfirm.camt.file,sha256:"
+msgid "SHA-256"
+msgstr "SHA-256"
+
+msgctxt "field:sfirm.camt.file,size:"
+msgid "Size"
+msgstr "Größe"
+
+msgctxt "field:sfirm.camt.file,source_path:"
+msgid "Source Path"
+msgstr "Ursprungspfad"
+
+msgctxt "field:sfirm.camt.file,state:"
+msgid "State"
+msgstr "Status"
+
+msgctxt "field:sfirm.camt.file,statement_count:"
+msgid "Statements"
+msgstr "Auszüge"
+
+msgctxt "field:sfirm.camt.file,statements:"
+msgid "Statements"
+msgstr "Kontoauszüge"
+
+msgctxt "field:sfirm.camt.file,target_path:"
+msgid "Target Path"
+msgstr "Zielpfad"
+
+msgctxt "field:sfirm.camt.file-company.company,company:"
+msgid "Company"
+msgstr "Unternehmen"
+
+msgctxt "field:sfirm.camt.file-company.company,file:"
+msgid "Statement File"
+msgstr "Auszugsdatei"
+
+msgctxt "field:sfirm.camt.file.collect.start,directory:"
+msgid "Exchange Directory"
+msgstr "Austauschverzeichnis"
+
+msgctxt "field:sfirm.camt.file.reason.start,files:"
+msgid "Statement Files"
+msgstr "Auszugsdateien"
+
+msgctxt "field:sfirm.camt.file.reason.start,reason:"
+msgid "Reason"
+msgstr "Begründung"
+
+msgctxt "field:sfirm.camt.file.reason.start,reason_required:"
+msgid "Reason Required"
+msgstr "Begründung erforderlich"
+
 msgctxt "field:sfirm.directory,active:"
 msgid "Active"
 msgstr "Aktiv"
@@ -38,9 +190,29 @@ msgctxt "field:sfirm.directory,camt_apply_rules:"
 msgid "Apply Statement Rules"
 msgstr "Kontoauszugsregeln anwenden"
 
+msgctxt "field:sfirm.directory,camt_archive_days:"
+msgid "Days until Archiving"
+msgstr "Tage bis zum Archivieren"
+
 msgctxt "field:sfirm.directory,camt_archive_path:"
 msgid "Statement Archive Folder"
 msgstr "Archivordner Kontoauszüge"
+
+msgctxt "field:sfirm.directory,camt_auto_import:"
+msgid "Import Automatically"
+msgstr "Automatisch importieren"
+
+msgctxt "field:sfirm.directory,camt_dup_sequence:"
+msgid "Electronic Sequence Number"
+msgstr "Elektronische Auszugsnummer"
+
+msgctxt "field:sfirm.directory,camt_dup_stmt_id:"
+msgid "Statement ID"
+msgstr "Auszugs-ID"
+
+msgctxt "field:sfirm.directory,camt_dup_to_date:"
+msgid "To Date"
+msgstr "Bis-Datum"
 
 msgctxt "field:sfirm.directory,camt_error_path:"
 msgid "Statement Error Folder"
@@ -154,6 +326,10 @@ msgctxt "field:sfirm.run,acknowledged_by:"
 msgid "Acknowledged by"
 msgstr "Quittiert von"
 
+msgctxt "field:sfirm.run,camt_files:"
+msgid "Statement Files"
+msgstr "Auszugsdateien"
+
 msgctxt "field:sfirm.run,companies:"
 msgid "Companies"
 msgstr "Unternehmen"
@@ -234,6 +410,14 @@ msgctxt "field:sfirm.run-company.company,run:"
 msgid "Run"
 msgstr "Lauf"
 
+msgctxt "field:sfirm.run-sfirm.camt.file,file:"
+msgid "Statement File"
+msgstr "Auszugsdatei"
+
+msgctxt "field:sfirm.run-sfirm.camt.file,run:"
+msgid "Run"
+msgstr "Lauf"
+
 msgctxt "field:sfirm.run.acknowledge.start,note:"
 msgid "Note"
 msgstr "Bemerkung"
@@ -241,6 +425,58 @@ msgstr "Bemerkung"
 msgctxt "field:sfirm.run.acknowledge.start,runs:"
 msgid "Runs"
 msgstr "Läufe"
+
+msgctxt "help:account.statement,camt_account_number:"
+msgid "Stmt/Acct/Id/IBAN without spaces, upper case."
+msgstr "Stmt/Acct/Id/IBAN ohne Leerzeichen, in Großbuchstaben."
+
+msgctxt "help:account.statement,camt_message_id:"
+msgid "GrpHdr/MsgId of the file."
+msgstr "GrpHdr/MsgId der Datei."
+
+msgctxt "help:account.statement,camt_sequence_number:"
+msgid "Stmt/ElctrncSeqNb of the statement."
+msgstr "Stmt/ElctrncSeqNb des Kontoauszugs."
+
+msgctxt "help:account.statement,camt_to_date:"
+msgid "Stmt/FrToDt/ToDtTm (date)."
+msgstr "Stmt/FrToDt/ToDtTm (Datum)."
+
+msgctxt "help:sfirm.camt.file,companies:"
+msgid ""
+"Until the assignment the companies of the exchange directory, then the "
+"company of the statements."
+msgstr ""
+"Bis zum Zuordnen die Unternehmen des Austauschverzeichnisses, danach die "
+"Gesellschaft der Kontoauszüge."
+
+msgctxt "help:sfirm.camt.file,company:"
+msgid "The company of the statements, set by the assignment."
+msgstr "Die Gesellschaft der Kontoauszüge, gesetzt beim Zuordnen."
+
+msgctxt "help:sfirm.camt.file,message_id:"
+msgid "GrpHdr/MsgId of the file."
+msgstr "GrpHdr/MsgId der Datei."
+
+msgctxt "help:sfirm.camt.file,moved_at:"
+msgid "When the file left IN_CAMT."
+msgstr "Wann die Datei IN_CAMT verlassen hat."
+
+msgctxt "help:sfirm.camt.file,reason:"
+msgid "Reason of the last Discard or Reprocess."
+msgstr "Begründung des letzten Verwerfens oder erneuten Verarbeitens."
+
+msgctxt "help:sfirm.camt.file,source_path:"
+msgid "Path of the file in IN_CAMT, relative to the root."
+msgstr "Pfad der Datei in IN_CAMT, relativ zur Wurzel."
+
+msgctxt "help:sfirm.camt.file,target_path:"
+msgid "Path of the file in the archive or error folder, relative to the root."
+msgstr "Pfad der Datei im Archiv- oder Fehlerordner, relativ zur Wurzel."
+
+msgctxt "help:sfirm.camt.file.collect.start,directory:"
+msgid "Leave empty for all exchange directories."
+msgstr "Leer lassen für alle Austauschverzeichnisse."
 
 msgctxt "help:sfirm.directory,active:"
 msgid "Changed only with the buttons Archive and Reactivate."
@@ -259,6 +495,14 @@ msgctxt "help:sfirm.directory,camt_apply_rules:"
 msgid "Apply the statement rules to the imported statements."
 msgstr "Die Kontoauszugsregeln auf die eingelesenen Kontoauszüge anwenden."
 
+msgctxt "help:sfirm.directory,camt_archive_days:"
+msgid ""
+"Imported statement files are archived automatically after this number of "
+"days."
+msgstr ""
+"Importierte Auszugsdateien werden nach dieser Anzahl Tage automatisch "
+"archiviert."
+
 msgctxt "help:sfirm.directory,camt_archive_path:"
 msgid ""
 "Folder of Tryton for the imported and ignored files, relative to the root; "
@@ -266,6 +510,25 @@ msgid ""
 msgstr ""
 "Ordner von Tryton für eingelesene und ignorierte Dateien, relativ zur "
 "Wurzel; nicht in den Ordnern von SFirm."
+
+msgctxt "help:sfirm.directory,camt_auto_import:"
+msgid "The cron imports a file after its successful assignment."
+msgstr "Der Cron importiert eine Datei nach erfolgreichem Zuordnen."
+
+msgctxt "help:sfirm.directory,camt_dup_sequence:"
+msgid ""
+"Duplicate check: compare the electronic sequence number (Stmt/ElctrncSeqNb)."
+msgstr ""
+"Duplikatprüfung: elektronische Auszugsnummer vergleichen "
+"(Stmt/ElctrncSeqNb)."
+
+msgctxt "help:sfirm.directory,camt_dup_stmt_id:"
+msgid "Duplicate check: compare the statement identification (Stmt/Id)."
+msgstr "Duplikatprüfung: Auszugs-ID vergleichen (Stmt/Id)."
+
+msgctxt "help:sfirm.directory,camt_dup_to_date:"
+msgid "Duplicate check: compare the date of Stmt/FrToDt/ToDtTm."
+msgstr "Duplikatprüfung: Datum von Stmt/FrToDt/ToDtTm vergleichen."
 
 msgctxt "help:sfirm.directory,camt_error_path:"
 msgid ""
@@ -390,6 +653,10 @@ msgctxt "help:sfirm.run.acknowledge.start,note:"
 msgid "Why the errors of the runs are settled."
 msgstr "Warum die Fehler der Läufe erledigt sind."
 
+msgctxt "model:ir.action,name:act_camt_file_form"
+msgid "SFirm Statement Files"
+msgstr "SFirm-Auszugsdateien"
+
 msgctxt "model:ir.action,name:act_directory_form"
 msgid "SFirm Directories"
 msgstr "SFirm-Verzeichnisse"
@@ -402,6 +669,22 @@ msgctxt "model:ir.action,name:act_run_form"
 msgid "SFirm Runs"
 msgstr "SFirm-Läufe"
 
+msgctxt "model:ir.action,name:wizard_camt_file_collect"
+msgid "Fetch Statement Files"
+msgstr "Auszugsdateien abrufen"
+
+msgctxt "model:ir.action,name:wizard_camt_file_collect_menu"
+msgid "Fetch Statement Files"
+msgstr "Auszugsdateien abrufen"
+
+msgctxt "model:ir.action,name:wizard_camt_file_discard"
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgctxt "model:ir.action,name:wizard_camt_file_reprocess"
+msgid "Reprocess"
+msgstr "Erneut verarbeiten"
+
 msgctxt "model:ir.action,name:wizard_directory_archive"
 msgid "Archive"
 msgstr "Archivieren"
@@ -413,6 +696,35 @@ msgstr "Verzeichnisse prüfen"
 msgctxt "model:ir.action,name:wizard_run_acknowledge"
 msgid "Acknowledge"
 msgstr "Quittieren"
+
+msgctxt "model:ir.action.act_window.domain,name:act_camt_file_form_domain_all"
+msgid "All"
+msgstr "Alle"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_camt_file_form_domain_archived"
+msgid "Archived"
+msgstr "Archiviert"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_camt_file_form_domain_imported"
+msgid "Imported"
+msgstr "Importiert"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_camt_file_form_domain_open"
+msgid "Open"
+msgstr "Offen"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_camt_file_form_domain_ready"
+msgid "Ready to Import"
+msgstr "Bereit zum Import"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_camt_file_form_domain_review"
+msgid "To Review"
+msgstr "Zu prüfen"
 
 msgctxt ""
 "model:ir.action.act_window.domain,name:act_directory_form_domain_active"
@@ -445,6 +757,272 @@ msgstr "Offene Fehler"
 msgctxt "model:ir.action.act_window.domain,name:act_run_form_domain_pain"
 msgid "Payments (pain)"
 msgstr "Zahlungen (pain)"
+
+msgctxt "model:ir.message,text:msg_camt_access"
+msgid "You can only process statement files of your companies."
+msgstr "Sie können nur Auszugsdateien Ihrer Unternehmen verarbeiten."
+
+msgctxt "model:ir.message,text:msg_camt_archive_missing"
+msgid "File no longer present, only the state is archived: %(path)s"
+msgstr "Datei nicht mehr vorhanden, nur der Status wird archiviert: %(path)s"
+
+msgctxt "model:ir.message,text:msg_camt_assigned"
+msgid "assigned to %(company)s"
+msgstr "zugeordnet zu %(company)s"
+
+msgctxt "model:ir.message,text:msg_camt_bank_account"
+msgid ""
+"The account %(account)s is not a bank account of the exchange directory "
+"\"%(directory)s\"."
+msgstr ""
+"Das Konto %(account)s ist kein Bankkonto des Austauschverzeichnisses "
+"„%(directory)s“."
+
+msgctxt "model:ir.message,text:msg_camt_collected"
+msgid "%(file)s: collected"
+msgstr "%(file)s: erfasst"
+
+msgctxt "model:ir.message,text:msg_camt_copy"
+msgid "Records of \"%(model)s\" cannot be copied."
+msgstr "Datensätze von „%(model)s“ können nicht kopiert werden."
+
+msgctxt "model:ir.message,text:msg_camt_delete"
+msgid "Records of \"%(model)s\" are never deleted."
+msgstr "Datensätze von „%(model)s“ werden nie gelöscht."
+
+msgctxt "model:ir.message,text:msg_camt_directory_inactive"
+msgid ""
+"The exchange directory \"%(directory)s\" is archived or does not import "
+"statements; nothing processed."
+msgstr ""
+"Das Austauschverzeichnis „%(directory)s“ ist archiviert oder liest keine "
+"Kontoauszüge ein; nichts verarbeitet."
+
+msgctxt "model:ir.message,text:msg_camt_discarded"
+msgid "discarded: %(reason)s"
+msgstr "verworfen: %(reason)s"
+
+msgctxt "model:ir.message,text:msg_camt_duplicate_file"
+msgid ""
+"same file (SHA-256) as the statement file \"%(other)s\" (%(id)s, state "
+"%(state)s)"
+msgstr ""
+"gleiche Datei (SHA-256) wie Auszugsdatei „%(other)s“ (%(id)s, Status "
+"%(state)s)"
+
+msgctxt "model:ir.message,text:msg_camt_duplicate_statement"
+msgid "statement already imported: %(statements)s"
+msgstr "Kontoauszug bereits eingelesen: %(statements)s"
+
+msgctxt "model:ir.message,text:msg_camt_feature_missing"
+msgid ""
+"The feature \"%(feature)s\" of the duplicate check is missing in the "
+"statement \"%(statement)s\" of the account %(account)s."
+msgstr ""
+"Das Merkmal „%(feature)s“ der Duplikatprüfung fehlt im Kontoauszug "
+"„%(statement)s“ des Kontos %(account)s."
+
+msgctxt "model:ir.message,text:msg_camt_file_changed"
+msgid "The file was changed after the check: %(path)s"
+msgstr "Die Datei wurde nach dem Prüfen geändert: %(path)s"
+
+msgctxt "model:ir.message,text:msg_camt_file_missing"
+msgid "File no longer present: %(path)s"
+msgstr "Datei nicht mehr vorhanden: %(path)s"
+
+msgctxt "model:ir.message,text:msg_camt_ignored"
+msgid "format %(format)s not activated at the exchange directory"
+msgstr "Format %(format)s am Austauschverzeichnis nicht aktiviert"
+
+msgctxt "model:ir.message,text:msg_camt_import_mismatch"
+msgid ""
+"The standard import created %(created)s statement(s) instead of "
+"%(expected)s."
+msgstr ""
+"Der Standard-Import hat %(created)s statt %(expected)s Kontoauszüge "
+"angelegt."
+
+msgctxt "model:ir.message,text:msg_camt_imported"
+msgid "%(count)s statement(s) imported for %(company)s"
+msgstr "%(count)s Kontoauszug/-auszüge für %(company)s eingelesen"
+
+msgctxt "model:ir.message,text:msg_camt_locked"
+msgid ""
+"Another run is processing the statement files of the exchange directory "
+"\"%(directory)s\"."
+msgstr ""
+"Ein anderer Lauf verarbeitet gerade die Auszugsdateien des "
+"Austauschverzeichnisses „%(directory)s“."
+
+msgctxt "model:ir.message,text:msg_camt_malformed"
+msgid "The document \"%(name)s\" is not well-formed XML: %(detail)s"
+msgstr "Das Dokument „%(name)s“ ist kein wohlgeformtes XML: %(detail)s"
+
+msgctxt "model:ir.message,text:msg_camt_mixed_formats"
+msgid "The documents of the file have different formats: %(formats)s"
+msgstr "Die Dokumente der Datei haben verschiedene Formate: %(formats)s"
+
+msgctxt "model:ir.message,text:msg_camt_move_failed"
+msgid ""
+"%(file)s: move to %(target)s failed (%(error)s); the next run tries again"
+msgstr ""
+"%(file)s: Verschieben nach %(target)s fehlgeschlagen (%(error)s); der "
+"nächste Lauf versucht es erneut"
+
+msgctxt "model:ir.message,text:msg_camt_moved"
+msgid "%(file)s: moved to %(target)s"
+msgstr "%(file)s: verschoben nach %(target)s"
+
+msgctxt "model:ir.message,text:msg_camt_no_account"
+msgid "The statement \"%(statement)s\" has no account number."
+msgstr "Der Kontoauszug „%(statement)s“ hat keine Kontonummer."
+
+msgctxt "model:ir.message,text:msg_camt_no_files"
+msgid "No new files in IN_CAMT."
+msgstr "Keine neuen Dateien in IN_CAMT."
+
+msgctxt "model:ir.message,text:msg_camt_no_journal"
+msgid ""
+"No company of the exchange directory has a statement journal for the account"
+" %(account)s."
+msgstr ""
+"Kein Unternehmen des Austauschverzeichnisses hat ein Kontoauszugsjournal für"
+" das Konto %(account)s."
+
+msgctxt "model:ir.message,text:msg_camt_no_statement"
+msgid "The file contains no statement."
+msgstr "Die Datei enthält keinen Kontoauszug."
+
+msgctxt "model:ir.message,text:msg_camt_not_ready_changing"
+msgid "not ready: the file is still changing"
+msgstr "nicht bereit: Datei ändert sich noch"
+
+msgctxt "model:ir.message,text:msg_camt_not_ready_empty"
+msgid "not ready: the file is empty"
+msgstr "nicht bereit: Datei ist leer"
+
+msgctxt "model:ir.message,text:msg_camt_not_ready_locked"
+msgid "not ready: the file is opened by another program"
+msgstr "nicht bereit: Datei ist von einem anderen Programm geöffnet"
+
+msgctxt "model:ir.message,text:msg_camt_not_ready_malformed"
+msgid "not ready: not well-formed and younger than one hour"
+msgstr "nicht bereit: nicht wohlgeformt und jünger als eine Stunde"
+
+msgctxt "model:ir.message,text:msg_camt_not_ready_not_file"
+msgid "not ready: not a regular file"
+msgstr "nicht bereit: keine reguläre Datei"
+
+msgctxt "model:ir.message,text:msg_camt_not_ready_young"
+msgid "not ready: the file is younger than the minimum age"
+msgstr "nicht bereit: Datei ist jünger als das Mindestalter"
+
+msgctxt "model:ir.message,text:msg_camt_notify"
+msgid ""
+"New: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, refused: "
+"%(refused)s"
+msgstr ""
+"Neu: %(new)s, Duplikate: %(duplicate)s, Fehler: %(error)s, abgewiesen: "
+"%(refused)s"
+
+msgctxt "model:ir.message,text:msg_camt_notify_label"
+msgid "SFirm statement files"
+msgstr "SFirm-Auszugsdateien"
+
+msgctxt "model:ir.message,text:msg_camt_original_kept"
+msgid ""
+"%(file)s: copied to %(target)s; the original %(path)s was changed in between"
+" and stays"
+msgstr ""
+"%(file)s: nach %(target)s kopiert; das Original %(path)s wurde inzwischen "
+"geändert und bleibt liegen"
+
+msgctxt "model:ir.message,text:msg_camt_reason"
+msgid "Enter a reason."
+msgstr "Bitte eine Begründung eingeben."
+
+msgctxt "model:ir.message,text:msg_camt_reprocess"
+msgid "reprocessed from state %(state)s"
+msgstr "erneut verarbeitet aus Status %(state)s"
+
+msgctxt "model:ir.message,text:msg_camt_run_failed"
+msgid "Not processed, see the steps."
+msgstr "Nicht verarbeitet, siehe Schritte."
+
+msgctxt "model:ir.message,text:msg_camt_several_companies"
+msgid "The statements of the file belong to several companies: %(companies)s"
+msgstr ""
+"Die Kontoauszüge der Datei gehören zu mehreren Unternehmen: %(companies)s"
+
+msgctxt "model:ir.message,text:msg_camt_several_journals"
+msgid ""
+"Several companies have a statement journal for the account %(account)s: "
+"%(companies)s"
+msgstr ""
+"Mehrere Unternehmen haben ein Kontoauszugsjournal für das Konto %(account)s:"
+" %(companies)s"
+
+msgctxt "model:ir.message,text:msg_camt_skipped"
+msgid "skipped, state %(state)s"
+msgstr "übersprungen, Status %(state)s"
+
+msgctxt "model:ir.message,text:msg_camt_source_changed"
+msgid "%(file)s: the file %(path)s differs from the imported one; not moved"
+msgstr ""
+"%(file)s: die Datei %(path)s weicht von der eingelesenen ab; nicht "
+"verschoben"
+
+msgctxt "model:ir.message,text:msg_camt_source_missing"
+msgid "%(file)s: the file %(path)s is no longer present; no copy"
+msgstr "%(file)s: die Datei %(path)s ist nicht mehr vorhanden; keine Kopie"
+
+msgctxt "model:ir.message,text:msg_camt_state"
+msgid "state %(state)s"
+msgstr "Status %(state)s"
+
+msgctxt "model:ir.message,text:msg_camt_step"
+msgid "%(file)s: %(text)s"
+msgstr "%(file)s: %(text)s"
+
+msgctxt "model:ir.message,text:msg_camt_step_failed"
+msgid "unexpected error: %(error)s"
+msgstr "unerwarteter Fehler: %(error)s"
+
+msgctxt "model:ir.message,text:msg_camt_summary"
+msgid ""
+"%(collected)s collected, %(done)s done, %(not_ready)s not ready, %(warning)s"
+" with warning, %(error)s with error"
+msgstr ""
+"%(collected)s erfasst, %(done)s erledigt, %(not_ready)s nicht bereit, "
+"%(warning)s mit Warnung, %(error)s mit Fehler"
+
+msgctxt "model:ir.message,text:msg_camt_target_exists"
+msgid "%(file)s: the target %(target)s exists with another content"
+msgstr "%(file)s: das Ziel %(target)s ist mit anderem Inhalt vorhanden"
+
+msgctxt "model:ir.message,text:msg_camt_unknown_format"
+msgid ""
+"The document \"%(name)s\" is no camt.052, camt.053 or camt.054 (namespace "
+"\"%(detail)s\")."
+msgstr ""
+"Das Dokument „%(name)s“ ist kein camt.052, camt.053 oder camt.054 "
+"(Namensraum „%(detail)s“)."
+
+msgctxt "model:ir.message,text:msg_camt_write"
+msgid ""
+"Records of \"%(model)s\" are written only by the system; use the functions "
+"of the list."
+msgstr ""
+"Datensätze von „%(model)s“ schreibt nur das System; bitte die Funktionen der"
+" Liste verwenden."
+
+msgctxt "model:ir.message,text:msg_camt_zip_empty"
+msgid "The ZIP file \"%(name)s\" contains no XML document."
+msgstr "Die ZIP-Datei „%(name)s“ enthält kein XML-Dokument."
+
+msgctxt "model:ir.message,text:msg_camt_zip_invalid"
+msgid "The ZIP file \"%(name)s\" cannot be read: %(detail)s"
+msgstr "Die ZIP-Datei „%(name)s“ kann nicht gelesen werden: %(detail)s"
 
 #, python-format
 msgctxt "model:ir.message,text:msg_check_failed"
@@ -573,6 +1151,14 @@ msgstr ""
 "Das Bankkonto „%(account)s“ des Austauschverzeichnisses „%(directory)s“ "
 "steht bereits im aktiven Austauschverzeichnis „%(other)s“."
 
+msgctxt "model:ir.message,text:msg_directory_camt_archive_days"
+msgid ""
+"The days until archiving of the directory \"%(directory)s\" must not be "
+"negative."
+msgstr ""
+"Die Tage bis zum Archivieren im Austauschverzeichnis „%(directory)s“ dürfen "
+"nicht negativ sein."
+
 msgctxt "model:ir.message,text:msg_directory_camt_min_age"
 msgid "The minimum age of the statement files must not be negative."
 msgstr "Das Mindestalter der Auszugsdateien darf nicht negativ sein."
@@ -603,6 +1189,14 @@ msgid ""
 msgstr ""
 "Das Austauschverzeichnis „%(directory)s“ muss Kontoauszüge einlesen oder "
 "Zahlungen übergeben."
+
+msgctxt "model:ir.message,text:msg_directory_duplicate_features"
+msgid ""
+"Choose at least one feature of the duplicate check for the directory "
+"\"%(directory)s\"."
+msgstr ""
+"Für das Austauschverzeichnis „%(directory)s“ mindestens ein Merkmal der "
+"Duplikatprüfung wählen."
 
 #, python-format
 msgctxt "model:ir.message,text:msg_directory_generic"
@@ -813,6 +1407,42 @@ msgctxt "model:ir.message,text:msg_run_write_fields"
 msgid "The fields \"%(fields)s\" of \"%(model)s\" cannot be changed."
 msgstr "Die Felder „%(fields)s“ von „%(model)s“ können nicht geändert werden."
 
+msgctxt "model:ir.model.button,confirm:camt_file_archive_button"
+msgid ""
+"Archive the selected statement files? Problem files are moved to the archive"
+" or error folder."
+msgstr ""
+"Die markierten Auszugsdateien archivieren? Problemdateien werden in den "
+"Archiv- bzw. Fehlerordner verschoben."
+
+msgctxt "model:ir.model.button,string:camt_file_archive_button"
+msgid "Archive"
+msgstr "Archivieren"
+
+msgctxt "model:ir.model.button,string:camt_file_assign_button"
+msgid "Assign"
+msgstr "Zuordnen"
+
+msgctxt "model:ir.model.button,string:camt_file_check_button"
+msgid "Check"
+msgstr "Prüfen"
+
+msgctxt "model:ir.model.button,string:camt_file_discard_button"
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgctxt "model:ir.model.button,string:camt_file_import_button"
+msgid "Import"
+msgstr "Importieren"
+
+msgctxt "model:ir.model.button,string:camt_file_proceed_button"
+msgid "Continue"
+msgstr "Weiter"
+
+msgctxt "model:ir.model.button,string:camt_file_reprocess_button"
+msgid "Reprocess"
+msgstr "Erneut verarbeiten"
+
 msgctxt "model:ir.model.button,string:directory_archive_button"
 msgid "Archive"
 msgstr "Archivieren"
@@ -829,6 +1459,10 @@ msgctxt "model:ir.model.button,string:run_acknowledge_button"
 msgid "Acknowledge"
 msgstr "Quittieren"
 
+msgctxt "model:ir.rule.group,name:rule_group_camt_file_companies"
+msgid "User in companies"
+msgstr "Benutzer in Unternehmen"
+
 msgctxt "model:ir.rule.group,name:rule_group_directory_companies"
 msgid "User in companies"
 msgstr "Benutzer im Unternehmen"
@@ -836,6 +1470,14 @@ msgstr "Benutzer im Unternehmen"
 msgctxt "model:ir.rule.group,name:rule_group_run_companies"
 msgid "User in companies"
 msgstr "Benutzer im Unternehmen"
+
+msgctxt "model:ir.ui.menu,name:menu_camt_file_collect"
+msgid "Fetch Statement Files"
+msgstr "Auszugsdateien abrufen"
+
+msgctxt "model:ir.ui.menu,name:menu_camt_file_form"
+msgid "SFirm Statement Files"
+msgstr "SFirm-Auszugsdateien"
 
 msgctxt "model:ir.ui.menu,name:menu_directory_form"
 msgid "SFirm Directories"
@@ -852,6 +1494,22 @@ msgstr "SFirm"
 msgctxt "model:ir.ui.menu,name:menu_sfirm_configuration"
 msgid "SFirm"
 msgstr "SFirm"
+
+msgctxt "model:sfirm.camt.file,string:"
+msgid "SFirm Statement File"
+msgstr "SFirm-Auszugsdatei"
+
+msgctxt "model:sfirm.camt.file-company.company,string:"
+msgid "SFirm Statement File - Company"
+msgstr "SFirm-Auszugsdatei - Unternehmen"
+
+msgctxt "model:sfirm.camt.file.collect.start,string:"
+msgid "Fetch SFirm Statement Files"
+msgstr "SFirm-Auszugsdateien abrufen"
+
+msgctxt "model:sfirm.camt.file.reason.start,string:"
+msgid "SFirm Statement File Reason"
+msgstr "Begründung SFirm-Auszugsdatei"
 
 msgctxt "model:sfirm.directory,string:"
 msgid "SFirm Exchange Directory"
@@ -881,9 +1539,85 @@ msgctxt "model:sfirm.run-company.company,string:"
 msgid "SFirm Run - Company"
 msgstr "SFirm-Lauf - Unternehmen"
 
+msgctxt "model:sfirm.run-sfirm.camt.file,string:"
+msgid "SFirm Run - Statement File"
+msgstr "SFirm-Lauf - Auszugsdatei"
+
 msgctxt "model:sfirm.run.acknowledge.start,string:"
 msgid "Acknowledge SFirm Runs"
 msgstr "SFirm-Läufe quittieren"
+
+msgctxt "selection:sfirm.camt.file,error_step:"
+msgid "Assign"
+msgstr "Zuordnen"
+
+msgctxt "selection:sfirm.camt.file,error_step:"
+msgid "Check"
+msgstr "Prüfen"
+
+msgctxt "selection:sfirm.camt.file,error_step:"
+msgid "Import"
+msgstr "Importieren"
+
+msgctxt "selection:sfirm.camt.file,file_format:"
+msgid "camt.052"
+msgstr "camt.052"
+
+msgctxt "selection:sfirm.camt.file,file_format:"
+msgid "camt.053"
+msgstr "camt.053"
+
+msgctxt "selection:sfirm.camt.file,file_format:"
+msgid "camt.054"
+msgstr "camt.054"
+
+msgctxt "selection:sfirm.camt.file,processing_state:"
+msgid "Completed"
+msgstr "Abgeschlossen"
+
+msgctxt "selection:sfirm.camt.file,processing_state:"
+msgid "Open"
+msgstr "Offen"
+
+msgctxt "selection:sfirm.camt.file,processing_state:"
+msgid "Partially Posted"
+msgstr "Teilweise verbucht"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "Archived"
+msgstr "Archiviert"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "Checked"
+msgstr "Geprüft"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "Discarded"
+msgstr "Verworfen"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "Duplicate"
+msgstr "Duplikat"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "Error"
+msgstr "Fehler"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "Ignored"
+msgstr "Ignoriert"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "Imported"
+msgstr "Importiert"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "New"
+msgstr "Neu"
+
+msgctxt "selection:sfirm.camt.file,state:"
+msgid "Ready to Import"
+msgstr "Bereit zum Import"
 
 msgctxt "selection:sfirm.run,direction:"
 msgid "Directories"
@@ -898,8 +1632,40 @@ msgid "Statements (camt)"
 msgstr "Kontoauszüge (camt)"
 
 msgctxt "selection:sfirm.run,function:"
+msgid "Archive"
+msgstr "Archivieren"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Assign"
+msgstr "Zuordnen"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Check"
+msgstr "Prüfen"
+
+msgctxt "selection:sfirm.run,function:"
 msgid "Check Directories"
 msgstr "Verzeichnisse prüfen"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Continue"
+msgstr "Weiter"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Fetch Statement Files"
+msgstr "Auszugsdateien abrufen"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Import"
+msgstr "Importieren"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Reprocess"
+msgstr "Erneut verarbeiten"
 
 msgctxt "selection:sfirm.run,state:"
 msgid "Aborted"
@@ -937,9 +1703,37 @@ msgctxt "selection:sfirm.run,trigger:"
 msgid "List"
 msgstr "Liste"
 
+msgctxt "view:sfirm.camt.file:"
+msgid "Collected at"
+msgstr "Erfasst um"
+
+msgctxt "view:sfirm.camt.file:"
+msgid "Collected on"
+msgstr "Erfasst am"
+
+msgctxt "view:sfirm.camt.file:"
+msgid "Dates"
+msgstr "Zeitpunkte"
+
+msgctxt "view:sfirm.camt.file:"
+msgid "File"
+msgstr "Datei"
+
+msgctxt "view:sfirm.camt.file:"
+msgid "Imported at"
+msgstr "Importiert um"
+
+msgctxt "view:sfirm.camt.file:"
+msgid "Imported on"
+msgstr "Importiert am"
+
 msgctxt "view:sfirm.directory:"
 msgid "Archive"
 msgstr "Archiv"
+
+msgctxt "view:sfirm.directory:"
+msgid "Duplicate Check"
+msgstr "Duplikatprüfung"
 
 msgctxt "view:sfirm.directory:"
 msgid "Formats"
@@ -968,6 +1762,30 @@ msgstr "Datum"
 msgctxt "view:sfirm.run:"
 msgid "Time"
 msgstr "Uhrzeit"
+
+msgctxt "wizard_button:sfirm.camt.file.collect,start,collect:"
+msgid "Fetch"
+msgstr "Abrufen"
+
+msgctxt "wizard_button:sfirm.camt.file.collect,start,end:"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "wizard_button:sfirm.camt.file.discard,start,apply:"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "wizard_button:sfirm.camt.file.discard,start,end:"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "wizard_button:sfirm.camt.file.reprocess,start,apply:"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "wizard_button:sfirm.camt.file.reprocess,start,end:"
+msgid "Cancel"
+msgstr "Abbrechen"
 
 msgctxt "wizard_button:sfirm.directory.archive,start,archive:"
 msgid "Archive"

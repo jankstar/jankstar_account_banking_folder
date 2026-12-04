@@ -31,6 +31,10 @@ copyright notices and license terms. -->
             <field name="camt_error_path"/>
             <label name="camt_min_age"/>
             <field name="camt_min_age"/>
+            <label name="camt_auto_import"/>
+            <field name="camt_auto_import"/>
+            <label name="camt_archive_days"/>
+            <field name="camt_archive_days"/>
             <newline/>
             <group id="formats" string="Formats" colspan="4" col="6">
                 <label name="camt_053"/>
@@ -39,6 +43,14 @@ copyright notices and license terms. -->
                 <field name="camt_052"/>
                 <label name="camt_054"/>
                 <field name="camt_054"/>
+            </group>
+            <group id="duplicates" string="Duplicate Check" colspan="4" col="6">
+                <label name="camt_dup_stmt_id"/>
+                <field name="camt_dup_stmt_id"/>
+                <label name="camt_dup_sequence"/>
+                <field name="camt_dup_sequence"/>
+                <label name="camt_dup_to_date"/>
+                <field name="camt_dup_to_date"/>
             </group>
         </page>
         <page string="Payments (pain)" id="pain">

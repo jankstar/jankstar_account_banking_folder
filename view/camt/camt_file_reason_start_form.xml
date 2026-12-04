@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<form>
+    <field name="files" colspan="4"/>
+    <separator name="reason" colspan="4"/>
+    <field name="reason" colspan="4"/>
+    <field name="reason_required" invisible="1"/>
+</form>

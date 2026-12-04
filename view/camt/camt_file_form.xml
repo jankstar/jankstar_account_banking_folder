@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<form>
+    <label name="filename"/>
+    <field name="filename"/>
+    <label name="state"/>
+    <field name="state"/>
+    <label name="directory"/>
+    <field name="directory"/>
+    <label name="company"/>
+    <field name="company"/>
+    <label name="message"/>
+    <field name="message" colspan="3" height="60"/>
+    <label name="processing_state"/>
+    <field name="processing_state"/>
+    <label name="error_step"/>
+    <field name="error_step"/>
+    <notebook colspan="4">
+        <page name="statements">
+            <field name="statements" colspan="4"
+                view_ids="account_de_sfirm.statement_view_list_sfirm"/>
+        </page>
+        <page string="File" id="file">
+            <label name="file_format"/>
+            <field name="file_format"/>
+            <label name="message_id"/>
+            <field name="message_id"/>
+            <label name="account_numbers"/>
+            <field name="account_numbers" colspan="3"/>
+            <label name="statement_count"/>
+            <field name="statement_count"/>
+            <label name="entry_count"/>
+            <field name="entry_count"/>
+            <label name="source_path"/>
+            <field name="source_path" colspan="3"/>
+            <label name="target_path"/>
+            <field name="target_path" colspan="3"/>
+            <label name="size"/>
+            <field name="size"/>
+            <label name="mtime"/>
+            <field name="mtime"/>
+            <label name="sha256"/>
+            <field name="sha256" colspan="3"/>
+        </page>
+        <page string="Dates" id="dates">
+            <label name="detected_at"/>
+            <field name="detected_at"/>
+            <label name="checked_at"/>
+            <field name="checked_at"/>
+            <label name="imported_at"/>
+            <field name="imported_at"/>
+            <label name="moved_at"/>
+            <field name="moved_at"/>
+            <label name="archived_at"/>
+            <field name="archived_at"/>
+            <separator name="reason" colspan="4"/>
+            <field name="reason" colspan="4" height="60"/>
+        </page>
+        <page name="companies">
+            <field name="companies" colspan="4"/>
+        </page>
+        <page name="runs">
+            <field name="runs" colspan="4"/>
+        </page>
+    </notebook>
+    <field name="exchange_enabled" invisible="1"/>
+    <group id="buttons" colspan="4" col="-1">
+        <button name="discard" icon="tryton-cancel"/>
+        <button name="reprocess" icon="tryton-refresh"/>
+        <button name="archive" icon="tryton-archive"/>
+        <button name="check" icon="tryton-search"/>
+        <button name="assign" icon="tryton-forward"/>
+        <button name="import_" icon="tryton-import"/>
+        <button name="proceed" icon="tryton-launch"/>
+    </group>
+</form>

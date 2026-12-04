@@ -37,11 +37,18 @@ Available:
   exchange directory and direction, with all steps, committed on its own and
   never deleted; *Check Directories* records a run per directory and shows
   the result in a dialog. Display mode when the file exchange is off.
+* Statement files (*Financial › SFirm › SFirm Statement Files*): every
+  camt file of ``IN_CAMT`` as an entry with a state; *Fetch Statement
+  Files* (menu entry) collects, checks and assigns new files; functions of
+  the list to check, assign, import (standard wizard), archive, discard and
+  reprocess, by hand for one or several entries; duplicate check by
+  checksum and by statement features; one run per exchange directory under
+  a lock; verified move into the archive or error folder.
 
 Planned:
 
-* Import of statements by cron and button, one transaction per file,
-  duplicate check, archive and error folders, list of the imported files.
+* Cron for the statement files (collect, check, assign, import
+  automatically, archive after the grace period).
 * Export of SEPA messages when they are set to done, by cron and button;
   files are written atomically and never twice.
 
@@ -68,8 +75,8 @@ network and in temporary directories only:
         python -m unittest discover -s tests
 
 To run them against PostgreSQL, set ``TRYTOND_DATABASE_URI`` to the
-server and ``DB_NAME`` to a test database; the tests about locking run
-only there.
+server and ``DB_NAME=test`` (the test database ``test`` is dropped and
+created again); the tests about locking run only there.
 
 License
 *******

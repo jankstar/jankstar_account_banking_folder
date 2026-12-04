@@ -16,6 +16,7 @@ from trytond.model.exceptions import AccessError
 from trytond.modules.account_de_sfirm.core import config as sfirm_config
 from trytond.modules.account_de_sfirm.core import paths
 from trytond.modules.account_de_sfirm.log.run import CHECK_RECOVERY_AGE
+from trytond.modules.account_de_sfirm.tests.test_camt import CamtTestMixin
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.pool import Pool
@@ -142,10 +143,19 @@ def commit():
 ADMIN = 'account.group_account_admin'
 
 
-class AccountDeSfirmTestCase(CompanyTestMixin, ModuleTestCase):
+class AccountDeSfirmTestCase(CamtTestMixin, CompanyTestMixin, ModuleTestCase):
     "Test Account DE SFirm module"
     module = 'account_de_sfirm'
     extras = ['account_statement_rule']
+
+    @property
+    def _skip_company_rule(self):
+        """sfirm.camt.file: the record rule uses companies (F11: until the
+        assignment the companies of the directory); company is only the
+        result of the assignment"""
+        return super()._skip_company_rule | {
+            ('sfirm.camt.file', 'company'),
+            }
 
     def assertRejected(self, check, action, expected, exception=UserError):
         """Run setup and action in a transaction of their own and expect the

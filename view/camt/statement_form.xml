@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<data>
+    <xpath expr="/form/notebook/page[@id='info']/field[@name='company']" position="after">
+        <label name="sfirm_file"/>
+        <field name="sfirm_file"/>
+        <label name="camt_account_number"/>
+        <field name="camt_account_number"/>
+        <label name="camt_sequence_number"/>
+        <field name="camt_sequence_number"/>
+        <label name="camt_to_date"/>
+        <field name="camt_to_date"/>
+        <label name="camt_message_id"/>
+        <field name="camt_message_id"/>
+    </xpath>
+</data>

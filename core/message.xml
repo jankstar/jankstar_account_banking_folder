@@ -178,5 +178,167 @@ copyright notices and license terms. -->
         <record model="ir.message" id="msg_run_acknowledge_note">
             <field name="text">To acknowledge, enter a note.</field>
         </record>
+        <record model="ir.message" id="msg_directory_camt_archive_days">
+            <field name="text">The days until archiving of the directory "%(directory)s" must not be negative.</field>
+        </record>
+        <record model="ir.message" id="msg_directory_duplicate_features">
+            <field name="text">Choose at least one feature of the duplicate check for the directory "%(directory)s".</field>
+        </record>
+        <record model="ir.message" id="msg_camt_delete">
+            <field name="text">Records of "%(model)s" are never deleted.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_write">
+            <field name="text">Records of "%(model)s" are written only by the system; use the functions of the list.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_copy">
+            <field name="text">Records of "%(model)s" cannot be copied.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_access">
+            <field name="text">You can only process statement files of your companies.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_locked">
+            <field name="text">Another run is processing the statement files of the exchange directory "%(directory)s".</field>
+        </record>
+        <record model="ir.message" id="msg_camt_directory_inactive">
+            <field name="text">The exchange directory "%(directory)s" is archived or does not import statements; nothing processed.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_run_failed">
+            <field name="text">Not processed, see the steps.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_summary">
+            <field name="text">%(collected)s collected, %(done)s done, %(not_ready)s not ready, %(warning)s with warning, %(error)s with error</field>
+        </record>
+        <record model="ir.message" id="msg_camt_step">
+            <field name="text">%(file)s: %(text)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_state">
+            <field name="text">state %(state)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_skipped">
+            <field name="text">skipped, state %(state)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_step_failed">
+            <field name="text">unexpected error: %(error)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_collected">
+            <field name="text">%(file)s: collected</field>
+        </record>
+        <record model="ir.message" id="msg_camt_no_files">
+            <field name="text">No new files in IN_CAMT.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_not_ready_empty">
+            <field name="text">not ready: the file is empty</field>
+        </record>
+        <record model="ir.message" id="msg_camt_not_ready_young">
+            <field name="text">not ready: the file is younger than the minimum age</field>
+        </record>
+        <record model="ir.message" id="msg_camt_not_ready_changing">
+            <field name="text">not ready: the file is still changing</field>
+        </record>
+        <record model="ir.message" id="msg_camt_not_ready_locked">
+            <field name="text">not ready: the file is opened by another program</field>
+        </record>
+        <record model="ir.message" id="msg_camt_not_ready_not_file">
+            <field name="text">not ready: not a regular file</field>
+        </record>
+        <record model="ir.message" id="msg_camt_not_ready_malformed">
+            <field name="text">not ready: not well-formed and younger than one hour</field>
+        </record>
+        <record model="ir.message" id="msg_camt_file_missing">
+            <field name="text">File no longer present: %(path)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_file_changed">
+            <field name="text">The file was changed after the check: %(path)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_malformed">
+            <field name="text">The document "%(name)s" is not well-formed XML: %(detail)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_unknown_format">
+            <field name="text">The document "%(name)s" is no camt.052, camt.053 or camt.054 (namespace "%(detail)s").</field>
+        </record>
+        <record model="ir.message" id="msg_camt_zip_empty">
+            <field name="text">The ZIP file "%(name)s" contains no XML document.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_zip_invalid">
+            <field name="text">The ZIP file "%(name)s" cannot be read: %(detail)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_mixed_formats">
+            <field name="text">The documents of the file have different formats: %(formats)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_ignored">
+            <field name="text">format %(format)s not activated at the exchange directory</field>
+        </record>
+        <record model="ir.message" id="msg_camt_duplicate_file">
+            <field name="text">same file (SHA-256) as the statement file "%(other)s" (%(id)s, state %(state)s)</field>
+        </record>
+        <record model="ir.message" id="msg_camt_no_statement">
+            <field name="text">The file contains no statement.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_no_account">
+            <field name="text">The statement "%(statement)s" has no account number.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_no_journal">
+            <field name="text">No company of the exchange directory has a statement journal for the account %(account)s.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_several_journals">
+            <field name="text">Several companies have a statement journal for the account %(account)s: %(companies)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_bank_account">
+            <field name="text">The account %(account)s is not a bank account of the exchange directory "%(directory)s".</field>
+        </record>
+        <record model="ir.message" id="msg_camt_several_companies">
+            <field name="text">The statements of the file belong to several companies: %(companies)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_feature_missing">
+            <field name="text">The feature "%(feature)s" of the duplicate check is missing in the statement "%(statement)s" of the account %(account)s.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_duplicate_statement">
+            <field name="text">statement already imported: %(statements)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_assigned">
+            <field name="text">assigned to %(company)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_import_mismatch">
+            <field name="text">The standard import created %(created)s statement(s) instead of %(expected)s.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_imported">
+            <field name="text">%(count)s statement(s) imported for %(company)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_archive_missing">
+            <field name="text">File no longer present, only the state is archived: %(path)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_moved">
+            <field name="text">%(file)s: moved to %(target)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_original_kept">
+            <field name="text">%(file)s: copied to %(target)s; the original %(path)s was changed in between and stays</field>
+        </record>
+        <record model="ir.message" id="msg_camt_source_changed">
+            <field name="text">%(file)s: the file %(path)s differs from the imported one; not moved</field>
+        </record>
+        <record model="ir.message" id="msg_camt_source_missing">
+            <field name="text">%(file)s: the file %(path)s is no longer present; no copy</field>
+        </record>
+        <record model="ir.message" id="msg_camt_target_exists">
+            <field name="text">%(file)s: the target %(target)s exists with another content</field>
+        </record>
+        <record model="ir.message" id="msg_camt_move_failed">
+            <field name="text">%(file)s: move to %(target)s failed (%(error)s); the next run tries again</field>
+        </record>
+        <record model="ir.message" id="msg_camt_discarded">
+            <field name="text">discarded: %(reason)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_reprocess">
+            <field name="text">reprocessed from state %(state)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_reason">
+            <field name="text">Enter a reason.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_notify_label">
+            <field name="text">SFirm statement files</field>
+        </record>
+        <record model="ir.message" id="msg_camt_notify">
+            <field name="text">New: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, refused: %(refused)s</field>
+        </record>
     </data>
 </tryton>

@@ -51,7 +51,8 @@ Switches the file exchange with SFirm on (``True``) or off (``False``).
 When it is off, or when the root is missing, not absolute or given more
 than once, the module is in *display mode*: no function runs, no file is
 read or written and no run is recorded.
-The button *Check Directories* is hidden, the exchange directory shows the
+The buttons *Check Directories* and those of the statement files are
+hidden, the exchange directory shows the
 reason in the field *Display Mode*, and a call through RPC or code is
 refused with a message; a cron ends at once with a line in the server log.
 The exchange directories, the statement and payment lists and the runs stay
@@ -122,3 +123,55 @@ runs of the statements (camt), the payment users the runs of the payments
 (pain).
 For statements and payments the state of the statement or payment file stays
 the working state; acknowledging a run changes no file.
+
+Statement files
+===============
+
+Every file in ``IN_CAMT`` gets an entry in *Financial › SFirm › SFirm
+Statement Files* and goes through these states: *New* → *Checked* →
+*Ready to Import* → *Imported* → *Archived*; besides *Ignored* (format not
+activated), *Duplicate*, *Error* and *Discarded* (tab *To Review*).
+Each step is a function of the list, for one or several selected entries:
+
+* *Fetch Statement Files* (menu entry *Financial › SFirm › Fetch Statement
+  Files*, also an action of the list; for one or all exchange directories):
+  collects the files matching the file pattern (not recursive, without
+  hidden files), then checks and assigns them; it does not import.
+* *Check*: the file is ready when it is not empty, older than the minimum
+  age, unchanged between two measurements 2 seconds apart, can be opened
+  exclusively and is well-formed XML; otherwise it stays *New* (a file that
+  is not well-formed becomes an error after one hour). The format comes from
+  the namespace; a format not activated at the exchange directory gives
+  *Ignored*. The same SHA-256 as a file of the directory that was
+  imported (also when archived afterwards) or as an earlier file still in
+  work gives *Duplicate*; files with *Error*, *Discarded*, *Ignored* or
+  *Duplicate* do not count, so a file that failed can be delivered again.
+* *Assign*: each statement is assigned by its IBAN to the statement journal
+  of a company of the exchange directory; all statements of a file must
+  belong to one company, and to the bank accounts of the directory if it
+  has any. A statement already imported (not cancelled) with the same IBAN
+  and the features chosen at the exchange directory (statement ID,
+  electronic sequence number, to date) gives *Duplicate*; the message ID is
+  not compared.
+* *Import*: reads the file once, compares its SHA-256 with the checked one,
+  assigns and checks for duplicates again and imports exactly these bytes
+  with the standard wizard *Import Statement* for the company; the
+  statements stay in draft. After the commit the file is copied under a
+  temporary name into the statement archive folder, checked and renamed;
+  the original is removed only when it is unchanged.
+* *Archive* (with confirmation): an imported entry changes only its state;
+  a file *Ignored* goes to the archive folder, *Duplicate*, *Error* and
+  *Discarded* to the error folder. A file is never overwritten; an existing
+  name gets a counter (``name_1.xml``).
+* *Discard* (with reason), *Reprocess* (from *Error*, *Ignored* and
+  *Discarded*; again from the step with the error), *Continue* (each entry
+  in one go up to *Imported* or the first error).
+
+Each function writes one run per exchange directory under a lock of the
+directory: a second call for the same directory is refused.
+Every entry and step runs in a transaction of its own; the next run first
+completes a file move left unfinished by an abort.
+A function started by hand notifies the user only on new files,
+duplicates, errors or a refused run.
+The statement files are visible to the accounting administration and the
+statement users only.

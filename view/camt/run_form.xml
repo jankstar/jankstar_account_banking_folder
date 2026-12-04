@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<data>
+    <xpath expr="/form/notebook/page[@name='companies']" position="after">
+        <page name="camt_files">
+            <field name="camt_files" colspan="4"/>
+        </page>
+    </xpath>
+</data>
