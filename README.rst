@@ -17,8 +17,14 @@ Tryton reads and writes files only:
 The module is a file transport layer only: bank statements are parsed by
 ``account_statement_sepa``, payment files are created by
 ``account_payment_sepa``, and matching against open items is done by
-``account_statement_rule`` (optional). The module adds the templates
-pain.001.001.09 and pain.008.001.08, which Tryton 8.0 does not provide.
+``account_statement_rule`` (optional).
+
+The module only transports files: it never creates or changes camt or pain
+files. Payment files are created by ``account_payment_sepa`` in the flavour
+chosen on the payment journal; the module is format neutral (it checks only
+the message family pain.001 / pain.008 and camt.052 / camt.053 / camt.054,
+any version). Which versions SFirm and the bank accept is up to the user
+(pain.001.001.09 / pain.008.001.08 are provided by Tryton 8.2 and later).
 
 Status
 ******

@@ -76,8 +76,7 @@ setup(name=name,
     package_data={
         'trytond.modules.account_de_sfirm': (info.get('xml', [])
             + ['tryton.cfg', 'view/*/*.xml', 'locale/*.po',
-                'pain/*.xml', 'tests/*.rst', 'tests/*.xml', 'tests/*.xsd',
-                'tests/data/*']),
+                'tests/*.rst', 'tests/*.xml', 'tests/data/*']),
         },
     classifiers=[
         'Development Status :: 2 - Pre-Alpha',

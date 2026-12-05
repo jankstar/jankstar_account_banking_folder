@@ -67,6 +67,20 @@ The default value is: ``False``
    Otherwise two databases could read the same statements and submit the
    same payments through the same share.
 
+Formats
+=======
+
+The module only transports files: it never creates or changes camt or pain
+files and moves or writes them byte for byte; it only chooses file names.
+Payment files are created by ``account_payment_sepa`` in the flavour chosen
+on the payment journal (*Payable Flavor* / *Receivable Flavor*); bank
+statements are read only by the standard wizard *Import Statement*.
+The module is format neutral: it checks only the message family (pain.001
+credit transfer, pain.008 direct debit; camt.052, camt.053, camt.054) of any
+version, not the content against a schema.
+Which versions SFirm and the bank accept is up to the user;
+pain.001.001.09 and pain.008.001.08 are provided by Tryton 8.2 and later.
+
 Folders
 =======
 
