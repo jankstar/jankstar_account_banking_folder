@@ -1,0 +1,560 @@
+# This file is part of the account_de_sfirm module for Tryton.
+# The COPYRIGHT file at the top level of this repository contains the full
+# copyright notices and license terms.
+"""Common parts of the file functions of camt (S03) and pain (S05), taken
+out of camt/camt_file.py (working paper S05 F10) without change of
+behaviour: entries written only by the system (SystemMixin), the result of
+one step (Outcome), the feedback to the user (Feedback, D10), one run per
+exchange directory and direction under the advisory lock with one
+transaction per entry and step (Processor, D6, N-11) and the functions of
+the list (ProcessMixin)."""
+import datetime
+import logging
+from collections import OrderedDict
+
+from trytond.exceptions import UserError
+from trytond.i18n import gettext
+from trytond.model.exceptions import AccessError
+from trytond.pool import Pool
+from trytond.transaction import Transaction, without_check_access
+
+from . import lock, paths
+
+logger = logging.getLogger('trytond.modules.account_de_sfirm')
+
+#: triggers of the cron (S03.1): no notification for a refused run (S03.2)
+CRON_TRIGGERS = {'cron', 'cron_manual'}
+
+
+def external():
+    "True for a client call with access check"
+    transaction = Transaction()
+    return bool(transaction.user and transaction.check_access)
+
+
+def now():
+    return datetime.datetime.now()
+
+
+def message_text(exception):
+    return getattr(exception, 'message', None) or str(exception)
+
+
+class SystemMixin:
+    """Written only by the system (D7): no create, write or delete from
+    outside, never deleted, no copy"""
+    __slots__ = ()
+    #: the relation of the companies is changed through the Many2Many
+    _delete_internal = False
+
+    @classmethod
+    def check_modification(cls, mode, records, values=None, external=False):
+        super().check_modification(
+            mode, records, values=values, external=external)
+        model = cls.__names__()['model']
+        if mode == 'delete' and (external or not cls._delete_internal):
+            raise AccessError(gettext(
+                    'account_de_sfirm.msg_camt_delete', model=model))
+        if mode in {'create', 'write'} and external:
+            raise AccessError(gettext(
+                    'account_de_sfirm.msg_camt_write', model=model))
+
+    @classmethod
+    def copy(cls, records, default=None):
+        if records:
+            raise AccessError(gettext(
+                    'account_de_sfirm.msg_camt_copy',
+                    model=cls.__names__()['model']))
+        return super().copy(records, default=default)
+
+
+class Feedback:
+    """Entries for the notification (F5, D10): new entries, duplicates,
+    errors, refused runs; directories not processed count as errors"""
+    #: model of the entries
+    _model = None
+    #: ir.message ids: text and label by hand, text for the subscribers
+    _msg_notify = None
+    _msg_notify_label = None
+    _msg_notify_directory = None
+
+    def __init__(self, trigger='list', directory=None):
+        self.trigger = trigger
+        #: S03.1: the directory of a feedback per directory (cron)
+        self.directory = directory
+        self.new = []
+        self.duplicate = []
+        self.error = []
+        self.refused = []
+        #: S03.1: directories not processed (folders missing, run aborted);
+        #: notified as errors
+        self.failed = []
+        self.runs = []
+
+    #: lists merged by merge()
+    _lists = ['new', 'duplicate', 'error', 'refused', 'failed', 'runs']
+
+    @classmethod
+    def to_subscribers(cls, trigger):
+        """S03.1 (F5): a run of the scheduler (context _cron) notifies the
+        subscribers of the cron job; Run Once (cron_manual) and the
+        functions by hand notify the user"""
+        return (trigger in CRON_TRIGGERS
+            and bool(Transaction().context.get('_cron')))
+
+    @classmethod
+    def merge(cls, trigger, feedbacks):
+        "One feedback of several directories (one notification by hand)"
+        merged = cls(trigger)
+        for feedback in feedbacks:
+            for name in cls._lists:
+                getattr(merged, name).extend(getattr(feedback, name))
+        return merged
+
+    def _news(self):
+        "Lists that ask for a notification besides refused runs"
+        return [self.new, self.duplicate, self.error, self.failed]
+
+    def _ids(self):
+        "Entries of the notification, most important first"
+        return list(OrderedDict.fromkeys(
+                self.error + self.duplicate + self.new))
+
+    def _error_count(self):
+        return len(OrderedDict.fromkeys(self.error)) + len(self.failed)
+
+    def _warning(self, error, refused):
+        return bool(error or self.duplicate or refused)
+
+    def _variables(self):
+        return {
+            'new': len(self.new),
+            'duplicate': len(self.duplicate),
+            }
+
+    def notify(self):
+        pool = Pool()
+        Model = pool.get(self._model)
+        Notification = pool.get('res.notification')
+        # S03.2: a refused run is notified only for a call by hand
+        refused = self.refused if self.trigger not in CRON_TRIGGERS else []
+        if not (any(self._news()) or refused):
+            return
+        ids = self._ids()
+        error = self._error_count()
+        icon = ('tryton-warning' if self._warning(error, refused)
+            else 'tryton-info')
+        if self.to_subscribers(self.trigger):
+            self._notify_subscribers(ids, icon, error)
+            return
+        description = gettext(
+            self._msg_notify, error=error, refused=len(refused),
+            **self._variables())
+        label = gettext(self._msg_notify_label)
+        if ids:
+            Model.notify_user(
+                Model.browse(ids), icon, label, description=description)
+        else:
+            # only refused runs: a notification without entries
+            transaction = Transaction()
+            transaction.user_notifications.append(Notification(
+                    user=transaction.user, icon=icon, label=label,
+                    description=description))
+
+    def _notify_subscribers(self, ids, icon, error):
+        """ir.cron.notify with a link to the entries (F-CAMT-18), per
+        directory to the subscribers of one of its companies (F11)"""
+        pool = Pool()
+        Cron = pool.get('ir.cron')
+        directory = self.directory
+        user_domain = None
+        name = '-'
+        if directory is not None:
+            with without_check_access():
+                name = directory.rec_name
+                companies = [c.id for c in directory.companies]
+            user_domain = ('companies', 'in', companies)
+        Cron.notify_records(
+            icon, self._model, ids, self._msg_notify_directory,
+            user_domain=user_domain, directory=name, error=error,
+            **self._variables())
+
+
+class Outcome:
+    """Result of one entry in one step: new state (None = unchanged),
+    values, step text and level, file action after the commit"""
+
+    def __init__(self, state=None, text=None, level='info', values=None,
+            move=False, skipped=False, not_ready=False):
+        self.state = state
+        self.text = text
+        self.level = level
+        self.values = values or {}
+        self.move = move
+        self.skipped = skipped
+        #: skipped because the entry is not ready; the reason is kept in the
+        #: message of the entry
+        self.not_ready = not_ready
+
+
+class Processor:
+    """One run of a function for one exchange directory and one direction
+    (not a model)"""
+    #: direction of the run and of the lock (D6)
+    direction = None
+    #: model of the entries and the relation run - entry (F12)
+    model = None
+    relation = None
+    #: field of the directory that switches the direction on
+    enabled_field = None
+    #: folder fields of the direction (F-CONF-04)
+    folder_fields = ()
+    #: field of the message and of the error step of the entries
+    message_field = 'message'
+    error_step_field = 'error_step'
+    #: states each function works on
+    function_states = {}
+    #: states whose message is kept on a change of state
+    review_states = ()
+    #: ir.message ids
+    _msg_locked = None
+    _msg_inactive = None
+    _msg_run_failed = 'account_de_sfirm.msg_camt_run_failed'
+
+    def __init__(self, directory, root, recorder, feedback):
+        self.directory = directory
+        self.root = root
+        self.recorder = recorder
+        self.feedback = feedback
+        #: S03.3: result per entry of this run (the last step counts):
+        #: done, not_ready, warning, error
+        self.results = OrderedDict()
+        self.collected = 0
+
+    @classmethod
+    def run(cls, directory, function, trigger, feedback, ids=None,
+            **kwargs):
+        """Run with lock (D6): Run.recording, lock, refuse when it is held,
+        recovery of the runs and of the file actions (N-11), function"""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        Directory = pool.get('sfirm.directory')
+        name = '%s_%s' % (cls.direction, function.rstrip('_'))
+        root = Run.check_exchange()
+        # the settings as stored, not those of an instance of the caller
+        directory = Directory(directory.id)
+        with Run.recording(cls.direction, name, trigger, directory=directory,
+                recover=False) as recorder:
+            feedback.runs.append(recorder.run_id)
+            with lock.directory_lock(directory.id, cls.direction) as locked:
+                if not locked:
+                    text = gettext(
+                        cls._msg_locked, directory=directory.rec_name)
+                    recorder.refuse(text)
+                    feedback.refused.append(directory.id)
+                    return
+                recorder.recover_runs()
+                processor = cls(directory, root, recorder, feedback)
+                if not processor.prepare():
+                    feedback.failed.append(directory.id)
+                    recorder.finish(gettext(cls._msg_run_failed))
+                    return
+                processor.recover()
+                getattr(processor, function)(ids, **kwargs)
+                recorder.finish(processor.summary())
+
+    # Preparation
+
+    def prepare(self):
+        """Directory active, direction on, folders present (F-CONF-04,
+        F-CONF-08); otherwise an error step and nothing processed"""
+        directory = self.directory
+        if (not directory.active
+                or not getattr(directory, self.enabled_field)):
+            self.recorder.step(gettext(
+                    self._msg_inactive,
+                    directory=directory.rec_name), 'error')
+            return False
+        findings = [
+            f for f in directory.folder_findings(self.root)
+            if f[0] in self.folder_fields]
+        failed = [f for f in findings if f[2]]
+        for finding in failed:
+            self.recorder.step(directory._check_line(*finding), 'error')
+        if failed:
+            return False
+        self.folders = {
+            n: paths.resolve(self.root, p) for n, p, _ in findings}
+        return True
+
+    def summary(self):
+        """S03.3: result per entry (collected, done, not ready, with
+        warning, with error); total and done also as counters of the run"""
+        results = list(self.results.values())
+        done = results.count('done')
+        self.recorder.count(total=len(results), done=done)
+        return gettext(
+            'account_de_sfirm.msg_camt_summary',
+            collected=self.collected, done=done,
+            not_ready=results.count('not_ready'),
+            warning=results.count('warning'),
+            error=results.count('error'))
+
+    def recover(self):
+        "Complete the file actions of earlier runs (N-11 (5))"
+
+    # Transactions (N-11 (1))
+
+    def _transaction(self):
+        return Transaction().new_transaction()
+
+    def _read(self, domain):
+        "ids of entries of the directory, read in a new transaction"
+        pool = Pool()
+        Model = pool.get(self.model)
+        with self._transaction(), without_check_access():
+            records = Model.search(
+                [('directory', '=', self.directory.id)] + domain,
+                order=[('id', 'ASC')])
+            return [r.id for r in records]
+
+    def _link(self, entry_id):
+        "F12: the run is linked to the entry"
+        pool = Pool()
+        Relation = pool.get(self.relation)
+        run_id = self.recorder.run_id
+        if not Relation.search([
+                    ('run', '=', run_id), ('file', '=', entry_id)]):
+            Relation.create([{'run': run_id, 'file': entry_id}])
+
+    def _entry_name(self, entry):
+        return entry.filename
+
+    def step(self, entry_id, step, function, *args):
+        """One entry and one step in a transaction of its own (N-11 (1)):
+        the change of the database and the new state are committed
+        together; on an exception the transaction is rolled back and the
+        error is written in a new transaction (N-03). The file action
+        follows after the commit (N-11 (2))."""
+        pool = Pool()
+        Model = pool.get(self.model)
+        message = self.message_field
+        try:
+            with self._transaction(), without_check_access(), \
+                    Transaction().set_context(_log=True):
+                entry = Model(entry_id)
+                name = self._entry_name(entry)
+                outcome = function(entry, *args)
+                if outcome.not_ready:
+                    # S03.3: the reason also in the list, state unchanged
+                    if getattr(entry, message) != outcome.text:
+                        Model.write([entry], {message: outcome.text})
+                elif not outcome.skipped:
+                    values = dict(outcome.values)
+                    if outcome.state:
+                        values['state'] = outcome.state
+                    if outcome.state == 'error':
+                        if self.error_step_field:
+                            values.setdefault(self.error_step_field, step)
+                        values[message] = outcome.text
+                    elif outcome.state:
+                        if self.error_step_field:
+                            values.setdefault(self.error_step_field, None)
+                        values.setdefault(message, (
+                                outcome.text
+                                if (outcome.level != 'info'
+                                    or outcome.state in self.review_states)
+                                else None))
+                    if values:
+                        Model.write([entry], values)
+                    self._link(entry_id)
+        except Exception as exception:
+            logger.exception(
+                "SFirm %s entry %s: step %s failed",
+                self.direction, entry_id, step)
+            text = gettext(
+                'account_de_sfirm.msg_camt_step_failed',
+                error=message_text(exception))
+            with self._transaction(), without_check_access(), \
+                    Transaction().set_context(_log=True):
+                entry = Model(entry_id)
+                name = self._entry_name(entry)
+                values = {'state': 'error', message: text}
+                if self.error_step_field:
+                    values[self.error_step_field] = step
+                Model.write([entry], values)
+                self._link(entry_id)
+            outcome = Outcome('error', text, 'error')
+        self.report(entry_id, name, outcome)
+        if outcome.move:
+            self.move(entry_id)
+        return outcome
+
+    def move(self, entry_id, recovery=False):
+        "File action after the commit"
+        raise NotImplementedError
+
+    def report(self, entry_id, name, outcome):
+        "Step of the run, counters, feedback"
+        if outcome.skipped and outcome.text is None:
+            return
+        level = outcome.level
+        if outcome.state == 'error':
+            level = 'error'
+        elif outcome.state == 'duplicate':
+            level = 'warning'
+        if outcome.not_ready:
+            self.results[entry_id] = 'not_ready'
+        elif not outcome.skipped:
+            self.results[entry_id] = {
+                'error': 'error', 'warning': 'warning'}.get(level, 'done')
+        self.recorder.step(gettext(
+                'account_de_sfirm.msg_camt_step', file=name,
+                text=outcome.text or self._state_text(outcome.state)),
+            level)
+        if outcome.state == 'error':
+            self.feedback.error.append(entry_id)
+        elif outcome.state == 'duplicate':
+            self.feedback.duplicate.append(entry_id)
+
+    def _state_text(self, state):
+        pool = Pool()
+        Model = pool.get(self.model)
+        return gettext(
+            'account_de_sfirm.msg_camt_state',
+            state=dict(Model.fields_get(['state'])['state']['selection'])
+            .get(state, state or '-'))
+
+    def _skip(self, entry, function):
+        "Outcome for an entry in a state the function does not handle"
+        if entry.state in self.function_states[function]:
+            return None
+        return Outcome(skipped=True, text=gettext(
+                'account_de_sfirm.msg_camt_skipped',
+                state=entry.state_string))
+
+    def _filter(self, ids, state):
+        pool = Pool()
+        Model = pool.get(self.model)
+        with self._transaction(), without_check_access():
+            return [e.id for e in Model.browse(ids) if e.state == state]
+
+
+class ProcessMixin:
+    """Functions of the list (S03, S05): display mode, visibility (F11),
+    one run per directory, feedback"""
+    __slots__ = ()
+    #: ir.message id when an entry of another company is processed
+    _msg_access = None
+
+    @classmethod
+    def _processor(cls):
+        raise NotImplementedError
+
+    @classmethod
+    def _feedback(cls):
+        raise NotImplementedError
+
+    @classmethod
+    def check_exchange(cls):
+        "Display mode (D10): message, no run"
+        Run = Pool().get('sfirm.run')
+        return Run.check_exchange()
+
+    @classmethod
+    def check_visible(cls, records):
+        """F11: by hand only the entries the user sees (record rule of the
+        companies)"""
+        if not external():
+            return
+        ids = {r.id for r in records}
+        visible = {r.id for r in cls.search([('id', 'in', list(ids))])}
+        if ids - visible:
+            raise AccessError(gettext(cls._msg_access))
+
+    @classmethod
+    def execute(cls, function, records, trigger='list', **kwargs):
+        """Run function for the records, one run per directory; notifies
+        the user only on errors, duplicates or new files (F5)"""
+        cls.check_exchange()
+        cls.check_visible(records)
+        by_directory = OrderedDict()
+        for record in sorted(records, key=lambda r: r.id):
+            by_directory.setdefault(record.directory, []).append(record.id)
+        feedback = cls._feedback()(trigger)
+        for directory, ids in by_directory.items():
+            cls._processor().run(
+                directory, function, trigger, feedback, ids=ids, **kwargs)
+        feedback.notify()
+        return feedback
+
+    @classmethod
+    def run_directories(cls, directories, function, trigger='list'):
+        """function for the directories, one run per directory, one
+        notification"""
+        cls.check_exchange()
+        feedback = cls._feedback()(trigger)
+        for directory in directories:
+            cls._processor().run(directory, function, trigger, feedback)
+        feedback.notify()
+        return feedback
+
+    @classmethod
+    def _process_directories(
+            cls, directories, function, trigger, msg_no_directory):
+        """S03.1: per directory one run of function; an error in one
+        directory does not stop the others (N-03); without directory one run
+        without directory (L3). Notification: for the scheduler to the
+        subscribers per directory, by hand one to the user. Returns the
+        feedback per directory."""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        processor = cls._processor()
+        Feedback = cls._feedback()
+        cls.check_exchange()
+        feedbacks = []
+        if not directories:
+            with Run.recording(
+                    processor.direction,
+                    '%s_%s' % (processor.direction, function), trigger,
+                    recover=False) as recorder:
+                text = gettext(msg_no_directory)
+                recorder.step(text)
+                recorder.finish(text)
+            return feedbacks
+        for directory in directories:
+            feedback = Feedback(trigger, directory=directory)
+            try:
+                processor.run(directory, function, trigger, feedback)
+            except Exception:
+                # the run is Aborted with the error (recorder)
+                logger.exception(
+                    "SFirm exchange directory %s: %s not processed",
+                    directory.id, processor.direction)
+                feedback.failed.append(directory.id)
+            feedbacks.append(feedback)
+        if Feedback.to_subscribers(trigger):
+            for feedback in feedbacks:
+                feedback.notify()
+        else:
+            Feedback.merge(trigger, feedbacks).notify()
+        return feedbacks
+
+    @classmethod
+    def _cron_display_mode(cls, method):
+        """D10: True in display mode (one line in the log, no run, no
+        error)"""
+        try:
+            cls.check_exchange()
+        except UserError as exception:
+            logger.info(
+                "SFirm cron %s: display mode, nothing processed (%s)",
+                method, message_text(exception))
+            return True
+        return False
+
+    def _write(self, values):
+        "Change of the system, logged in ir.model.log"
+        with without_check_access(), \
+                Transaction().set_context(_log=True):
+            self.__class__.write([self], values)

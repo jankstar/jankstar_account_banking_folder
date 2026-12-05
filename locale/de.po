@@ -2,6 +2,50 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_pain_file_form_domain_archived"
+msgid "Archived"
+msgstr "Archiviert"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_pain_file_form_domain_ready"
+msgid "Ready to Submit"
+msgstr "Bereit zur Übergabe"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_pain_file_form_domain_review"
+msgid "To Review"
+msgstr "Zu prüfen"
+
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_pain_file_form_domain_submitted"
+msgid "Submitted"
+msgstr "Übergeben"
+
+msgctxt "field:account.payment.group,sfirm_status:"
+msgid "SFirm Status"
+msgstr "SFirm-Status"
+
+msgctxt "field:account.payment.sepa.message,sfirm_exported_at:"
+msgid "Submitted to SFirm at"
+msgstr "An SFirm übergeben am"
+
+msgctxt "field:account.payment.sepa.message,sfirm_file:"
+msgid "SFirm Payment File"
+msgstr "SFirm-Zahlungsdatei"
+
+msgctxt "field:account.payment.sepa.message,sfirm_filename:"
+msgid "SFirm File Name"
+msgstr "SFirm-Dateiname"
+
+msgctxt "field:account.payment.sepa.message,sfirm_sha256:"
+msgid "SFirm SHA-256"
+msgstr "SFirm-SHA-256"
+
+msgctxt "field:account.payment.sepa.message,sfirm_status:"
+msgid "SFirm Status"
+msgstr "SFirm-Status"
+
 msgctxt "field:account.statement,camt_account_number:"
 msgid "camt Account Number"
 msgstr "camt-Kontonummer"
@@ -254,6 +298,14 @@ msgctxt "field:sfirm.directory,name:"
 msgid "Name"
 msgstr "Name"
 
+msgctxt "field:sfirm.directory,pain_archive_days:"
+msgid "Days until Archiving"
+msgstr "Tage bis zum Archivieren"
+
+msgctxt "field:sfirm.directory,pain_auto_export:"
+msgid "Submit Automatically"
+msgstr "Automatisch übergeben"
+
 msgctxt "field:sfirm.directory,pain_export:"
 msgid "Submit Payments"
 msgstr "Zahlungen übergeben"
@@ -265,6 +317,14 @@ msgstr "Übergabe ab"
 msgctxt "field:sfirm.directory,pain_path:"
 msgid "Payment Folder (OUT_PAIN)"
 msgstr "Ausgang Zahlungen (OUT_PAIN)"
+
+msgctxt "field:sfirm.directory,pain_pickup_days:"
+msgid "Days until Pickup Warning"
+msgstr "Frist für die Abholung (Tage)"
+
+msgctxt "field:sfirm.directory,pain_sfirm_deletes:"
+msgid "SFirm Deletes Picked up Files"
+msgstr "SFirm löscht übernommene Dateien"
 
 msgctxt "field:sfirm.directory,pain_staging_path:"
 msgid "Payment Staging Folder"
@@ -309,6 +369,146 @@ msgstr "Ergebnis"
 msgctxt "field:sfirm.directory.check.result,runs:"
 msgid "Runs"
 msgstr "Läufe"
+
+msgctxt "field:sfirm.pain.file,archived_at:"
+msgid "Archived at"
+msgstr "Archiviert am"
+
+msgctxt "field:sfirm.pain.file,bank_account_number:"
+msgid "Account"
+msgstr "IBAN"
+
+msgctxt "field:sfirm.pain.file,checked_at:"
+msgid "Checked at"
+msgstr "Geprüft am"
+
+msgctxt "field:sfirm.pain.file,collected_at:"
+msgid "Picked up at"
+msgstr "Abgeholt am"
+
+msgctxt "field:sfirm.pain.file,company:"
+msgid "Company"
+msgstr "Unternehmen"
+
+msgctxt "field:sfirm.pain.file,currency:"
+msgid "Currency"
+msgstr "Währung"
+
+msgctxt "field:sfirm.pain.file,detected_at:"
+msgid "Collected at"
+msgstr "Erfasst am"
+
+msgctxt "field:sfirm.pain.file,directory:"
+msgid "Exchange Directory"
+msgstr "Austauschverzeichnis"
+
+msgctxt "field:sfirm.pain.file,end_to_end_ids:"
+msgid "End to End IDs"
+msgstr "Ende-zu-Ende-Referenzen"
+
+msgctxt "field:sfirm.pain.file,exchange_enabled:"
+msgid "File Exchange"
+msgstr "Dateiaustausch"
+
+msgctxt "field:sfirm.pain.file,exported_at:"
+msgid "Submitted at"
+msgstr "Übergeben am"
+
+msgctxt "field:sfirm.pain.file,family:"
+msgid "Family"
+msgstr "Familie"
+
+msgctxt "field:sfirm.pain.file,filename:"
+msgid "File Name"
+msgstr "Dateiname"
+
+msgctxt "field:sfirm.pain.file,group:"
+msgid "Payment Group"
+msgstr "Zahlungslauf"
+
+msgctxt "field:sfirm.pain.file,journal:"
+msgid "Payment Journal"
+msgstr "Zahlungsjournal"
+
+msgctxt "field:sfirm.pain.file,kind:"
+msgid "Kind"
+msgstr "Art"
+
+msgctxt "field:sfirm.pain.file,message:"
+msgid "SEPA Message"
+msgstr "SEPA-Nachricht"
+
+msgctxt "field:sfirm.pain.file,message_id:"
+msgid "Message ID"
+msgstr "Nachrichten-ID"
+
+msgctxt "field:sfirm.pain.file,message_text:"
+msgid "Message"
+msgstr "Meldung"
+
+msgctxt "field:sfirm.pain.file,moved_at:"
+msgid "In Payment Folder since"
+msgstr "Im Zahlungsordner seit"
+
+msgctxt "field:sfirm.pain.file,namespace:"
+msgid "Namespace"
+msgstr "Namensraum"
+
+msgctxt "field:sfirm.pain.file,not_collected:"
+msgid "Not Picked up"
+msgstr "Nicht abgeholt"
+
+msgctxt "field:sfirm.pain.file,payment_count:"
+msgid "Payments"
+msgstr "Zahlungen"
+
+msgctxt "field:sfirm.pain.file,payment_info_ids:"
+msgid "Payment Information IDs"
+msgstr "Zahlungsinformations-IDs"
+
+msgctxt "field:sfirm.pain.file,reason:"
+msgid "Reason"
+msgstr "Begründung"
+
+msgctxt "field:sfirm.pain.file,runs:"
+msgid "Runs"
+msgstr "Läufe"
+
+msgctxt "field:sfirm.pain.file,sfirm_deletes:"
+msgid "SFirm Deletes Picked up Files"
+msgstr "SFirm löscht übernommene Dateien"
+
+msgctxt "field:sfirm.pain.file,sha256:"
+msgid "SHA-256"
+msgstr "SHA-256"
+
+msgctxt "field:sfirm.pain.file,size:"
+msgid "Size"
+msgstr "Größe"
+
+msgctxt "field:sfirm.pain.file,state:"
+msgid "State"
+msgstr "Status"
+
+msgctxt "field:sfirm.pain.file,total_amount:"
+msgid "Total Amount"
+msgstr "Summe"
+
+msgctxt "field:sfirm.pain.file.collect.start,directory:"
+msgid "Exchange Directory"
+msgstr "Austauschverzeichnis"
+
+msgctxt "field:sfirm.pain.file.reason.start,files:"
+msgid "Payment Files"
+msgstr "Zahlungsdateien"
+
+msgctxt "field:sfirm.pain.file.reason.start,reason:"
+msgid "Reason"
+msgstr "Begründung"
+
+msgctxt "field:sfirm.pain.file.reason.start,reason_required:"
+msgid "Reason Required"
+msgstr "Begründung erforderlich"
 
 msgctxt "field:sfirm.run,acknowledge_note:"
 msgid "Acknowledgement Note"
@@ -378,6 +578,10 @@ msgctxt "field:sfirm.run,is_open_error:"
 msgid "Open Error"
 msgstr "Offener Fehler"
 
+msgctxt "field:sfirm.run,pain_files:"
+msgid "Payment Files"
+msgstr "Zahlungsdateien"
+
 msgctxt "field:sfirm.run,start:"
 msgid "Start"
 msgstr "Start"
@@ -418,6 +622,14 @@ msgctxt "field:sfirm.run-sfirm.camt.file,run:"
 msgid "Run"
 msgstr "Lauf"
 
+msgctxt "field:sfirm.run-sfirm.pain.file,file:"
+msgid "Payment File"
+msgstr "Zahlungsdatei"
+
+msgctxt "field:sfirm.run-sfirm.pain.file,run:"
+msgid "Run"
+msgstr "Lauf"
+
 msgctxt "field:sfirm.run.acknowledge.start,note:"
 msgid "Note"
 msgstr "Bemerkung"
@@ -425,6 +637,14 @@ msgstr "Bemerkung"
 msgctxt "field:sfirm.run.acknowledge.start,runs:"
 msgid "Runs"
 msgstr "Läufe"
+
+msgctxt "help:account.payment.sepa.message,sfirm_filename:"
+msgid "Name of the file handed over to SFirm."
+msgstr "Name der an SFirm übergebenen Datei."
+
+msgctxt "help:account.payment.sepa.message,sfirm_sha256:"
+msgid "Checksum of the file handed over to SFirm."
+msgstr "Prüfsumme der an SFirm übergebenen Datei."
 
 msgctxt "help:account.statement,camt_account_number:"
 msgid "Stmt/Acct/Id/IBAN without spaces, upper case."
@@ -569,6 +789,18 @@ msgstr ""
 "die Wurzel gültig ist; sonst zeigt das Modul die Daten nur an "
 "(Anzeigemodus)."
 
+msgctxt "help:sfirm.directory,pain_archive_days:"
+msgid ""
+"Payment files picked up by SFirm are archived automatically after this number"
+" of days."
+msgstr ""
+"Von SFirm abgeholte Zahlungsdateien werden nach dieser Anzahl Tage "
+"automatisch archiviert."
+
+msgctxt "help:sfirm.directory,pain_auto_export:"
+msgid "The cron submits the payment files that are ready to submit."
+msgstr "Der Cron übergibt die Zahlungsdateien, die bereit zur Übergabe sind."
+
 msgctxt "help:sfirm.directory,pain_export_since:"
 msgid "Only messages created from this time on are submitted automatically."
 msgstr ""
@@ -582,6 +814,23 @@ msgid ""
 msgstr ""
 "Ordner, aus dem SFirm die Zahlungsdateien abholt, relativ zur Wurzel der "
 "Austauschverzeichnisse."
+
+msgctxt "help:sfirm.directory,pain_pickup_days:"
+msgid ""
+"A submitted payment file still in the payment folder after this number of "
+"days gives a warning."
+msgstr ""
+"Liegt eine übergebene Zahlungsdatei nach dieser Anzahl Tage noch im "
+"Zahlungsordner, gibt es eine Warnung."
+
+msgctxt "help:sfirm.directory,pain_sfirm_deletes:"
+msgid ""
+"SFirm removes a payment file from the payment folder after its import; then "
+"the pickup is recognised automatically. Otherwise it is confirmed by hand."
+msgstr ""
+"SFirm entfernt eine Zahlungsdatei nach dem Einlesen aus dem Zahlungsordner; "
+"dann wird die Abholung automatisch erkannt. Sonst wird sie von Hand "
+"bestätigt."
 
 msgctxt "help:sfirm.directory,pain_staging_path:"
 msgid ""
@@ -604,6 +853,49 @@ msgstr ""
 msgctxt "help:sfirm.directory.check.result,runs:"
 msgid "The runs of the check with all steps."
 msgstr "Die Läufe der Prüfung mit allen Schritten."
+
+msgctxt "help:sfirm.pain.file,end_to_end_ids:"
+msgid "EndToEndId of the message, one per line."
+msgstr "EndToEndId der Nachricht, eine je Zeile."
+
+msgctxt "help:sfirm.pain.file,family:"
+msgid "Message family from the namespace (format neutral, D12)."
+msgstr "Nachrichtenfamilie aus dem Namensraum (formatneutral, D12)."
+
+msgctxt "help:sfirm.pain.file,filename:"
+msgid "Name of the file in OUT_PAIN."
+msgstr "Name der Datei in OUT_PAIN."
+
+msgctxt "help:sfirm.pain.file,message_id:"
+msgid "GrpHdr/MsgId of the message."
+msgstr "GrpHdr/MsgId der Nachricht."
+
+msgctxt "help:sfirm.pain.file,moved_at:"
+msgid ""
+"When the file was renamed from the staging folder into the payment folder."
+msgstr ""
+"Zeitpunkt, zu dem die Datei aus dem Staging-Ordner in den Zahlungsordner "
+"umbenannt wurde."
+
+msgctxt "help:sfirm.pain.file,not_collected:"
+msgid ""
+"The file is still in the payment folder after the days until the pickup "
+"warning."
+msgstr ""
+"Die Datei liegt nach Ablauf der Frist für die Abholung noch im "
+"Zahlungsordner."
+
+msgctxt "help:sfirm.pain.file,payment_info_ids:"
+msgid "PmtInf/PmtInfId of the message, one per line."
+msgstr "PmtInf/PmtInfId der Nachricht, eine je Zeile."
+
+msgctxt "help:sfirm.pain.file,reason:"
+msgid "Reason of the last Discard or Reprocess."
+msgstr "Begründung des letzten Verwerfens oder erneuten Verarbeitens."
+
+msgctxt "help:sfirm.pain.file.collect.start,directory:"
+msgid "Leave empty for all exchange directories."
+msgstr "Leer lassen für alle Austauschverzeichnisse."
 
 msgctxt "help:sfirm.run,companies:"
 msgid "The companies of the exchange directory at the start of the run."
@@ -661,6 +953,10 @@ msgctxt "model:ir.action,name:act_directory_form"
 msgid "SFirm Directories"
 msgstr "SFirm-Verzeichnisse"
 
+msgctxt "model:ir.action,name:act_pain_file_form"
+msgid "SFirm Payment Files"
+msgstr "SFirm-Zahlungsdateien"
+
 msgctxt "model:ir.action,name:act_run_directory"
 msgid "Runs"
 msgstr "Läufe"
@@ -692,6 +988,26 @@ msgstr "Archivieren"
 msgctxt "model:ir.action,name:wizard_directory_check"
 msgid "Check Directories"
 msgstr "Verzeichnisse prüfen"
+
+msgctxt "model:ir.action,name:wizard_pain_file_collect"
+msgid "Collect Payment Files"
+msgstr "Zahlungsdateien erfassen"
+
+msgctxt "model:ir.action,name:wizard_pain_file_collect_menu"
+msgid "Collect Payment Files"
+msgstr "Zahlungsdateien erfassen"
+
+msgctxt "model:ir.action,name:wizard_pain_file_discard"
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgctxt "model:ir.action,name:wizard_pain_file_reprocess"
+msgid "Reprocess"
+msgstr "Erneut verarbeiten"
+
+msgctxt "model:ir.action,name:wizard_pain_file_submit"
+msgid "Submit"
+msgstr "Übergeben"
 
 msgctxt "model:ir.action,name:wizard_run_acknowledge"
 msgid "Acknowledge"
@@ -735,6 +1051,14 @@ msgctxt ""
 "model:ir.action.act_window.domain,name:act_directory_form_domain_archived"
 msgid "Archived"
 msgstr "Archiviert"
+
+msgctxt "model:ir.action.act_window.domain,name:act_pain_file_form_domain_all"
+msgid "All"
+msgstr "Alle"
+
+msgctxt "model:ir.action.act_window.domain,name:act_pain_file_form_domain_open"
+msgid "Open"
+msgstr "Offen"
 
 msgctxt "model:ir.action.act_window.domain,name:act_run_form_domain_all"
 msgid "All"
@@ -1220,6 +1544,15 @@ msgstr ""
 "„%(other)s“ ohne Bankkonten; „%(directory)s“ braucht Bankkonten."
 
 #, python-format
+msgctxt "model:ir.message,text:msg_directory_pain_days"
+msgid ""
+"The field \"%(field)s\" of the directory \"%(directory)s\" must not be "
+"negative."
+msgstr ""
+"Das Feld „%(field)s“ des Verzeichnisses „%(directory)s“ darf nicht negativ "
+"sein."
+
+#, python-format
 msgctxt "model:ir.message,text:msg_directory_path_nested"
 msgid ""
 "In the exchange directory \"%(directory)s\" the folder \"%(path)s\" "
@@ -1249,6 +1582,274 @@ msgid ""
 msgstr ""
 "Unternehmen und Bankkonten eines Austauschverzeichnisses können nur im "
 "Austauschverzeichnis geändert werden."
+
+msgctxt "model:ir.message,text:msg_pain_access"
+msgid "You can only process payment files of your companies."
+msgstr "Sie können nur Zahlungsdateien Ihrer Unternehmen verarbeiten."
+
+msgctxt "model:ir.message,text:msg_pain_changed"
+msgid "the message has changed since the check"
+msgstr "Nachricht seit der Prüfung geändert"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_collected"
+msgid "%(file)s: collected"
+msgstr "%(file)s: erfasst"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_directory_changed"
+msgid "assigned to the exchange directory \"%(directory)s\""
+msgstr "dem Austauschverzeichnis „%(directory)s“ zugeordnet"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_directory_inactive"
+msgid ""
+"The exchange directory \"%(directory)s\" is archived or does not submit "
+"payments; nothing processed."
+msgstr ""
+"Das Austauschverzeichnis „%(directory)s“ ist archiviert oder übergibt keine "
+"Zahlungen; nichts verarbeitet."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_directory_not_responsible"
+msgid ""
+"the exchange directory \"%(directory)s\" is no longer responsible; check the "
+"entry again"
+msgstr ""
+"das Austauschverzeichnis „%(directory)s“ ist nicht mehr zuständig; Eintrag "
+"erneut prüfen"
+
+msgctxt "model:ir.message,text:msg_pain_done_by_hand"
+msgid "done by hand, not submitted"
+msgstr "von Hand erledigt, nicht übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_done_warning"
+msgid ""
+"The SEPA messages %(messages)s have not been submitted to SFirm yet. After "
+"Done they are no longer submitted."
+msgstr ""
+"Die SEPA-Nachrichten %(messages)s sind noch nicht an SFirm übergeben. Nach "
+"„Erledigt“ werden sie nicht mehr übergeben."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_duplicate_checksum"
+msgid "the same file has already been submitted as %(other)s"
+msgstr "dieselbe Datei wurde bereits als %(other)s übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_duplicate_end_to_end_ids"
+msgid "the end to end IDs %(values)s have already been submitted in %(other)s"
+msgstr ""
+"die Ende-zu-Ende-Referenzen %(values)s wurden bereits in %(other)s übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_duplicate_group"
+msgid "the payment group has already been submitted in %(other)s"
+msgstr "der Zahlungslauf wurde bereits in %(other)s übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_duplicate_message"
+msgid "the message has already been submitted as %(other)s"
+msgstr "die Nachricht wurde bereits als %(other)s übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_duplicate_message_id"
+msgid "the message ID has already been submitted in %(other)s"
+msgstr "die Nachrichten-ID wurde bereits in %(other)s übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_duplicate_payment"
+msgid "a payment of the payment group \"%(other)s\" has already been submitted"
+msgstr "eine Zahlung des Zahlungslaufs „%(other)s“ wurde bereits übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_duplicate_payment_info_ids"
+msgid ""
+"the payment information IDs %(values)s have already been submitted in "
+"%(other)s"
+msgstr ""
+"die Zahlungsinformations-IDs %(values)s wurden bereits in %(other)s übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_family_kind"
+msgid ""
+"the family %(family)s does not fit the kind \"%(kind)s\" of the payment group"
+msgstr "Familie %(family)s passt nicht zur Art „%(kind)s“ des Zahlungslaufs"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_locked"
+msgid ""
+"Another run is processing the payment files of the exchange directory "
+"\"%(directory)s\"."
+msgstr ""
+"Ein anderer Lauf verarbeitet bereits die Zahlungsdateien des "
+"Austauschverzeichnisses „%(directory)s“."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_malformed"
+msgid "the message is not well-formed XML: %(detail)s"
+msgstr "die Nachricht ist kein wohlgeformtes XML: %(detail)s"
+
+msgctxt "model:ir.message,text:msg_pain_message_unique"
+msgid "A SEPA message can have only one SFirm payment file."
+msgstr "Eine SEPA-Nachricht kann nur eine SFirm-Zahlungsdatei haben."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_moved"
+msgid "%(file)s: in the payment folder"
+msgstr "%(file)s: im Zahlungsordner"
+
+msgctxt "model:ir.message,text:msg_pain_no_directory_responsible"
+msgid ""
+"no active exchange directory submitting payments is responsible for the bank "
+"account of the payment journal"
+msgstr ""
+"für das Bankkonto des Zahlungsjournals ist kein aktives Austauschverzeichnis "
+"mit Zahlungsübergabe zuständig"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_no_document"
+msgid "the root element of the message is not \"Document\" but \"%(detail)s\""
+msgstr ""
+"das Wurzelelement der Nachricht ist nicht „Document“, sondern „%(detail)s“"
+
+msgctxt "model:ir.message,text:msg_pain_no_files"
+msgid "no new SEPA messages"
+msgstr "keine neuen SEPA-Nachrichten"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_no_since"
+msgid ""
+"The exchange directory \"%(directory)s\" has no \"Submit Since\"; no message "
+"collected."
+msgstr ""
+"Das Austauschverzeichnis „%(directory)s“ hat kein „Übergabe ab“; keine "
+"Nachricht erfasst."
+
+msgctxt "model:ir.message,text:msg_pain_none_ready"
+msgid "None of the selected payment files is ready to submit."
+msgstr "Keine der ausgewählten Zahlungsdateien ist bereit zur Übergabe."
+
+msgctxt "model:ir.message,text:msg_pain_not_moved"
+msgid "the file is not yet in the payment folder"
+msgstr "die Datei liegt noch nicht im Zahlungsordner"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_not_picked_up"
+msgid "not picked up by SFirm after %(days)s days"
+msgstr "nach %(days)s Tagen nicht von SFirm abgeholt"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_not_waiting"
+msgid "the message is no longer waiting (state %(state)s)"
+msgstr "Nachricht nicht mehr wartend (Status %(state)s)"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_notify"
+msgid ""
+"New: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, not picked up: "
+"%(not_collected)s, refused: %(refused)s"
+msgstr ""
+"Neu: %(new)s, Duplikate: %(duplicate)s, Fehler: %(error)s, nicht abgeholt: "
+"%(not_collected)s, abgewiesen: %(refused)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_notify_directory"
+msgid ""
+"%(directory)s: new: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, "
+"not picked up: %(not_collected)s"
+msgstr ""
+"%(directory)s: neu: %(new)s, Duplikate: %(duplicate)s, Fehler: %(error)s, "
+"nicht abgeholt: %(not_collected)s"
+
+msgctxt "model:ir.message,text:msg_pain_notify_label"
+msgid "SFirm payment files"
+msgstr "SFirm-Zahlungsdateien"
+
+msgctxt "model:ir.message,text:msg_pain_picked_up"
+msgid "picked up by SFirm"
+msgstr "von SFirm abgeholt"
+
+msgctxt "model:ir.message,text:msg_pain_pickup_automatic"
+msgid "SFirm deletes picked up files; use Check Pickup"
+msgstr "SFirm löscht übernommene Dateien; „Abholung prüfen“ verwenden"
+
+msgctxt "model:ir.message,text:msg_pain_pickup_by_hand"
+msgid "SFirm does not delete picked up files; confirm the pickup by hand"
+msgstr "SFirm löscht übernommene Dateien nicht; Übernahme von Hand bestätigen"
+
+msgctxt "model:ir.message,text:msg_pain_pickup_confirmed"
+msgid "pickup confirmed"
+msgstr "Übernahme bestätigt"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_rename_failed"
+msgid "%(file)s: rename into the payment folder failed: %(error)s"
+msgstr "%(file)s: Umbenennen in den Zahlungsordner fehlgeschlagen: %(error)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_several_messages"
+msgid "the payment group \"%(group)s\" has %(count)s waiting messages"
+msgstr ""
+"mehrere Nachrichten zum Zahlungslauf: „%(group)s“ hat %(count)s wartende "
+"Nachrichten"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_staged_changed"
+msgid ""
+"%(file)s: the file in the staging folder differs from the message; nothing "
+"submitted"
+msgstr ""
+"%(file)s: die Datei im Staging-Ordner weicht von der Nachricht ab; nichts "
+"übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_staged_missing"
+msgid "%(file)s: the file is missing in the staging folder; nothing submitted"
+msgstr "%(file)s: die Datei fehlt im Staging-Ordner; nichts übergeben"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_staging_removed"
+msgid "%(file)s: staging file of a submission not committed removed"
+msgstr ""
+"%(file)s: Staging-Datei einer nicht festgeschriebenen Übergabe entfernt"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_status"
+msgid "%(state)s"
+msgstr "%(state)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_status_submitted"
+msgid "%(state)s: %(filename)s (%(date)s)"
+msgstr "%(state)s: %(filename)s (%(date)s)"
+
+msgctxt "model:ir.message,text:msg_pain_still_there"
+msgid "still in the payment folder"
+msgstr "noch im Zahlungsordner"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_submitted"
+msgid "submitted as %(filename)s"
+msgstr "übergeben als %(filename)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_target_exists"
+msgid ""
+"%(file)s: a file of this name is already in the payment folder; new name "
+"%(new)s"
+msgstr ""
+"%(file)s: im Zahlungsordner liegt bereits eine Datei dieses Namens; neuer "
+"Name %(new)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_pain_unknown_family"
+msgid ""
+"the namespace \"%(detail)s\" is not one of the families pain.001 or pain.008"
+msgstr ""
+"der Namensraum „%(detail)s“ gehört nicht zu den Familien pain.001 oder "
+"pain.008"
 
 #, python-format
 msgctxt "model:ir.message,text:msg_path_absolute"
@@ -1427,6 +2028,23 @@ msgstr ""
 "Die markierten Auszugsdateien archivieren? Problemdateien werden in den "
 "Archiv- bzw. Fehlerordner verschoben."
 
+msgctxt "model:ir.model.button,confirm:pain_file_archive_button"
+msgid "Archive the selected payment files?"
+msgstr "Die ausgewählten Zahlungsdateien archivieren?"
+
+msgctxt "model:ir.model.button,confirm:pain_file_confirm_pickup_button"
+msgid "Confirm that SFirm has picked up the selected payment files?"
+msgstr ""
+"Bestätigen, dass SFirm die ausgewählten Zahlungsdateien übernommen hat?"
+
+msgctxt "model:ir.model.button,confirm:pain_file_submit_button"
+msgid ""
+"Submit the selected payment files to SFirm? The SEPA messages are set to "
+"Done."
+msgstr ""
+"Die ausgewählten Zahlungsdateien an SFirm übergeben? Die SEPA-Nachrichten "
+"werden auf „Erledigt“ gesetzt."
+
 msgctxt "model:ir.model.button,string:camt_file_archive_button"
 msgid "Archive"
 msgstr "Archivieren"
@@ -1467,6 +2085,34 @@ msgctxt "model:ir.model.button,string:directory_reactivate_button"
 msgid "Reactivate"
 msgstr "Reaktivieren"
 
+msgctxt "model:ir.model.button,string:pain_file_archive_button"
+msgid "Archive"
+msgstr "Archivieren"
+
+msgctxt "model:ir.model.button,string:pain_file_check_button"
+msgid "Check"
+msgstr "Prüfen"
+
+msgctxt "model:ir.model.button,string:pain_file_check_pickup_button"
+msgid "Check Pickup"
+msgstr "Abholung prüfen"
+
+msgctxt "model:ir.model.button,string:pain_file_confirm_pickup_button"
+msgid "Confirm Pickup"
+msgstr "Übernahme bestätigen"
+
+msgctxt "model:ir.model.button,string:pain_file_discard_button"
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgctxt "model:ir.model.button,string:pain_file_reprocess_button"
+msgid "Reprocess"
+msgstr "Erneut verarbeiten"
+
+msgctxt "model:ir.model.button,string:pain_file_submit_button"
+msgid "Submit"
+msgstr "Übergeben"
+
 msgctxt "model:ir.model.button,string:run_acknowledge_button"
 msgid "Acknowledge"
 msgstr "Quittieren"
@@ -1478,6 +2124,10 @@ msgstr "Benutzer in Unternehmen"
 msgctxt "model:ir.rule.group,name:rule_group_directory_companies"
 msgid "User in companies"
 msgstr "Benutzer im Unternehmen"
+
+msgctxt "model:ir.rule.group,name:rule_group_pain_file_companies"
+msgid "User in companies"
+msgstr "Benutzer in Unternehmen"
 
 msgctxt "model:ir.rule.group,name:rule_group_run_companies"
 msgid "User in companies"
@@ -1494,6 +2144,14 @@ msgstr "SFirm-Auszugsdateien"
 msgctxt "model:ir.ui.menu,name:menu_directory_form"
 msgid "SFirm Directories"
 msgstr "SFirm-Verzeichnisse"
+
+msgctxt "model:ir.ui.menu,name:menu_pain_file_collect"
+msgid "Collect Payment Files"
+msgstr "Zahlungsdateien erfassen"
+
+msgctxt "model:ir.ui.menu,name:menu_pain_file_form"
+msgid "SFirm Payment Files"
+msgstr "SFirm-Zahlungsdateien"
 
 msgctxt "model:ir.ui.menu,name:menu_run_form"
 msgid "SFirm Runs"
@@ -1543,6 +2201,18 @@ msgctxt "model:sfirm.directory.check.result,string:"
 msgid "Check SFirm Exchange Directories"
 msgstr "SFirm-Austauschverzeichnisse prüfen"
 
+msgctxt "model:sfirm.pain.file,string:"
+msgid "SFirm Payment File"
+msgstr "SFirm-Zahlungsdatei"
+
+msgctxt "model:sfirm.pain.file.collect.start,string:"
+msgid "Collect SFirm Payment Files"
+msgstr "SFirm-Zahlungsdateien erfassen"
+
+msgctxt "model:sfirm.pain.file.reason.start,string:"
+msgid "SFirm Payment File Reason"
+msgstr "SFirm-Zahlungsdatei Begründung"
+
 msgctxt "model:sfirm.run,string:"
 msgid "SFirm Run"
 msgstr "SFirm-Lauf"
@@ -1554,6 +2224,10 @@ msgstr "SFirm-Lauf - Unternehmen"
 msgctxt "model:sfirm.run-sfirm.camt.file,string:"
 msgid "SFirm Run - Statement File"
 msgstr "SFirm-Lauf - Auszugsdatei"
+
+msgctxt "model:sfirm.run-sfirm.pain.file,string:"
+msgid "SFirm Run - Payment File"
+msgstr "SFirm-Lauf - Zahlungsdatei"
 
 msgctxt "model:sfirm.run.acknowledge.start,string:"
 msgid "Acknowledge SFirm Runs"
@@ -1635,6 +2309,54 @@ msgctxt "selection:sfirm.camt.file,state:"
 msgid "Ready to Import"
 msgstr "Bereit zum Import"
 
+msgctxt "selection:sfirm.pain.file,family:"
+msgid "pain.001"
+msgstr "pain.001"
+
+msgctxt "selection:sfirm.pain.file,family:"
+msgid "pain.008"
+msgstr "pain.008"
+
+msgctxt "selection:sfirm.pain.file,kind:"
+msgid "Credit Transfer"
+msgstr "Überweisung"
+
+msgctxt "selection:sfirm.pain.file,kind:"
+msgid "Direct Debit"
+msgstr "Lastschrift"
+
+msgctxt "selection:sfirm.pain.file,state:"
+msgid "Archived"
+msgstr "Archiviert"
+
+msgctxt "selection:sfirm.pain.file,state:"
+msgid "Discarded"
+msgstr "Verworfen"
+
+msgctxt "selection:sfirm.pain.file,state:"
+msgid "Duplicate"
+msgstr "Duplikat"
+
+msgctxt "selection:sfirm.pain.file,state:"
+msgid "Error"
+msgstr "Fehler"
+
+msgctxt "selection:sfirm.pain.file,state:"
+msgid "New"
+msgstr "Neu"
+
+msgctxt "selection:sfirm.pain.file,state:"
+msgid "Picked up by SFirm"
+msgstr "Von SFirm abgeholt"
+
+msgctxt "selection:sfirm.pain.file,state:"
+msgid "Ready to Submit"
+msgstr "Bereit zur Übergabe"
+
+msgctxt "selection:sfirm.pain.file,state:"
+msgid "Submitted"
+msgstr "Übergeben"
+
 msgctxt "selection:sfirm.run,direction:"
 msgid "Directories"
 msgstr "Verzeichnisse"
@@ -1687,6 +2409,22 @@ msgctxt "selection:sfirm.run,function:"
 msgid "Reprocess"
 msgstr "Erneut verarbeiten"
 
+msgctxt "selection:sfirm.run,function:"
+msgid "Check Pickup"
+msgstr "Abholung prüfen"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Collect Payment Files"
+msgstr "Zahlungsdateien erfassen"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Confirm Pickup"
+msgstr "Übernahme bestätigen"
+
+msgctxt "selection:sfirm.run,function:"
+msgid "Submit"
+msgstr "Übergeben"
+
 msgctxt "selection:sfirm.run,state:"
 msgid "Aborted"
 msgstr "Abgebrochen"
@@ -1722,6 +2460,14 @@ msgstr "Cron manuell"
 msgctxt "selection:sfirm.run,trigger:"
 msgid "List"
 msgstr "Liste"
+
+msgctxt "view:account.payment.sepa.message:"
+msgid "Submitted to SFirm at"
+msgstr "An SFirm übergeben um"
+
+msgctxt "view:account.payment.sepa.message:"
+msgid "Submitted to SFirm on"
+msgstr "An SFirm übergeben am"
 
 msgctxt "view:sfirm.camt.file:"
 msgid "Collected at"
@@ -1766,6 +2512,22 @@ msgstr "Zahlungen (pain)"
 msgctxt "view:sfirm.directory:"
 msgid "Statements (camt)"
 msgstr "Kontoauszüge (camt)"
+
+msgctxt "view:sfirm.pain.file:"
+msgid "Dates"
+msgstr "Zeitpunkte"
+
+msgctxt "view:sfirm.pain.file:"
+msgid "File"
+msgstr "Datei"
+
+msgctxt "view:sfirm.pain.file:"
+msgid "Submitted at"
+msgstr "Übergeben um"
+
+msgctxt "view:sfirm.pain.file:"
+msgid "Submitted on"
+msgstr "Übergeben am"
 
 msgctxt "view:sfirm.run:"
 msgid "Acknowledgement"
@@ -1818,6 +2580,30 @@ msgstr "Abbrechen"
 msgctxt "wizard_button:sfirm.directory.check,result,end:"
 msgid "OK"
 msgstr "OK"
+
+msgctxt "wizard_button:sfirm.pain.file.collect,start,collect:"
+msgid "Collect"
+msgstr "Erfassen"
+
+msgctxt "wizard_button:sfirm.pain.file.collect,start,end:"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "wizard_button:sfirm.pain.file.discard,start,apply:"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "wizard_button:sfirm.pain.file.discard,start,end:"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "wizard_button:sfirm.pain.file.reprocess,start,apply:"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "wizard_button:sfirm.pain.file.reprocess,start,end:"
+msgid "Cancel"
+msgstr "Abbrechen"
 
 msgctxt "wizard_button:sfirm.run.acknowledge,start,acknowledge:"
 msgid "Acknowledge"

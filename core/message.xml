@@ -178,6 +178,9 @@ copyright notices and license terms. -->
         <record model="ir.message" id="msg_run_acknowledge_note">
             <field name="text">To acknowledge, enter a note.</field>
         </record>
+        <record model="ir.message" id="msg_directory_pain_days">
+            <field name="text">The field "%(field)s" of the directory "%(directory)s" must not be negative.</field>
+        </record>
         <record model="ir.message" id="msg_directory_camt_archive_days">
             <field name="text">The days until archiving of the directory "%(directory)s" must not be negative.</field>
         </record>
@@ -349,6 +352,146 @@ copyright notices and license terms. -->
         </record>
         <record model="ir.message" id="msg_camt_archived_due">
             <field name="text">archived after the grace period of %(days)s days</field>
+        </record>
+
+        <!-- S05: payment files -->
+        <record model="ir.message" id="msg_pain_access">
+            <field name="text">You can only process payment files of your companies.</field>
+        </record>
+        <record model="ir.message" id="msg_pain_locked">
+            <field name="text">Another run is processing the payment files of the exchange directory "%(directory)s".</field>
+        </record>
+        <record model="ir.message" id="msg_pain_directory_inactive">
+            <field name="text">The exchange directory "%(directory)s" is archived or does not submit payments; nothing processed.</field>
+        </record>
+        <record model="ir.message" id="msg_pain_message_unique">
+            <field name="text">A SEPA message can have only one SFirm payment file.</field>
+        </record>
+        <record model="ir.message" id="msg_pain_no_since">
+            <field name="text">The exchange directory "%(directory)s" has no "Submit Since"; no message collected.</field>
+        </record>
+        <record model="ir.message" id="msg_pain_collected">
+            <field name="text">%(file)s: collected</field>
+        </record>
+        <record model="ir.message" id="msg_pain_no_files">
+            <field name="text">no new SEPA messages</field>
+        </record>
+        <record model="ir.message" id="msg_pain_malformed">
+            <field name="text">the message is not well-formed XML: %(detail)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_no_document">
+            <field name="text">the root element of the message is not "Document" but "%(detail)s"</field>
+        </record>
+        <record model="ir.message" id="msg_pain_unknown_family">
+            <field name="text">the namespace "%(detail)s" is not one of the families pain.001 or pain.008</field>
+        </record>
+        <record model="ir.message" id="msg_pain_family_kind">
+            <field name="text">the family %(family)s does not fit the kind "%(kind)s" of the payment group</field>
+        </record>
+        <record model="ir.message" id="msg_pain_not_waiting">
+            <field name="text">the message is no longer waiting (state %(state)s)</field>
+        </record>
+        <record model="ir.message" id="msg_pain_done_by_hand">
+            <field name="text">done by hand, not submitted</field>
+        </record>
+        <record model="ir.message" id="msg_pain_changed">
+            <field name="text">the message has changed since the check</field>
+        </record>
+        <record model="ir.message" id="msg_pain_several_messages">
+            <field name="text">the payment group "%(group)s" has %(count)s waiting messages</field>
+        </record>
+        <record model="ir.message" id="msg_pain_no_directory_responsible">
+            <field name="text">no active exchange directory submitting payments is responsible for the bank account of the payment journal</field>
+        </record>
+        <record model="ir.message" id="msg_pain_directory_changed">
+            <field name="text">assigned to the exchange directory "%(directory)s"</field>
+        </record>
+        <record model="ir.message" id="msg_pain_directory_not_responsible">
+            <field name="text">the exchange directory "%(directory)s" is no longer responsible; check the entry again</field>
+        </record>
+        <record model="ir.message" id="msg_pain_duplicate_message">
+            <field name="text">the message has already been submitted as %(other)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_duplicate_group">
+            <field name="text">the payment group has already been submitted in %(other)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_duplicate_payment">
+            <field name="text">a payment of the payment group "%(other)s" has already been submitted</field>
+        </record>
+        <record model="ir.message" id="msg_pain_duplicate_checksum">
+            <field name="text">the same file has already been submitted as %(other)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_duplicate_message_id">
+            <field name="text">the message ID has already been submitted in %(other)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_duplicate_payment_info_ids">
+            <field name="text">the payment information IDs %(values)s have already been submitted in %(other)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_duplicate_end_to_end_ids">
+            <field name="text">the end to end IDs %(values)s have already been submitted in %(other)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_submitted">
+            <field name="text">submitted as %(filename)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_moved">
+            <field name="text">%(file)s: in the payment folder</field>
+        </record>
+        <record model="ir.message" id="msg_pain_target_exists">
+            <field name="text">%(file)s: a file of this name is already in the payment folder; new name %(new)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_rename_failed">
+            <field name="text">%(file)s: rename into the payment folder failed: %(error)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_staged_missing">
+            <field name="text">%(file)s: the file is missing in the staging folder; nothing submitted</field>
+        </record>
+        <record model="ir.message" id="msg_pain_staged_changed">
+            <field name="text">%(file)s: the file in the staging folder differs from the message; nothing submitted</field>
+        </record>
+        <record model="ir.message" id="msg_pain_staging_removed">
+            <field name="text">%(file)s: staging file of a submission not committed removed</field>
+        </record>
+        <record model="ir.message" id="msg_pain_pickup_by_hand">
+            <field name="text">SFirm does not delete picked up files; confirm the pickup by hand</field>
+        </record>
+        <record model="ir.message" id="msg_pain_pickup_automatic">
+            <field name="text">SFirm deletes picked up files; use Check Pickup</field>
+        </record>
+        <record model="ir.message" id="msg_pain_not_moved">
+            <field name="text">the file is not yet in the payment folder</field>
+        </record>
+        <record model="ir.message" id="msg_pain_picked_up">
+            <field name="text">picked up by SFirm</field>
+        </record>
+        <record model="ir.message" id="msg_pain_still_there">
+            <field name="text">still in the payment folder</field>
+        </record>
+        <record model="ir.message" id="msg_pain_not_picked_up">
+            <field name="text">not picked up by SFirm after %(days)s days</field>
+        </record>
+        <record model="ir.message" id="msg_pain_pickup_confirmed">
+            <field name="text">pickup confirmed</field>
+        </record>
+        <record model="ir.message" id="msg_pain_none_ready">
+            <field name="text">None of the selected payment files is ready to submit.</field>
+        </record>
+        <record model="ir.message" id="msg_pain_done_warning">
+            <field name="text">The SEPA messages %(messages)s have not been submitted to SFirm yet. After Done they are no longer submitted.</field>
+        </record>
+        <record model="ir.message" id="msg_pain_status">
+            <field name="text">%(state)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_status_submitted">
+            <field name="text">%(state)s: %(filename)s (%(date)s)</field>
+        </record>
+        <record model="ir.message" id="msg_pain_notify_label">
+            <field name="text">SFirm payment files</field>
+        </record>
+        <record model="ir.message" id="msg_pain_notify">
+            <field name="text">New: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, not picked up: %(not_collected)s, refused: %(refused)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_notify_directory">
+            <field name="text">%(directory)s: new: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, not picked up: %(not_collected)s</field>
         </record>
     </data>
 </tryton>

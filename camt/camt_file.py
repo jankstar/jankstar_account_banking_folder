@@ -18,14 +18,14 @@ from sql import Null
 from trytond.exceptions import UserError
 from trytond.i18n import gettext
 from trytond.model import Index, ModelSQL, ModelView, fields
-from trytond.model.exceptions import AccessError
 from trytond.pool import Pool, PoolMeta
 from trytond.pyson import Bool, Eval, If
 from trytond.transaction import Transaction, without_check_access
 from trytond.wizard import Button, StateTransition, StateView, Wizard
 
-from ..core import config, files, lock, paths
+from ..core import config, files, paths, process
 from ..core.history import HistoryMixin
+from ..core.process import CRON_TRIGGERS, Outcome, SystemMixin  # noqa: F401
 from ..log.run import LockedMixin
 from . import documents
 
@@ -86,8 +86,6 @@ FUNCTIONS = [
     ('camt_proceed', "Continue"),
     ('camt_process', "Process Statement Files"),
     ]
-#: triggers of the cron (S03.1): no notification for a refused run (S03.2)
-CRON_TRIGGERS = {'cron', 'cron_manual'}
 #: S03.1 (F9): cron method of the statement files
 CRON_METHOD = 'sfirm.camt.file|cron_process_camt'
 #: states each function works on (4.2)
@@ -122,52 +120,13 @@ _NOT_READY = {
     }
 
 
-def _external():
-    "True for a client call with access check"
-    transaction = Transaction()
-    return bool(transaction.user and transaction.check_access)
-
-
-def _now():
-    return datetime.datetime.now()
-
-
-def _message(exception):
-    return getattr(exception, 'message', None) or str(exception)
-
-
-class SystemMixin:
-    """Written only by the system (4.3, D7): no create, write or delete
-    from outside, never deleted, no copy"""
-    __slots__ = ()
-    #: the relation of the companies is changed through the Many2Many
-    _delete_internal = False
-
-    @classmethod
-    def check_modification(cls, mode, records, values=None, external=False):
-        super().check_modification(
-            mode, records, values=values, external=external)
-        model = cls.__names__()['model']
-        if mode == 'delete' and (external or not cls._delete_internal):
-            raise AccessError(gettext(
-                    'account_de_sfirm.msg_camt_delete', model=model))
-        if mode in {'create', 'write'} and external:
-            raise AccessError(gettext(
-                    'account_de_sfirm.msg_camt_write', model=model))
-
-    @classmethod
-    def copy(cls, records, default=None):
-        if records:
-            raise AccessError(gettext(
-                    'account_de_sfirm.msg_camt_copy',
-                    model=cls.__names__()['model']))
-        return super().copy(records, default=default)
-
-
-class CamtFile(SystemMixin, HistoryMixin, ModelSQL, ModelView):
+class CamtFile(
+        SystemMixin, process.ProcessMixin, HistoryMixin, ModelSQL,
+        ModelView):
     __name__ = 'sfirm.camt.file'
     __string__ = "SFirm Statement File"
     _rec_name = 'filename'
+    _msg_access = 'account_de_sfirm.msg_camt_access'
 
     directory = fields.Many2One(
         'sfirm.directory', "Exchange Directory", required=True,
@@ -368,48 +327,18 @@ class CamtFile(SystemMixin, HistoryMixin, ModelSQL, ModelView):
         cls.execute('proceed', records)
 
     @classmethod
-    def check_exchange(cls):
-        "Display mode (D10): message, no run"
-        Run = Pool().get('sfirm.run')
-        return Run.check_exchange()
+    def _processor(cls):
+        return Processor
 
     @classmethod
-    def check_visible(cls, records):
-        """F11: by hand only the entries the user sees (record rule of the
-        companies)"""
-        if not _external():
-            return
-        ids = {r.id for r in records}
-        visible = {r.id for r in cls.search([('id', 'in', list(ids))])}
-        if ids - visible:
-            raise AccessError(gettext('account_de_sfirm.msg_camt_access'))
-
-    @classmethod
-    def execute(cls, function, records, trigger='list', **kwargs):
-        """Run function for the records, one run per directory; notifies
-        the user only on errors, duplicates or new files (F5)"""
-        cls.check_exchange()
-        cls.check_visible(records)
-        by_directory = OrderedDict()
-        for record in sorted(records, key=lambda r: r.id):
-            by_directory.setdefault(record.directory, []).append(record.id)
-        feedback = Feedback(trigger)
-        for directory, ids in by_directory.items():
-            Processor.run(
-                directory, function, trigger, feedback, ids=ids, **kwargs)
-        feedback.notify()
-        return feedback
+    def _feedback(cls):
+        return Feedback
 
     @classmethod
     def collect_new(cls, directories, trigger='list'):
         """F10: Collect, Check and Assign for the directories (one run per
         directory)"""
-        cls.check_exchange()
-        feedback = Feedback(trigger)
-        for directory in directories:
-            Processor.run(directory, 'collect', trigger, feedback)
-        feedback.notify()
-        return feedback
+        return cls.run_directories(directories, 'collect', trigger)
 
     @classmethod
     def cron_process_camt(cls, companies=None):
@@ -418,12 +347,7 @@ class CamtFile(SystemMixin, HistoryMixin, ModelSQL, ModelView):
         companies of the job if it has any; one call per tick (ir.cron
         run_once of tasks/cron.py). Display mode (D10): ends at once without
         run and without error, one line in the server log."""
-        try:
-            cls.check_exchange()
-        except UserError as exception:
-            logger.info(
-                "SFirm cron %s: display mode, nothing processed (%s)",
-                CRON_METHOD, _message(exception))
+        if cls._cron_display_mode(CRON_METHOD):
             return []
         return cls.process_directories(
             cls.cron_directories(companies), trigger='cron')
@@ -453,40 +377,9 @@ class CamtFile(SystemMixin, HistoryMixin, ModelSQL, ModelView):
         the scheduler to the subscribers of the job per directory, by hand
         to the user. Basis of "Run SFirm Exchange" (S05 F8). Returns the
         feedback per directory."""
-        pool = Pool()
-        Run = pool.get('sfirm.run')
-        cls.check_exchange()
-        feedbacks = []
-        if not directories:
-            with Run.recording('camt', 'camt_process', trigger,
-                    recover=False) as recorder:
-                text = gettext('account_de_sfirm.msg_camt_no_directory')
-                recorder.step(text)
-                recorder.finish(text)
-            return feedbacks
-        for directory in directories:
-            feedback = Feedback(trigger, directory=directory)
-            try:
-                Processor.run(directory, 'process', trigger, feedback)
-            except Exception:
-                # the run is Aborted with the error (recorder)
-                logger.exception(
-                    "SFirm exchange directory %s: statement files not "
-                    "processed", directory.id)
-                feedback.failed.append(directory.id)
-            feedbacks.append(feedback)
-        if Feedback.to_subscribers(trigger):
-            for feedback in feedbacks:
-                feedback.notify()
-        else:
-            Feedback.merge(trigger, feedbacks).notify()
-        return feedbacks
-
-    def _write(self, values):
-        "Change of the system, logged in ir.model.log"
-        with without_check_access(), \
-                Transaction().set_context(_log=True):
-            self.__class__.write([self], values)
+        return cls._process_directories(
+            directories, 'process', trigger,
+            'account_de_sfirm.msg_camt_no_directory')
 
 
 class CamtFileCompany(SystemMixin, HistoryMixin, ModelSQL):
@@ -526,313 +419,26 @@ class Run(metaclass=PoolMeta):
         cls.add_functions(FUNCTIONS)
 
 
-class Feedback:
+class Feedback(process.Feedback):
     """Entries for the notification of the user (F5): new files,
     duplicates, errors, refused runs"""
-
-    def __init__(self, trigger='list', directory=None):
-        self.trigger = trigger
-        #: S03.1: the directory of a feedback per directory (cron)
-        self.directory = directory
-        self.new = []
-        self.duplicate = []
-        self.error = []
-        self.refused = []
-        #: S03.1: directories not processed (folders missing, run aborted);
-        #: notified as errors
-        self.failed = []
-        self.runs = []
-
-    @classmethod
-    def to_subscribers(cls, trigger):
-        """S03.1 (F5): a run of the scheduler (context _cron) notifies the
-        subscribers of the cron job; Run Once (cron_manual) and the
-        functions by hand notify the user"""
-        return (trigger in CRON_TRIGGERS
-            and bool(Transaction().context.get('_cron')))
-
-    @classmethod
-    def merge(cls, trigger, feedbacks):
-        "One feedback of several directories (one notification by hand)"
-        merged = cls(trigger)
-        for feedback in feedbacks:
-            for name in ['new', 'duplicate', 'error', 'refused', 'failed',
-                    'runs']:
-                getattr(merged, name).extend(getattr(feedback, name))
-        return merged
-
-    def notify(self):
-        pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
-        Notification = pool.get('res.notification')
-        # S03.2: a refused run is notified only for a call by hand
-        refused = self.refused if self.trigger not in CRON_TRIGGERS else []
-        if not (self.new or self.duplicate or self.error or self.failed
-                or refused):
-            return
-        ids = list(OrderedDict.fromkeys(
-                self.error + self.duplicate + self.new))
-        error = len(OrderedDict.fromkeys(self.error)) + len(self.failed)
-        icon = ('tryton-warning'
-            if error or self.duplicate or refused
-            else 'tryton-info')
-        if self.to_subscribers(self.trigger):
-            self._notify_subscribers(ids, icon, error)
-            return
-        description = gettext(
-            'account_de_sfirm.msg_camt_notify',
-            new=len(self.new), duplicate=len(self.duplicate),
-            error=error, refused=len(refused))
-        label = gettext('account_de_sfirm.msg_camt_notify_label')
-        if ids:
-            CamtFile.notify_user(
-                CamtFile.browse(ids), icon, label, description=description)
-        else:
-            # only refused runs: a notification without entries
-            transaction = Transaction()
-            transaction.user_notifications.append(Notification(
-                    user=transaction.user, icon=icon, label=label,
-                    description=description))
-
-    def _notify_subscribers(self, ids, icon, error):
-        """ir.cron.notify with a link to the entries (F-CAMT-18), per
-        directory to the subscribers of one of its companies (F11)"""
-        pool = Pool()
-        Cron = pool.get('ir.cron')
-        directory = self.directory
-        user_domain = None
-        name = '-'
-        if directory is not None:
-            with without_check_access():
-                name = directory.rec_name
-                companies = [c.id for c in directory.companies]
-            user_domain = ('companies', 'in', companies)
-        Cron.notify_records(
-            icon, 'sfirm.camt.file', ids,
-            'account_de_sfirm.msg_camt_notify_directory',
-            user_domain=user_domain, directory=name,
-            new=len(self.new), duplicate=len(self.duplicate), error=error)
+    _model = 'sfirm.camt.file'
+    _msg_notify = 'account_de_sfirm.msg_camt_notify'
+    _msg_notify_label = 'account_de_sfirm.msg_camt_notify_label'
+    _msg_notify_directory = 'account_de_sfirm.msg_camt_notify_directory'
 
 
-class Outcome:
-    """Result of one entry in one step: new state (None = unchanged),
-    values, step text and level, file action after the commit"""
-
-    def __init__(self, state=None, text=None, level='info', values=None,
-            move=False, skipped=False, not_ready=False):
-        self.state = state
-        self.text = text
-        self.level = level
-        self.values = values or {}
-        self.move = move
-        self.skipped = skipped
-        #: skipped because the file is not ready (D6 (2)); the reason is
-        #: kept in the message of the entry
-        self.not_ready = not_ready
-
-
-class Processor:
+class Processor(process.Processor):
     """One run of a function for one exchange directory (not a model)"""
-
-    def __init__(self, directory, root, recorder, feedback):
-        self.directory = directory
-        self.root = root
-        self.recorder = recorder
-        self.feedback = feedback
-        #: S03.3: result per entry of this run (the last step counts):
-        #: done, not_ready, warning, error
-        self.results = OrderedDict()
-        self.collected = 0
-
-    @classmethod
-    def run(cls, directory, function, trigger, feedback, ids=None,
-            **kwargs):
-        """Run with lock (D6): Run.recording, lock, refuse when it is held,
-        recovery of the runs and of the file actions (N-11), function"""
-        pool = Pool()
-        Run = pool.get('sfirm.run')
-        Directory = pool.get('sfirm.directory')
-        name = 'camt_' + function.rstrip('_')
-        root = Run.check_exchange()
-        # the settings as stored, not those of an instance of the caller
-        directory = Directory(directory.id)
-        with Run.recording('camt', name, trigger, directory=directory,
-                recover=False) as recorder:
-            feedback.runs.append(recorder.run_id)
-            with lock.directory_lock(directory.id, 'camt') as locked:
-                if not locked:
-                    text = gettext(
-                        'account_de_sfirm.msg_camt_locked',
-                        directory=directory.rec_name)
-                    recorder.refuse(text)
-                    feedback.refused.append(directory.id)
-                    return
-                recorder.recover_runs()
-                processor = cls(directory, root, recorder, feedback)
-                if not processor.prepare():
-                    feedback.failed.append(directory.id)
-                    recorder.finish(gettext(
-                            'account_de_sfirm.msg_camt_run_failed'))
-                    return
-                processor.recover()
-                getattr(processor, function)(ids, **kwargs)
-                recorder.finish(processor.summary())
-
-    # Preparation
-
-    def prepare(self):
-        """Directory active, camt on, folders present (F-CONF-04,
-        F-CONF-08); otherwise an error step and nothing processed"""
-        directory = self.directory
-        if not directory.active or not directory.camt_import:
-            self.recorder.step(gettext(
-                    'account_de_sfirm.msg_camt_directory_inactive',
-                    directory=directory.rec_name), 'error')
-            return False
-        findings = [
-            f for f in directory.folder_findings(self.root)
-            if f[0] in {'camt_path', 'camt_archive_path', 'camt_error_path'}]
-        failed = [f for f in findings if f[2]]
-        for finding in failed:
-            self.recorder.step(directory._check_line(*finding), 'error')
-        if failed:
-            return False
-        self.folders = {
-            n: paths.resolve(self.root, p) for n, p, _ in findings}
-        return True
-
-    def summary(self):
-        """S03.3: result per entry (collected, done, not ready, with
-        warning, with error); total and done also as counters of the run"""
-        results = list(self.results.values())
-        done = results.count('done')
-        self.recorder.count(total=len(results), done=done)
-        return gettext(
-            'account_de_sfirm.msg_camt_summary',
-            collected=self.collected, done=done,
-            not_ready=results.count('not_ready'),
-            warning=results.count('warning'),
-            error=results.count('error'))
-
-    # Transactions (N-11 (1))
-
-    def _transaction(self):
-        return Transaction().new_transaction()
-
-    def _read(self, domain):
-        "ids and values of entries, read in a new transaction"
-        pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
-        with self._transaction(), without_check_access():
-            records = CamtFile.search(
-                [('directory', '=', self.directory.id)] + domain,
-                order=[('id', 'ASC')])
-            return [r.id for r in records]
-
-    def _link(self, entry_id):
-        "F12: the run is linked to the entry"
-        pool = Pool()
-        RunCamtFile = pool.get('sfirm.run-sfirm.camt.file')
-        run_id = self.recorder.run_id
-        if not RunCamtFile.search([
-                    ('run', '=', run_id), ('file', '=', entry_id)]):
-            RunCamtFile.create([{'run': run_id, 'file': entry_id}])
-
-    def step(self, entry_id, step, function, *args):
-        """One entry and one step in a transaction of its own (N-11 (1)):
-        the change of the database and the new state are committed
-        together; on an exception the transaction is rolled back and the
-        error is written in a new transaction (N-03). The file action
-        follows after the commit (N-11 (2))."""
-        pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
-        try:
-            with self._transaction(), without_check_access(), \
-                    Transaction().set_context(_log=True):
-                entry = CamtFile(entry_id)
-                name = entry.filename
-                outcome = function(entry, *args)
-                if outcome.not_ready:
-                    # S03.3: the reason also in the list, state unchanged
-                    if entry.message != outcome.text:
-                        CamtFile.write([entry], {'message': outcome.text})
-                elif not outcome.skipped:
-                    values = dict(outcome.values)
-                    if outcome.state:
-                        values['state'] = outcome.state
-                    if outcome.state == 'error':
-                        values.setdefault('error_step', step)
-                        values['message'] = outcome.text
-                    elif outcome.state:
-                        values.setdefault('error_step', None)
-                        values.setdefault('message', (
-                                outcome.text
-                                if (outcome.level != 'info'
-                                    or outcome.state in REVIEW_STATES)
-                                else None))
-                    if values:
-                        CamtFile.write([entry], values)
-                    self._link(entry_id)
-        except Exception as exception:
-            logger.exception(
-                "SFirm statement file %s: step %s failed", entry_id, step)
-            text = gettext(
-                'account_de_sfirm.msg_camt_step_failed',
-                error=_message(exception))
-            with self._transaction(), without_check_access(), \
-                    Transaction().set_context(_log=True):
-                entry = CamtFile(entry_id)
-                name = entry.filename
-                CamtFile.write([entry], {
-                        'state': 'error',
-                        'error_step': step,
-                        'message': text,
-                        })
-                self._link(entry_id)
-            outcome = Outcome('error', text, 'error')
-        self.report(entry_id, name, outcome)
-        if outcome.move:
-            self.move(entry_id)
-        return outcome
-
-    def report(self, entry_id, name, outcome):
-        "Step of the run, counters, feedback"
-        if outcome.skipped and outcome.text is None:
-            return
-        level = outcome.level
-        if outcome.state == 'error':
-            level = 'error'
-        elif outcome.state == 'duplicate':
-            level = 'warning'
-        if outcome.not_ready:
-            self.results[entry_id] = 'not_ready'
-        elif not outcome.skipped:
-            self.results[entry_id] = {
-                'error': 'error', 'warning': 'warning'}.get(level, 'done')
-        self.recorder.step(gettext(
-                'account_de_sfirm.msg_camt_step', file=name,
-                text=outcome.text or self._state_text(outcome.state)),
-            level)
-        if outcome.state == 'error':
-            self.feedback.error.append(entry_id)
-        elif outcome.state == 'duplicate':
-            self.feedback.duplicate.append(entry_id)
-
-    def _state_text(self, state):
-        pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
-        return gettext(
-            'account_de_sfirm.msg_camt_state',
-            state=dict(CamtFile.fields_get(['state'])['state']['selection'])
-            .get(state, state or '-'))
-
-    def _skip(self, entry, function):
-        "Outcome for an entry in a state the function does not handle"
-        if entry.state in FUNCTION_STATES[function]:
-            return None
-        return Outcome(skipped=True, text=gettext(
-                'account_de_sfirm.msg_camt_skipped',
-                state=entry.state_string))
+    direction = 'camt'
+    model = 'sfirm.camt.file'
+    relation = 'sfirm.run-sfirm.camt.file'
+    enabled_field = 'camt_import'
+    folder_fields = ('camt_path', 'camt_archive_path', 'camt_error_path')
+    function_states = FUNCTION_STATES
+    review_states = REVIEW_STATES
+    _msg_locked = 'account_de_sfirm.msg_camt_locked'
+    _msg_inactive = 'account_de_sfirm.msg_camt_directory_inactive'
 
     def _source(self, entry):
         return paths.resolve(self.root, entry.source_path)
@@ -868,7 +474,7 @@ class Processor:
         days = self.directory.camt_archive_days
         if days is None:
             return
-        limit = _now() - datetime.timedelta(days=days)
+        limit = process.now() - datetime.timedelta(days=days)
         for entry_id in self._read([
                     ('state', '=', 'imported'),
                     ('imported_at', '<=', limit),
@@ -881,7 +487,7 @@ class Processor:
             return Outcome(skipped=True)
         return Outcome('archived', gettext(
                 'account_de_sfirm.msg_camt_archived_due', days=days),
-            values={'archived_at': _now()})
+            values={'archived_at': process.now()})
 
     # Collect (– -> New)
 
@@ -923,7 +529,7 @@ class Processor:
                             'filename': name,
                             'source_path': source_path,
                             'state': 'new',
-                            'detected_at': _now(),
+                            'detected_at': process.now(),
                             }])
                 self._link(entry.id)
                 entry_id = entry.id
@@ -1009,7 +615,7 @@ class Processor:
                     if s['account_number'])) or None,
             'statement_count': len(statements),
             'entry_count': sum(s['entries'] for s in statements),
-            'checked_at': _now(),
+            'checked_at': process.now(),
             }
         if not getattr(self.directory, FORMAT_FIELDS[file_format]):
             return Outcome('ignored', gettext(
@@ -1261,7 +867,7 @@ class Processor:
             Statement.apply_rules(statements)
         values = self._company_values(entry, company)
         values.update(self._target_values(entry, 'camt_archive_path'))
-        values['imported_at'] = _now()
+        values['imported_at'] = process.now()
         text = gettext(
             'account_de_sfirm.msg_camt_imported', count=len(statements),
             company=company.rec_name)
@@ -1297,7 +903,7 @@ class Processor:
         skip = self._skip(entry, 'archive')
         if skip:
             return skip
-        values = {'archived_at': _now()}
+        values = {'archived_at': process.now()}
         if entry.state == 'imported':
             return Outcome('archived', values=values)
         source = self._source(entry)
@@ -1371,7 +977,7 @@ class Processor:
             self.feedback.error.append(entry_id)
             self.results[entry_id] = 'error'
             return
-        values = {'moved_at': _now()}
+        values = {'moved_at': process.now()}
         level, text = 'info', None
         if result == files.MOVED:
             text = gettext(
@@ -1471,12 +1077,6 @@ class Processor:
         return Outcome(state, gettext(
                 'account_de_sfirm.msg_camt_reprocess',
                 state=entry.state_string), values=values)
-
-    def _filter(self, ids, state):
-        pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
-        with self._transaction(), without_check_access():
-            return [e.id for e in CamtFile.browse(ids) if e.state == state]
 
     def proceed(self, ids):
         "F7: Check, Assign, Import one after the other for these entries"

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<data>
+    <xpath expr="/tree/field[@name='state']" position="after">
+        <field name="sfirm_status" expand="1" optional="0"/>
+        <field name="sfirm_filename" expand="1" optional="1"/>
+        <field name="sfirm_exported_at" widget="date" optional="1"
+            string="Submitted to SFirm on"/>
+        <field name="sfirm_exported_at" widget="time" optional="1"
+            string="Submitted to SFirm at"/>
+    </xpath>
+</data>

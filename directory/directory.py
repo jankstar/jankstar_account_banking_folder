@@ -169,6 +169,30 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         "Submit Since", states=_PAIN_STATES,
         help="Only messages created from this time on are submitted "
         "automatically.")
+    # S05 (D9 (4), (8), (10))
+    pain_auto_export = fields.Boolean(
+        "Submit Automatically", states={
+            'invisible': ~Eval('pain_export'),
+            },
+        help="The cron submits the payment files that are ready to submit.")
+    pain_sfirm_deletes = fields.Boolean(
+        "SFirm Deletes Picked up Files", states={
+            'invisible': ~Eval('pain_export'),
+            },
+        help="SFirm removes a payment file from the payment folder after "
+        "its import; then the pickup is recognised automatically. "
+        "Otherwise it is confirmed by hand.")
+    pain_pickup_days = fields.Integer(
+        "Days until Pickup Warning", states={
+            'required': Bool(Eval('pain_export')),
+            'invisible': ~Eval('pain_export') | ~Eval('pain_sfirm_deletes'),
+            },
+        help="A submitted payment file still in the payment folder after "
+        "this number of days gives a warning.")
+    pain_archive_days = fields.Integer(
+        "Days until Archiving", states=_PAIN_STATES,
+        help="Payment files picked up by SFirm are archived automatically "
+        "after this number of days.")
 
     root = fields.Function(fields.Char("Root"), 'get_root')
     exchange_enabled = fields.Function(
@@ -267,6 +291,22 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
     def default_pain_export_since():
         return datetime.datetime.now()
 
+    @staticmethod
+    def default_pain_auto_export():
+        return False
+
+    @staticmethod
+    def default_pain_sfirm_deletes():
+        return False
+
+    @staticmethod
+    def default_pain_pickup_days():
+        return 1
+
+    @staticmethod
+    def default_pain_archive_days():
+        return 30
+
     @fields.depends('companies')
     def on_change_with_company_parties(self, name=None):
         return [c.party.id for c in (self.companies or []) if c.party]
@@ -317,6 +357,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 directory.check_direction()
                 directory.check_camt_min_age()
                 directory.check_camt_archive_days()
+                directory.check_pain_days()
                 directory.check_duplicate_features()
                 directory.check_relative_paths()
                 directory.check_own_paths()
@@ -351,6 +392,16 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             raise ValidationError(gettext(
                     'account_de_sfirm.msg_directory_camt_archive_days',
                     directory=self.rec_name))
+
+    def check_pain_days(self):
+        "S05 (4.6): days until the pickup warning and archiving not negative"
+        for name in ['pain_pickup_days', 'pain_archive_days']:
+            value = getattr(self, name)
+            if value is not None and value < 0:
+                raise ValidationError(gettext(
+                        'account_de_sfirm.msg_directory_pain_days',
+                        directory=self.rec_name,
+                        field=self._field_string(name)))
 
     def check_duplicate_features(self):
         "S03 (4.4, D8 (5)): at least one feature of the duplicate check"

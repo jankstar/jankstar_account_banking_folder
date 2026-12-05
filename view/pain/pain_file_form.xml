@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<form>
+    <label name="group"/>
+    <field name="group"/>
+    <label name="state"/>
+    <field name="state"/>
+    <label name="message"/>
+    <field name="message"/>
+    <label name="directory"/>
+    <field name="directory"/>
+    <label name="journal"/>
+    <field name="journal"/>
+    <label name="company"/>
+    <field name="company"/>
+    <label name="kind"/>
+    <field name="kind"/>
+    <label name="bank_account_number"/>
+    <field name="bank_account_number"/>
+    <label name="payment_count"/>
+    <field name="payment_count"/>
+    <label name="total_amount"/>
+    <field name="total_amount"/>
+    <label name="filename"/>
+    <field name="filename" colspan="3"/>
+    <label name="message_text"/>
+    <field name="message_text" colspan="3" height="60"/>
+    <label name="not_collected"/>
+    <field name="not_collected"/>
+    <notebook colspan="4">
+        <page string="File" id="file">
+            <label name="family"/>
+            <field name="family"/>
+            <label name="size"/>
+            <field name="size"/>
+            <label name="namespace"/>
+            <field name="namespace" colspan="3"/>
+            <label name="sha256"/>
+            <field name="sha256" colspan="3"/>
+            <label name="message_id"/>
+            <field name="message_id" colspan="3"/>
+            <separator name="payment_info_ids" colspan="2"/>
+            <separator name="end_to_end_ids" colspan="2"/>
+            <field name="payment_info_ids" colspan="2" height="80"/>
+            <field name="end_to_end_ids" colspan="2" height="80"/>
+        </page>
+        <page string="Dates" id="dates">
+            <label name="detected_at"/>
+            <field name="detected_at"/>
+            <label name="checked_at"/>
+            <field name="checked_at"/>
+            <label name="exported_at"/>
+            <field name="exported_at"/>
+            <label name="moved_at"/>
+            <field name="moved_at"/>
+            <label name="collected_at"/>
+            <field name="collected_at"/>
+            <label name="archived_at"/>
+            <field name="archived_at"/>
+            <separator name="reason" colspan="4"/>
+            <field name="reason" colspan="4" height="60"/>
+        </page>
+        <page name="runs">
+            <field name="runs" colspan="4"/>
+        </page>
+    </notebook>
+    <field name="exchange_enabled" invisible="1"/>
+    <field name="sfirm_deletes" invisible="1"/>
+    <field name="currency" invisible="1"/>
+    <group id="buttons" colspan="4" col="-1">
+        <button name="discard" icon="tryton-cancel"/>
+        <button name="reprocess" icon="tryton-refresh"/>
+        <button name="archive" icon="tryton-archive"/>
+        <button name="check" icon="tryton-search"/>
+        <button name="confirm_pickup" icon="tryton-ok"/>
+        <button name="check_pickup" icon="tryton-search"/>
+        <button name="submit" icon="tryton-forward"/>
+    </group>
+</form>

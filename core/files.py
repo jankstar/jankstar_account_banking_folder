@@ -2,14 +2,16 @@
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """File functions of the exchange directories (working paper S03 ch. 4.2,
-D6 (2), (3), N-11): listing, readiness, reading with checksum, moving with
-a verified copy. No Tryton imports: the functions are tested without
-database. Nothing here creates or deletes a folder (D5); a file is removed
-only as own temporary copy or as unchanged original after its verified
-copy."""
+D6 (2), (3), N-11; S05 D6 (4)): listing, readiness, reading with checksum,
+moving with a verified copy, writing the payment files into the staging
+folder and renaming them into OUT_PAIN. No Tryton imports: the functions
+are tested without database. Nothing here creates or deletes a folder (D5);
+a file is removed only as own temporary copy, as unchanged original after
+its verified copy or as own staging file of a rolled back hand-over."""
 import fnmatch
 import hashlib
 import os
+import re
 import time
 
 try:
@@ -46,6 +48,16 @@ SOURCE_CHANGED = 'source_changed'
 SOURCE_MISSING = 'source_missing'
 #: the target exists with another content: choose another name
 TARGET_EXISTS = 'target_exists'
+
+
+# Results of rename_staged (D6 (4))
+RENAMED = 'renamed'
+#: the staging file is missing
+STAGED_MISSING = 'staged_missing'
+#: the staging file differs from the expected checksum: nothing renamed
+STAGED_CHANGED = 'staged_changed'
+#: own temporary name: .<name>.sfirm-<key>.tmp
+_TEMP_NAME = re.compile(r'^\.(?P<name>.+)\.sfirm-(?P<key>\d+)\.tmp$')
 
 
 class FileLocked(OSError):
@@ -270,3 +282,89 @@ def move_verified(source, folder, name, key, expected=None):
         return ORIGINAL_KEPT, checksum
     os.remove(source)
     return MOVED, checksum
+
+
+# Payment files (S05, D6 (4), D12)
+
+def parse_temp_name(name):
+    "(name, key) of an own temporary name, otherwise None"
+    match = _TEMP_NAME.match(name)
+    if not match:
+        return None
+    return match.group('name'), int(match.group('key'))
+
+
+def staged_files(folder):
+    """[(file name, key, temporary name)] of the own files in the staging
+    folder"""
+    result = []
+    for entry in sorted(os.listdir(folder)):
+        parsed = parse_temp_name(entry)
+        if parsed and os.path.isfile(os.path.join(folder, entry)):
+            result.append((parsed[0], parsed[1], entry))
+    return result
+
+
+def write_staged(folder, name, key, data):
+    """D6 (4), D12: write exactly data under the own temporary name into
+    the staging folder, flush and fsync the file and the folder, read it
+    back and compare size and SHA-256; an own temporary file of an aborted
+    hand-over is replaced, nothing else is overwritten. Returns the
+    path."""
+    path = os.path.join(folder, temp_name(name, key))
+    if os.path.lexists(path):
+        os.remove(path)
+    try:
+        _write_copy(path, data)
+    except BaseException:
+        if os.path.lexists(path):
+            os.remove(path)
+        raise
+    _fsync_folder(folder)
+    return path
+
+
+def remove_staged(folder, name, key):
+    """Remove the own staging file (rollback of the hand-over); True when
+    there was one"""
+    path = os.path.join(folder, temp_name(name, key))
+    if os.path.lexists(path):
+        os.remove(path)
+        _fsync_folder(folder)
+        return True
+    return False
+
+
+def staged_temp(folder, key):
+    "Temporary name of the own staging file of key, otherwise None"
+    for _, other, temp in staged_files(folder):
+        if other == key:
+            return temp
+    return None
+
+
+def rename_staged(staging, temp, target_folder, name, expected):
+    """D6 (4): rename the own staging file temp to name in the target
+    folder (OUT_PAIN) after the commit, never overwriting an existing file;
+    the content must have the SHA-256 expected (N-11: checked again before
+    every rename). Returns RENAMED, TARGET_EXISTS, STAGED_MISSING or
+    STAGED_CHANGED; the file in the target folder is not touched
+    afterwards."""
+    source = os.path.join(staging, temp) if temp else None
+    target = os.path.join(target_folder, name)
+    try:
+        if source is None:
+            raise FileNotFoundError(name)
+        data = read(source)
+    except FileNotFoundError:
+        return STAGED_MISSING
+    if sha256(data) != expected:
+        return STAGED_CHANGED
+    if os.path.lexists(target):
+        return TARGET_EXISTS
+    # on Windows rename refuses an existing target; on POSIX the check above
+    # runs under the lock of the directory (D6)
+    os.rename(source, target)
+    _fsync_folder(target_folder)
+    _fsync_folder(staging)
+    return RENAMED

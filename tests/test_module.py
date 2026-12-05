@@ -19,6 +19,7 @@ from trytond.modules.account_de_sfirm.log.run import CHECK_RECOVERY_AGE
 from trytond.modules.account_de_sfirm.tests.test_camt import CamtTestMixin
 from trytond.modules.account_de_sfirm.tests.test_camt_cron import (
     CamtCronTestMixin)
+from trytond.modules.account_de_sfirm.tests.test_pain import PainTestMixin
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.pool import Pool
@@ -146,7 +147,8 @@ ADMIN = 'account.group_account_admin'
 
 
 class AccountDeSfirmTestCase(
-        CamtCronTestMixin, CamtTestMixin, CompanyTestMixin, ModuleTestCase):
+        PainTestMixin, CamtCronTestMixin, CamtTestMixin, CompanyTestMixin,
+        ModuleTestCase):
     "Test Account DE SFirm module"
     module = 'account_de_sfirm'
     extras = ['account_statement_rule']

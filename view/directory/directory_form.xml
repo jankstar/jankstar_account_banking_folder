@@ -63,6 +63,14 @@ copyright notices and license terms. -->
             <field name="pain_staging_path"/>
             <label name="pain_export_since"/>
             <field name="pain_export_since"/>
+            <label name="pain_auto_export"/>
+            <field name="pain_auto_export"/>
+            <label name="pain_archive_days"/>
+            <field name="pain_archive_days"/>
+            <label name="pain_sfirm_deletes"/>
+            <field name="pain_sfirm_deletes"/>
+            <label name="pain_pickup_days"/>
+            <field name="pain_pickup_days"/>
         </page>
         <page string="Archive" id="archive">
             <label name="archived_at"/>

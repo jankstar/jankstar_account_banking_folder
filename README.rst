@@ -56,10 +56,20 @@ Available:
   entries after the grace period; notifies its subscribers only on new
   files, duplicates and errors.
 
+* Payment files (*Financial › SFirm › SFirm Payment Files*): every waiting
+  outgoing SEPA message of a payment group as an entry with a state;
+  *Collect Payment Files* (menu entry) collects and checks them (family
+  pain.001 / pain.008 fitting the payment group, duplicates by message,
+  payment group, checksum, MsgId, PmtInfId and EndToEndId); *Submit* writes
+  exactly the bytes of the message into the staging folder, sets the
+  message to done and renames the file into ``OUT_PAIN`` after the commit,
+  never twice and never overwriting; pickup checked or confirmed by hand;
+  SFirm status at the SEPA message and the payment group; a warning when a
+  message is set to done by hand without submission.
+
 Planned:
 
-* Export of SEPA messages when they are set to done, by cron and button;
-  files are written atomically and never twice.
+* Cron for the payment files and the menu entry *Run SFirm Exchange*.
 
 Dependencies
 ************
