@@ -13,8 +13,8 @@ copyright notices and license terms. -->
     <field name="total_amount"/>
     <field name="state"/>
     <field name="filename" expand="1"/>
-    <field name="exported_at" widget="date" string="Submitted on"/>
-    <field name="exported_at" widget="time" string="Submitted at"/>
+    <field name="exported_at" widget="date" string="Exported on"/>
+    <field name="exported_at" widget="time" string="Exported at"/>
     <field name="message_text" expand="2"/>
     <field name="not_collected" optional="1"/>
     <field name="exchange_enabled" tree_invisible="1"/>

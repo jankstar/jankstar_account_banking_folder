@@ -17,7 +17,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.action.act_window" id="act_pain_file_form">
-            <field name="name">SFirm Payment Files</field>
+            <field name="name">SFirm Payment Files (OUT)</field>
             <field name="res_model">sfirm.pain.file</field>
         </record>
         <record model="ir.action.act_window.view" id="act_pain_file_form_view1">
@@ -40,7 +40,7 @@ copyright notices and license terms. -->
             <field name="act_window" ref="act_pain_file_form"/>
         </record>
         <record model="ir.action.act_window.domain" id="act_pain_file_form_domain_ready">
-            <field name="name">Ready to Submit</field>
+            <field name="name">Ready to Export</field>
             <field name="sequence" eval="20"/>
             <field name="domain" eval="[('state', '=', 'ready')]" pyson="1"/>
             <field name="count" eval="True"/>
@@ -54,7 +54,7 @@ copyright notices and license terms. -->
             <field name="act_window" ref="act_pain_file_form"/>
         </record>
         <record model="ir.action.act_window.domain" id="act_pain_file_form_domain_submitted">
-            <field name="name">Submitted</field>
+            <field name="name">Exported</field>
             <field name="sequence" eval="40"/>
             <field name="domain" eval="[('state', 'in', ['submitted', 'collected'])]" pyson="1"/>
             <field name="act_window" ref="act_pain_file_form"/>
@@ -166,8 +166,8 @@ copyright notices and license terms. -->
         <record model="ir.model.button" id="pain_file_submit_button">
             <field name="model">sfirm.pain.file</field>
             <field name="name">submit</field>
-            <field name="string">Submit</field>
-            <field name="confirm">Submit the selected payment files to SFirm? The SEPA messages are set to Done.</field>
+            <field name="string">Export</field>
+            <field name="confirm">Export the selected payment files to SFirm? The SEPA messages are set to Done.</field>
         </record>
         <record model="ir.model.button-res.group" id="pain_file_submit_button_group_account_admin">
             <field name="button" ref="pain_file_submit_button"/>
@@ -258,7 +258,7 @@ copyright notices and license terms. -->
             <field name="name">pain/pain_file_collect_start_form</field>
         </record>
         <record model="ir.action.wizard" id="wizard_pain_file_collect">
-            <field name="name">Collect Payment Files</field>
+            <field name="name">Prepare Payment Files (OUT)</field>
             <field name="wiz_name">sfirm.pain.file.collect</field>
             <field name="model">sfirm.pain.file</field>
         </record>
@@ -276,7 +276,7 @@ copyright notices and license terms. -->
             <field name="group" ref="account_payment.group_payment"/>
         </record>
         <record model="ir.action.wizard" id="wizard_pain_file_collect_menu">
-            <field name="name">Collect Payment Files</field>
+            <field name="name">Prepare Payment Files (OUT)</field>
             <field name="wiz_name">sfirm.pain.file.collect</field>
         </record>
         <record model="ir.action-res.group" id="wizard_pain_file_collect_menu_group_account_admin">
@@ -296,7 +296,7 @@ copyright notices and license terms. -->
         <!-- F8: Submit as action of the list (the entries Ready to Submit of
              the selection) -->
         <record model="ir.action.wizard" id="wizard_pain_file_submit">
-            <field name="name">Submit</field>
+            <field name="name">Export</field>
             <field name="wiz_name">sfirm.pain.file.submit</field>
             <field name="model">sfirm.pain.file</field>
         </record>

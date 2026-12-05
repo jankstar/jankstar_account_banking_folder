@@ -47,11 +47,11 @@ class Message(metaclass=PoolMeta):
         ondelete='RESTRICT')
     sfirm_filename = fields.Char(
         "SFirm File Name", readonly=True,
-        help="Name of the file handed over to SFirm.")
-    sfirm_exported_at = fields.DateTime("Submitted to SFirm at", readonly=True)
+        help="Name of the file exported to SFirm.")
+    sfirm_exported_at = fields.DateTime("Exported to SFirm at", readonly=True)
     sfirm_sha256 = fields.Char(
         "SFirm SHA-256", readonly=True,
-        help="Checksum of the file handed over to SFirm.")
+        help="Checksum of the file exported to SFirm.")
     sfirm_status = fields.Function(
         fields.Char("SFirm Status"), 'get_sfirm_status')
 

@@ -17,7 +17,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.action.act_window" id="act_camt_file_form">
-            <field name="name">SFirm Statement Files</field>
+            <field name="name">SFirm Statement Files (IN)</field>
             <field name="res_model">sfirm.camt.file</field>
         </record>
         <record model="ir.action.act_window.view" id="act_camt_file_form_view1">
@@ -276,7 +276,7 @@ copyright notices and license terms. -->
             <field name="name">camt/camt_file_collect_start_form</field>
         </record>
         <record model="ir.action.wizard" id="wizard_camt_file_collect">
-            <field name="name">Fetch Statement Files</field>
+            <field name="name">Fetch Statement Files (IN)</field>
             <field name="wiz_name">sfirm.camt.file.collect</field>
             <field name="model">sfirm.camt.file</field>
         </record>
@@ -288,7 +288,7 @@ copyright notices and license terms. -->
         <!-- F10: also as menu entry, the action of the list is offered by
              the client only when the list has entries -->
         <record model="ir.action.wizard" id="wizard_camt_file_collect_menu">
-            <field name="name">Fetch Statement Files</field>
+            <field name="name">Fetch Statement Files (IN)</field>
             <field name="wiz_name">sfirm.camt.file.collect</field>
         </record>
         <record model="ir.action-res.group" id="wizard_camt_file_collect_menu_group_account_admin">

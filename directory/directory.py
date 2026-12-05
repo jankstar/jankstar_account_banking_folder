@@ -163,18 +163,18 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
     pain_staging_path = fields.Char(
         "Payment Staging Folder", states=_PAIN_STATES,
         help="Folder of Tryton where the payment files are written before "
-        "they are submitted, relative to the root; on the same share as "
+        "they are exported, relative to the root; on the same share as "
         "the payment folder, not inside the folders of SFirm.")
     pain_export_since = fields.DateTime(
-        "Submit Since", states=_PAIN_STATES,
-        help="Only messages created from this time on are submitted "
-        "automatically.")
+        "Export Since", states=_PAIN_STATES,
+        help="Only messages created from this time on are prepared and "
+        "exported.")
     # S05 (D9 (4), (8), (10))
     pain_auto_export = fields.Boolean(
-        "Submit Automatically", states={
+        "Export Automatically", states={
             'invisible': ~Eval('pain_export'),
             },
-        help="The cron submits the payment files that are ready to submit.")
+        help="The cron exports the payment files that are ready to export.")
     pain_sfirm_deletes = fields.Boolean(
         "SFirm Deletes Picked up Files", states={
             'invisible': ~Eval('pain_export'),
@@ -187,7 +187,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             'required': Bool(Eval('pain_export')),
             'invisible': ~Eval('pain_export') | ~Eval('pain_sfirm_deletes'),
             },
-        help="A submitted payment file still in the payment folder after "
+        help="An exported payment file still in the payment folder after "
         "this number of days gives a warning.")
     pain_archive_days = fields.Integer(
         "Days until Archiving", states=_PAIN_STATES,

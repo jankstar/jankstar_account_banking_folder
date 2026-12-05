@@ -7,8 +7,8 @@ copyright notices and license terms. -->
         <field name="sfirm_status" expand="1" optional="0"/>
         <field name="sfirm_filename" expand="1" optional="1"/>
         <field name="sfirm_exported_at" widget="date" optional="1"
-            string="Submitted to SFirm on"/>
+            string="Exported to SFirm on"/>
         <field name="sfirm_exported_at" widget="time" optional="1"
-            string="Submitted to SFirm at"/>
+            string="Exported to SFirm at"/>
     </xpath>
 </data>

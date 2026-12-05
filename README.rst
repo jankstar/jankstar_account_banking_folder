@@ -43,9 +43,9 @@ Available:
   exchange directory and direction, with all steps, committed on its own and
   never deleted; *Check Directories* records a run per directory and shows
   the result in a dialog. Display mode when the file exchange is off.
-* Statement files (*Financial › SFirm › SFirm Statement Files*): every
-  camt file of ``IN_CAMT`` as an entry with a state; *Fetch Statement
-  Files* (menu entry) collects, checks and assigns new files; functions of
+* Statement files (*Financial › SFirm › SFirm Statement Files (IN)*):
+  every camt file of ``IN_CAMT`` as an entry with a state; *Fetch Statement
+  Files (IN)* (menu entry) collects, checks and assigns new files; functions of
   the list to check, assign, import (standard wizard), archive, discard and
   reprocess, by hand for one or several entries; duplicate check by
   checksum and by statement features; one run per exchange directory under
@@ -56,16 +56,17 @@ Available:
   entries after the grace period; notifies its subscribers only on new
   files, duplicates and errors.
 
-* Payment files (*Financial › SFirm › SFirm Payment Files*): every waiting
-  outgoing SEPA message of a payment group as an entry with a state;
-  *Collect Payment Files* (menu entry) collects and checks them (family
-  pain.001 / pain.008 fitting the payment group, duplicates by message,
-  payment group, checksum, MsgId, PmtInfId and EndToEndId); *Submit* writes
+* Payment files (*Financial › SFirm › SFirm Payment Files (OUT)*): every
+  waiting outgoing SEPA message of a payment group as an entry with a
+  state; *Prepare Payment Files (OUT)* (menu entry) collects and checks
+  them (family pain.001 / pain.008 fitting the payment group, duplicates by
+  message, payment group, checksum, MsgId, PmtInfId and EndToEndId);
+  *Export* writes
   exactly the bytes of the message into the staging folder, sets the
   message to done and renames the file into ``OUT_PAIN`` after the commit,
   never twice and never overwriting; pickup checked or confirmed by hand;
   SFirm status at the SEPA message and the payment group; a warning when a
-  message is set to done by hand without submission.
+  message is set to done by hand without export.
 
 Planned:
 

@@ -368,10 +368,10 @@ copyright notices and license terms. -->
             <field name="text">A SEPA message can have only one SFirm payment file.</field>
         </record>
         <record model="ir.message" id="msg_pain_no_since">
-            <field name="text">The exchange directory "%(directory)s" has no "Submit Since"; no message collected.</field>
+            <field name="text">The exchange directory "%(directory)s" has no "Export Since"; no message prepared.</field>
         </record>
         <record model="ir.message" id="msg_pain_collected">
-            <field name="text">%(file)s: collected</field>
+            <field name="text">%(file)s: prepared</field>
         </record>
         <record model="ir.message" id="msg_pain_no_files">
             <field name="text">no new SEPA messages</field>
@@ -392,7 +392,7 @@ copyright notices and license terms. -->
             <field name="text">the message is no longer waiting (state %(state)s)</field>
         </record>
         <record model="ir.message" id="msg_pain_done_by_hand">
-            <field name="text">done by hand, not submitted</field>
+            <field name="text">done by hand, not exported</field>
         </record>
         <record model="ir.message" id="msg_pain_changed">
             <field name="text">the message has changed since the check</field>
@@ -401,7 +401,7 @@ copyright notices and license terms. -->
             <field name="text">the payment group "%(group)s" has %(count)s waiting messages</field>
         </record>
         <record model="ir.message" id="msg_pain_no_directory_responsible">
-            <field name="text">no active exchange directory submitting payments is responsible for the bank account of the payment journal</field>
+            <field name="text">no active exchange directory exporting payments is responsible for the bank account of the payment journal</field>
         </record>
         <record model="ir.message" id="msg_pain_directory_changed">
             <field name="text">assigned to the exchange directory "%(directory)s"</field>
@@ -410,28 +410,28 @@ copyright notices and license terms. -->
             <field name="text">the exchange directory "%(directory)s" is no longer responsible; check the entry again</field>
         </record>
         <record model="ir.message" id="msg_pain_duplicate_message">
-            <field name="text">the message has already been submitted as %(other)s</field>
+            <field name="text">the message has already been exported as %(other)s</field>
         </record>
         <record model="ir.message" id="msg_pain_duplicate_group">
-            <field name="text">the payment group has already been submitted in %(other)s</field>
+            <field name="text">the payment group has already been exported in %(other)s</field>
         </record>
         <record model="ir.message" id="msg_pain_duplicate_payment">
-            <field name="text">a payment of the payment group "%(other)s" has already been submitted</field>
+            <field name="text">a payment of the payment group "%(other)s" has already been exported</field>
         </record>
         <record model="ir.message" id="msg_pain_duplicate_checksum">
-            <field name="text">the same file has already been submitted as %(other)s</field>
+            <field name="text">the same file has already been exported as %(other)s</field>
         </record>
         <record model="ir.message" id="msg_pain_duplicate_message_id">
-            <field name="text">the message ID has already been submitted in %(other)s</field>
+            <field name="text">the message ID has already been exported in %(other)s</field>
         </record>
         <record model="ir.message" id="msg_pain_duplicate_payment_info_ids">
-            <field name="text">the payment information IDs %(values)s have already been submitted in %(other)s</field>
+            <field name="text">the payment information IDs %(values)s have already been exported in %(other)s</field>
         </record>
         <record model="ir.message" id="msg_pain_duplicate_end_to_end_ids">
-            <field name="text">the end to end IDs %(values)s have already been submitted in %(other)s</field>
+            <field name="text">the end to end IDs %(values)s have already been exported in %(other)s</field>
         </record>
         <record model="ir.message" id="msg_pain_submitted">
-            <field name="text">submitted as %(filename)s</field>
+            <field name="text">exported as %(filename)s</field>
         </record>
         <record model="ir.message" id="msg_pain_moved">
             <field name="text">%(file)s: in the payment folder</field>
@@ -443,13 +443,13 @@ copyright notices and license terms. -->
             <field name="text">%(file)s: rename into the payment folder failed: %(error)s</field>
         </record>
         <record model="ir.message" id="msg_pain_staged_missing">
-            <field name="text">%(file)s: the file is missing in the staging folder; nothing submitted</field>
+            <field name="text">%(file)s: the file is missing in the staging folder; nothing exported</field>
         </record>
         <record model="ir.message" id="msg_pain_staged_changed">
-            <field name="text">%(file)s: the file in the staging folder differs from the message; nothing submitted</field>
+            <field name="text">%(file)s: the file in the staging folder differs from the message; nothing exported</field>
         </record>
         <record model="ir.message" id="msg_pain_staging_removed">
-            <field name="text">%(file)s: staging file of a submission not committed removed</field>
+            <field name="text">%(file)s: staging file of an export not committed removed</field>
         </record>
         <record model="ir.message" id="msg_pain_pickup_by_hand">
             <field name="text">SFirm does not delete picked up files; confirm the pickup by hand</field>
@@ -473,10 +473,10 @@ copyright notices and license terms. -->
             <field name="text">pickup confirmed</field>
         </record>
         <record model="ir.message" id="msg_pain_none_ready">
-            <field name="text">None of the selected payment files is ready to submit.</field>
+            <field name="text">None of the selected payment files is ready to export.</field>
         </record>
         <record model="ir.message" id="msg_pain_done_warning">
-            <field name="text">The SEPA messages %(messages)s have not been submitted to SFirm yet. After Done they are no longer submitted.</field>
+            <field name="text">The SEPA messages %(messages)s have not been exported to SFirm yet. After Done they are no longer exported.</field>
         </record>
         <record model="ir.message" id="msg_pain_status">
             <field name="text">%(state)s</field>

@@ -38,8 +38,8 @@ logger = logging.getLogger('trytond.modules.account_de_sfirm')
 #: 4.1
 STATES = [
     ('new', "New"),
-    ('ready', "Ready to Submit"),
-    ('submitted', "Submitted"),
+    ('ready', "Ready to Export"),
+    ('submitted', "Exported"),
     ('collected', "Picked up by SFirm"),
     ('archived', "Archived"),
     ('error', "Error"),
@@ -60,9 +60,9 @@ FAMILIES = [
     ]
 #: functions of the direction pain in the run log (S08 F2)
 FUNCTIONS = [
-    ('pain_collect', "Collect Payment Files"),
+    ('pain_collect', "Prepare Payment Files (OUT)"),
     ('pain_check', "Check"),
-    ('pain_submit', "Submit"),
+    ('pain_submit', "Export"),
     ('pain_pickup', "Check Pickup"),
     ('pain_confirm', "Confirm Pickup"),
     ('pain_archive', "Archive"),
@@ -181,9 +181,9 @@ class PainFile(
         "Not Picked up", readonly=True,
         help="The file is still in the payment folder after the days until "
         "the pickup warning.")
-    detected_at = fields.DateTime("Collected at", readonly=True)
+    detected_at = fields.DateTime("Prepared at", readonly=True)
     checked_at = fields.DateTime("Checked at", readonly=True)
-    exported_at = fields.DateTime("Submitted at", readonly=True)
+    exported_at = fields.DateTime("Exported at", readonly=True)
     moved_at = fields.DateTime(
         "In Payment Folder since", readonly=True,
         help="When the file was renamed from the staging folder into the "
@@ -323,25 +323,25 @@ class PainFile(
     @classmethod
     @ModelView.button
     def check(cls, records):
-        "New -> Ready to Submit / Duplicate / Error"
+        "New -> Ready to Export / Duplicate / Error"
         cls.execute('check', records)
 
     @classmethod
     @ModelView.button
     def submit(cls, records):
-        "Ready to Submit -> Submitted / Error"
+        "Ready to Export -> Exported / Error"
         cls.execute('submit', records)
 
     @classmethod
     @ModelView.button
     def check_pickup(cls, records):
-        "Submitted -> Picked up by SFirm when SFirm deleted the file"
+        "Exported -> Picked up by SFirm when SFirm deleted the file"
         cls.execute('pickup', records)
 
     @classmethod
     @ModelView.button
     def confirm_pickup(cls, records):
-        "Submitted -> Picked up by SFirm, by hand"
+        "Exported -> Picked up by SFirm, by hand"
         cls.execute('confirm', records)
 
     @classmethod
@@ -353,7 +353,7 @@ class PainFile(
     @classmethod
     @ModelView.button_action('account_de_sfirm.wizard_pain_file_discard')
     def discard(cls, records):
-        "New, Ready to Submit, Error -> Discarded, with reason"
+        "New, Ready to Export, Error -> Discarded, with reason"
         cls.check_exchange()
 
     @classmethod
@@ -493,7 +493,7 @@ class Processor(process.Processor):
     # Collect (– -> New)
 
     def collect(self, ids=None):
-        "F8: Collect Payment Files: collect, then check the new entries"
+        "F8: Prepare Payment Files (OUT): collect, then check the new entries"
         self.collect_messages()
         self.check(self._read([('state', '=', 'new')]))
 
@@ -1063,7 +1063,7 @@ class Processor(process.Processor):
 
 class PainFileCollectStart(ModelView):
     __name__ = 'sfirm.pain.file.collect.start'
-    __string__ = "Collect SFirm Payment Files"
+    __string__ = "Prepare SFirm Payment Files (OUT)"
 
     directory = fields.Many2One(
         'sfirm.directory', "Exchange Directory",
@@ -1079,7 +1079,7 @@ class PainFileCollect(Wizard):
         'sfirm.pain.file.collect.start',
         'account_de_sfirm.pain_file_collect_start_view_form', [
             Button("Cancel", 'end', 'tryton-cancel'),
-            Button("Collect", 'collect', 'tryton-ok', default=True),
+            Button("Prepare", 'collect', 'tryton-ok', default=True),
             ])
     collect = StateTransition()
 

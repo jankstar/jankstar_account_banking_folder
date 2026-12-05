@@ -630,7 +630,8 @@ class CamtTestMixin:
     def test_camt_fetch_names(self):
         """S03.4 (F13): Fetch Statement Files / Auszugsdateien abrufen in
         menu, actions, wizard, run function and de.po; the old name is gone;
-        stored values and ids unchanged"""
+        stored values and ids unchanged; S05.2: menu and actions with
+        "(IN)", the run function without"""
         pool = Pool()
         ModelData = pool.get('ir.model.data')
         Menu = pool.get('ir.ui.menu')
@@ -641,12 +642,12 @@ class CamtTestMixin:
         name = "Fetch Statement Files"
         menu = Menu(ModelData.get_id(
                 'account_de_sfirm', 'menu_camt_file_collect'))
-        self.assertEqual(menu.name, name)
+        self.assertEqual(menu.name, name + " (IN)")
         for xml_id in [
                 'wizard_camt_file_collect', 'wizard_camt_file_collect_menu']:
             action = ActionWizard(ModelData.get_id(
                     'account_de_sfirm', xml_id))
-            self.assertEqual(action.name, name)
+            self.assertEqual(action.name, name + " (IN)")
             self.assertEqual(action.wiz_name, 'sfirm.camt.file.collect')
         self.assertEqual(Start.__string__, "Fetch SFirm Statement Files")
         self.assertEqual(
@@ -661,11 +662,13 @@ class CamtTestMixin:
         for ctx in [
                 'model:ir.ui.menu,name:menu_camt_file_collect',
                 'model:ir.action,name:wizard_camt_file_collect',
-                'model:ir.action,name:wizard_camt_file_collect_menu',
-                'selection:sfirm.run,function:']:
+                'model:ir.action,name:wizard_camt_file_collect_menu']:
             self.assertIn(
-                'msgctxt "%s"\nmsgid "%s"\nmsgstr "Auszugsdateien abrufen"'
-                % (ctx, name), po)
+                'msgctxt "%s"\nmsgid "%s (IN)"\n'
+                'msgstr "Auszugsdateien abrufen (IN)"' % (ctx, name), po)
+        self.assertIn(
+            'msgctxt "selection:sfirm.run,function:"\nmsgid "%s"\n'
+            'msgstr "Auszugsdateien abrufen"' % name, po)
         self.assertIn(
             'msgid "Fetch"\nmsgstr "Abrufen"', po)
         self.assertIn('msgstr "SFirm-Auszugsdateien abrufen"', po)

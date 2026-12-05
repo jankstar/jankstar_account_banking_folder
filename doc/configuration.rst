@@ -142,13 +142,13 @@ Statement files
 ===============
 
 Every file in ``IN_CAMT`` gets an entry in *Financial › SFirm › SFirm
-Statement Files* and goes through these states: *New* → *Checked* →
+Statement Files (IN)* and goes through these states: *New* → *Checked* →
 *Ready to Import* → *Imported* → *Archived*; besides *Ignored* (format not
 activated), *Duplicate*, *Error* and *Discarded* (tab *To Review*).
 Each step is a function of the list, for one or several selected entries:
 
-* *Fetch Statement Files* (menu entry *Financial › SFirm › Fetch Statement
-  Files*, also an action of the list; for one or all exchange directories):
+* *Fetch Statement Files (IN)* (menu entry *Financial › SFirm › Fetch
+  Statement Files (IN)*, also an action of the list; for one or all exchange directories):
   collects the files matching the file pattern (not recursive, without
   hidden files), then checks and assigns them; it does not import.
 * *Check*: the file is ready when it is not empty, older than the minimum

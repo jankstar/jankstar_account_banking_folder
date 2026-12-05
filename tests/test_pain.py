@@ -370,15 +370,15 @@ class PainTestMixin:
             self.assertEqual(
                 [(e.state, e.message_text) for e in entries[:5]], [
                     ('duplicate', "the payment group has already been "
-                        "submitted in %s" % first.filename),
+                        "exported in %s" % first.filename),
                     ('duplicate', "the same file has already been "
-                        "submitted as %s" % first.filename),
+                        "exported as %s" % first.filename),
                     ('duplicate', "the message ID has already been "
-                        "submitted in %s" % first.filename),
+                        "exported in %s" % first.filename),
                     ('duplicate', "the payment information IDs P-1 have "
-                        "already been submitted in %s" % first.filename),
+                        "already been exported in %s" % first.filename),
                     ('duplicate', "the end to end IDs E-1 have already been "
-                        "submitted in %s" % first.filename),
+                        "exported in %s" % first.filename),
                     ])
             self.assertEqual(
                 [e.state for e in entries[5:]], ['error', 'error'])
@@ -684,7 +684,7 @@ class PainTestMixin:
                 with as_user(user):
                     with self.assertRaises(UserWarning) as cm:
                         Message.do([Message(message.id)])
-                    self.assertIn('not been submitted to SFirm',
+                    self.assertIn('not been exported to SFirm',
                         str(cm.exception))
                     # the client skips the warning by RPC without access
                     # check
@@ -694,7 +694,7 @@ class PainTestMixin:
                 commit()
             entry = type(entry)(entry.id)
             self.assertEqual(entry.state, 'error')
-            self.assertEqual(entry.message_text, 'done by hand, not submitted')
+            self.assertEqual(entry.message_text, 'done by hand, not exported')
             self.assertEqual(Message(message.id).state, 'done')
 
             # T12: display mode, the standard unchanged
@@ -800,3 +800,53 @@ class PainTestMixin:
                     PainFile.search([('id', '=', entry.id)])
             with self.assertRaises(AccessError):
                 PainFile.delete([entry])
+
+    @with_transaction()
+    def test_pain_names(self):
+        """S05.2 (F13): labels Prepare Payment Files (OUT), Export, Ready to
+        Export, Exported, Export Automatically, lists (IN) / (OUT) in the
+        code and in de.po; technical names and stored values unchanged"""
+        pool = Pool()
+        ModelData = pool.get('ir.model.data')
+        Menu = pool.get('ir.ui.menu')
+        Run = pool.get('sfirm.run')
+        PainFile = pool.get('sfirm.pain.file')
+        Directory = pool.get('sfirm.directory')
+        for xml_id, name in [
+                ('menu_camt_file_form', "SFirm Statement Files (IN)"),
+                ('menu_camt_file_collect', "Fetch Statement Files (IN)"),
+                ('menu_pain_file_form', "SFirm Payment Files (OUT)"),
+                ('menu_pain_file_collect', "Prepare Payment Files (OUT)"),
+                ]:
+            with self.subTest(xml_id=xml_id):
+                self.assertEqual(Menu(ModelData.get_id(
+                            'account_de_sfirm', xml_id)).name, name)
+        states = dict(PainFile.fields_get(['state'])['state']['selection'])
+        self.assertEqual(
+            (states['ready'], states['submitted']),
+            ("Ready to Export", "Exported"))
+        functions = dict(
+            Run.fields_get(['function'])['function']['selection'])
+        self.assertEqual(
+            (functions['pain_collect'], functions['pain_submit']),
+            ("Prepare Payment Files (OUT)", "Export"))
+        self.assertEqual(
+            Directory.fields_get(['pain_auto_export'])[
+                'pain_auto_export']['string'], "Export Automatically")
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)), 'locale', 'de.po')
+        with open(path, encoding='utf-8') as file_:
+            po = file_.read()
+        for msgstr in [
+                'SFirm-Auszugsdateien (IN)', 'Auszugsdateien abrufen (IN)',
+                'SFirm-Zahlungsdateien (OUT)',
+                'Zahlungsdateien bereitstellen (OUT)', 'Exportieren',
+                'Bereit zum Export', 'Exportiert',
+                'Automatisch exportieren']:
+            with self.subTest(msgstr=msgstr):
+                self.assertIn('msgstr "%s"' % msgstr, po)
+        for old in [
+                'Bereit zur Übergabe', 'Zahlungsdateien erfassen',
+                'Automatisch übergeben', 'msgstr "Übergeben"']:
+            with self.subTest(old=old):
+                self.assertNotIn(old, po)
