@@ -44,11 +44,14 @@ Available:
   reprocess, by hand for one or several entries; duplicate check by
   checksum and by statement features; one run per exchange directory under
   a lock; verified move into the archive or error folder.
+* Cron *Process Statements from SFirm (camt)* (installed inactive, every 15
+  minutes): fetches the statement files of all exchange directories,
+  imports them when the directory imports automatically, archives imported
+  entries after the grace period; notifies its subscribers only on new
+  files, duplicates and errors.
 
 Planned:
 
-* Cron for the statement files (collect, check, assign, import
-  automatically, archive after the grace period).
 * Export of SEPA messages when they are set to done, by cron and button;
   files are written atomically and never twice.
 

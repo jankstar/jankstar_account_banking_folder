@@ -84,9 +84,12 @@ FUNCTIONS = [
     ('camt_discard', "Discard"),
     ('camt_reprocess', "Reprocess"),
     ('camt_proceed', "Continue"),
+    ('camt_process', "Process Statement Files"),
     ]
 #: triggers of the cron (S03.1): no notification for a refused run (S03.2)
 CRON_TRIGGERS = {'cron', 'cron_manual'}
+#: S03.1 (F9): cron method of the statement files
+CRON_METHOD = 'sfirm.camt.file|cron_process_camt'
 #: states each function works on (4.2)
 FUNCTION_STATES = {
     'check': ['new'],
@@ -408,6 +411,77 @@ class CamtFile(SystemMixin, HistoryMixin, ModelSQL, ModelView):
         feedback.notify()
         return feedback
 
+    @classmethod
+    def cron_process_camt(cls, companies=None):
+        """S03.1 cron "Process Statements from SFirm (camt)" (F9): all active
+        exchange directories with statement import, restricted to the
+        companies of the job if it has any; one call per tick (ir.cron
+        run_once of tasks/cron.py). Display mode (D10): ends at once without
+        run and without error, one line in the server log."""
+        try:
+            cls.check_exchange()
+        except UserError as exception:
+            logger.info(
+                "SFirm cron %s: display mode, nothing processed (%s)",
+                CRON_METHOD, _message(exception))
+            return []
+        return cls.process_directories(
+            cls.cron_directories(companies), trigger='cron')
+
+    @classmethod
+    def cron_directories(cls, companies=None):
+        """Active exchange directories with statement import; with
+        companies only those with at least one of them (D4). The system
+        processes all entries (F11), so without the record rules."""
+        pool = Pool()
+        Directory = pool.get('sfirm.directory')
+        domain = [('camt_import', '=', True)]
+        if companies:
+            domain.append(('companies', 'in', list(companies)))
+        with without_check_access():
+            return Directory.search(
+                domain, order=[('name', 'ASC'), ('id', 'ASC')])
+
+    @classmethod
+    def process_directories(cls, directories, trigger='cron'):
+        """S03.1: per exchange directory one run "Process Statement Files"
+        under the lock: Fetch Statement Files (collect, check, assign),
+        import the entries Ready to Import when the directory imports
+        automatically, archive imported entries after the grace period.
+        An error in one directory does not stop the others (N-03). Without
+        directory one run without directory (L3). Notification (F5): for
+        the scheduler to the subscribers of the job per directory, by hand
+        to the user. Basis of "Run SFirm Exchange" (S05 F8). Returns the
+        feedback per directory."""
+        pool = Pool()
+        Run = pool.get('sfirm.run')
+        cls.check_exchange()
+        feedbacks = []
+        if not directories:
+            with Run.recording('camt', 'camt_process', trigger,
+                    recover=False) as recorder:
+                text = gettext('account_de_sfirm.msg_camt_no_directory')
+                recorder.step(text)
+                recorder.finish(text)
+            return feedbacks
+        for directory in directories:
+            feedback = Feedback(trigger, directory=directory)
+            try:
+                Processor.run(directory, 'process', trigger, feedback)
+            except Exception:
+                # the run is Aborted with the error (recorder)
+                logger.exception(
+                    "SFirm exchange directory %s: statement files not "
+                    "processed", directory.id)
+                feedback.failed.append(directory.id)
+            feedbacks.append(feedback)
+        if Feedback.to_subscribers(trigger):
+            for feedback in feedbacks:
+                feedback.notify()
+        else:
+            Feedback.merge(trigger, feedbacks).notify()
+        return feedbacks
+
     def _write(self, values):
         "Change of the system, logged in ir.model.log"
         with without_check_access(), \
@@ -456,13 +530,36 @@ class Feedback:
     """Entries for the notification of the user (F5): new files,
     duplicates, errors, refused runs"""
 
-    def __init__(self, trigger='list'):
+    def __init__(self, trigger='list', directory=None):
         self.trigger = trigger
+        #: S03.1: the directory of a feedback per directory (cron)
+        self.directory = directory
         self.new = []
         self.duplicate = []
         self.error = []
         self.refused = []
+        #: S03.1: directories not processed (folders missing, run aborted);
+        #: notified as errors
+        self.failed = []
         self.runs = []
+
+    @classmethod
+    def to_subscribers(cls, trigger):
+        """S03.1 (F5): a run of the scheduler (context _cron) notifies the
+        subscribers of the cron job; Run Once (cron_manual) and the
+        functions by hand notify the user"""
+        return (trigger in CRON_TRIGGERS
+            and bool(Transaction().context.get('_cron')))
+
+    @classmethod
+    def merge(cls, trigger, feedbacks):
+        "One feedback of several directories (one notification by hand)"
+        merged = cls(trigger)
+        for feedback in feedbacks:
+            for name in ['new', 'duplicate', 'error', 'refused', 'failed',
+                    'runs']:
+                getattr(merged, name).extend(getattr(feedback, name))
+        return merged
 
     def notify(self):
         pool = Pool()
@@ -470,17 +567,22 @@ class Feedback:
         Notification = pool.get('res.notification')
         # S03.2: a refused run is notified only for a call by hand
         refused = self.refused if self.trigger not in CRON_TRIGGERS else []
-        if not (self.new or self.duplicate or self.error or refused):
+        if not (self.new or self.duplicate or self.error or self.failed
+                or refused):
             return
         ids = list(OrderedDict.fromkeys(
                 self.error + self.duplicate + self.new))
+        error = len(OrderedDict.fromkeys(self.error)) + len(self.failed)
+        icon = ('tryton-warning'
+            if error or self.duplicate or refused
+            else 'tryton-info')
+        if self.to_subscribers(self.trigger):
+            self._notify_subscribers(ids, icon, error)
+            return
         description = gettext(
             'account_de_sfirm.msg_camt_notify',
             new=len(self.new), duplicate=len(self.duplicate),
-            error=len(self.error), refused=len(refused))
-        icon = ('tryton-warning'
-            if self.error or self.duplicate or refused
-            else 'tryton-info')
+            error=error, refused=len(refused))
         label = gettext('account_de_sfirm.msg_camt_notify_label')
         if ids:
             CamtFile.notify_user(
@@ -491,6 +593,25 @@ class Feedback:
             transaction.user_notifications.append(Notification(
                     user=transaction.user, icon=icon, label=label,
                     description=description))
+
+    def _notify_subscribers(self, ids, icon, error):
+        """ir.cron.notify with a link to the entries (F-CAMT-18), per
+        directory to the subscribers of one of its companies (F11)"""
+        pool = Pool()
+        Cron = pool.get('ir.cron')
+        directory = self.directory
+        user_domain = None
+        name = '-'
+        if directory is not None:
+            with without_check_access():
+                name = directory.rec_name
+                companies = [c.id for c in directory.companies]
+            user_domain = ('companies', 'in', companies)
+        Cron.notify_records(
+            icon, 'sfirm.camt.file', ids,
+            'account_de_sfirm.msg_camt_notify_directory',
+            user_domain=user_domain, directory=name,
+            new=len(self.new), duplicate=len(self.duplicate), error=error)
 
 
 class Outcome:
@@ -549,6 +670,7 @@ class Processor:
                 recorder.recover_runs()
                 processor = cls(directory, root, recorder, feedback)
                 if not processor.prepare():
+                    feedback.failed.append(directory.id)
                     recorder.finish(gettext(
                             'account_de_sfirm.msg_camt_run_failed'))
                     return
@@ -727,6 +849,39 @@ class Processor:
         except files.FileLocked:
             return Outcome(skipped=True, not_ready=True, text=gettext(
                     'account_de_sfirm.' + _NOT_READY[files.LOCKED]))
+
+    # Process (S03.1, cron)
+
+    def process(self, ids=None):
+        """Fetch Statement Files (collect, check, assign, F13); import the
+        entries Ready to Import only when the directory imports
+        automatically; archive imported entries after the grace period"""
+        self.collect()
+        if self.directory.camt_auto_import:
+            self.import_(self._read([('state', '=', 'ready')]))
+        self.archive_due()
+
+    def archive_due(self):
+        """D8 (6): Imported -> Archived after camt_archive_days, only the
+        state; the file is in the archive folder already (moved_at set).
+        Problem files are never archived automatically."""
+        days = self.directory.camt_archive_days
+        if days is None:
+            return
+        limit = _now() - datetime.timedelta(days=days)
+        for entry_id in self._read([
+                    ('state', '=', 'imported'),
+                    ('imported_at', '<=', limit),
+                    ('moved_at', '!=', None),
+                    ]):
+            self.step(entry_id, 'archive', self._archive_due, days)
+
+    def _archive_due(self, entry, days):
+        if entry.state != 'imported':
+            return Outcome(skipped=True)
+        return Outcome('archived', gettext(
+                'account_de_sfirm.msg_camt_archived_due', days=days),
+            values={'archived_at': _now()})
 
     # Collect (– -> New)
 

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!-- This file is part of the account_de_sfirm module for Tryton.
+The COPYRIGHT file at the top level of this repository contains the full
+copyright notices and license terms. -->
+<tryton>
+    <!-- Cron jobs (working paper S03.1, A6): installed inactive, without
+    companies, kept on update -->
+    <data noupdate="1">
+        <record model="ir.cron" id="cron_process_camt">
+            <field name="method">sfirm.camt.file|cron_process_camt</field>
+            <field name="interval_number" eval="15"/>
+            <field name="interval_type">minutes</field>
+            <field name="companies" eval="[]"/>
+            <field name="active" eval="False"/>
+        </record>
+    </data>
+</tryton>

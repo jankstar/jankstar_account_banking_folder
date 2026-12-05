@@ -175,3 +175,54 @@ A function started by hand notifies the user only on new files,
 duplicates, errors or a refused run.
 The statement files are visible to the accounting administration and the
 statement users only.
+
+Cron of the statement files
+===========================
+
+The module installs the scheduled action *Process Statements from SFirm
+(camt)* (*Administration › Scheduler › Actions*, method
+``sfirm.camt.file|cron_process_camt``) **inactive**, without companies and
+with an interval of 15 minutes; an update of the module keeps its settings.
+Activate it only after the exchange directories have been set up and
+checked (*Check Directories*) and ``exchange`` is on.
+
+At each tick it processes every active exchange directory with *Import
+Statements*, one run per directory (function *Process Statement Files*)
+under the lock of the directory:
+
+* first the restart: runs left *Running* become *Aborted*, file moves left
+  unfinished are completed;
+* *Fetch Statement Files*: collect, check and assign;
+* *Import* of the entries *Ready to Import*, only when *Import
+  Automatically* is set at the exchange directory;
+* *Archive* of the imported entries after *Days until Archiving* (only the
+  state, the file is in the archive folder already; ``0`` archives them in
+  the same run). Problem files (*Ignored*, *Duplicate*, *Error*,
+  *Discarded*) are never archived automatically.
+
+An error in one exchange directory or one entry does not stop the others.
+Without any such exchange directory the cron writes one run without
+directory.
+The trigger of the run is *Cron, started automatically* for the scheduler and
+*Cron, started manually* for *Run Once*.
+
+The action runs once per tick, also when companies are set at it: an
+exchange directory may belong to several companies, so a call per company
+would process it several times. Companies at the action only select the
+exchange directories (those with at least one of the companies); leave
+them empty to process all exchange directories.
+
+When another run holds the lock of a directory, the run is *Refused*
+without notification. In display mode (``exchange`` off or invalid root)
+the cron ends at once without run, without error and without notification;
+the log of the process that runs it (``trytond-cron``, for *Run Once*
+``trytond``) shows one line ``display mode, nothing processed`` at level
+``INFO``. Without a logging configuration Tryton logs only errors: start the
+process with ``-vv`` (or ``TRYTOND_LOGGING_LEVEL=20``) to see it.
+
+Notifications: a user subscribes in the preferences (*Notifications*,
+*Process Statements from SFirm (camt)*). On new files, duplicates or errors
+(also a directory that could not be processed) the subscribers who belong
+to a company of the exchange directory get one notification per directory
+with a link to the entries concerned; otherwise none.
+*Run Once* notifies the user who started it instead of the subscribers.

@@ -340,5 +340,15 @@ copyright notices and license terms. -->
         <record model="ir.message" id="msg_camt_notify">
             <field name="text">New: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, refused: %(refused)s</field>
         </record>
+        <!-- S03.1: cron of the statement files -->
+        <record model="ir.message" id="msg_camt_notify_directory">
+            <field name="text">%(directory)s: new: %(new)s, duplicates: %(duplicate)s, errors: %(error)s</field>
+        </record>
+        <record model="ir.message" id="msg_camt_no_directory">
+            <field name="text">No active exchange directory with statement import.</field>
+        </record>
+        <record model="ir.message" id="msg_camt_archived_due">
+            <field name="text">archived after the grace period of %(days)s days</field>
+        </record>
     </data>
 </tryton>
