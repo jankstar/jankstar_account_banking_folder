@@ -145,6 +145,38 @@ def commit():
     transaction.cache.clear()
 
 
+def wizard_rpc(name, button=None, values=None, records=None, model=None):
+    """S05.5: a wizard like the client: RPC create, execute of the start
+    state, with button execute of the button with the values of the view
+    (defaults and values), delete. records/model give the context of a call
+    from a list; without them a call from the menu. Returns the views shown,
+    the result of the last execute and the result of delete (end)."""
+    Wizard = Pool().get(name, type='wizard')
+    context = {}
+    if records is not None:
+        context = {
+            'active_model': model,
+            'active_id': records[0].id if records else None,
+            'active_ids': [r.id for r in records],
+            }
+    views = []
+    with Transaction().set_context(**context):
+        session_id, start, _ = Wizard.create()
+        result = Wizard.execute(session_id, {}, start)
+        if 'view' in result:
+            views.append(result['view'])
+        if button is not None:
+            view = views[-1]
+            data = {
+                k: v for k, v in view['defaults'].items() if '.' not in k}
+            data.update(values or {})
+            result = Wizard.execute(session_id, {view['state']: data}, button)
+            if 'view' in result:
+                views.append(result['view'])
+        end = Wizard.delete(session_id)
+    return views, result, end
+
+
 ADMIN = 'account.group_account_admin'
 
 

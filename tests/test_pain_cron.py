@@ -307,22 +307,32 @@ class PainCronTestMixin:
                     self.assertEqual(
                         exchange.allowed_directions(), expected[key])
 
-            def wizard():
-                "a session of the current user (sessions are per user)"
+            def start():
+                """open the wizard like the client (RPC create, execute
+                'start'); a session of the current user (sessions are per
+                user)"""
                 session_id, _, _ = Wizard.create()
-                return Wizard(session_id)
+                result = Wizard.execute(session_id, {}, 'start')
+                return session_id, result['view']['defaults']
+
+            def run(session_id):
+                "button Run like the client (RPC execute 'run', delete)"
+                result = Wizard.execute(session_id, {'start': {}}, 'run')
+                Wizard.delete(session_id)
+                return result
             with self.exchange(root):
                 # without rights: refused before any run
                 with as_user(users['account']):
                     with self.assertRaises(UserError):
-                        wizard().default_start(None)
+                        start()
                 # payment: only pain
                 with as_user(users['payment']):
-                    start = wizard().default_start(None)
-                    self.assertIn('Payment files', start['directions'])
-                    self.assertNotIn('Statement files', start['directions'])
+                    session_id, defaults = start()
+                    self.assertIn('Payment files', defaults['directions'])
+                    self.assertNotIn(
+                        'Statement files', defaults['directions'])
                     with self.assertLogs(LOGGER, 'DEBUG'):
-                        wizard().transition_run()
+                        self.assertEqual(run(session_id), {})
                 commit()
                 self.assertEqual(
                     [r.function for r in self.runs(directory)],
@@ -333,9 +343,11 @@ class PainCronTestMixin:
                     ('ready', 'list'))
                 # admin: both directions, one run each; export only with
                 # Export Automatically
-                with as_user(users['admin']), \
-                        self.assertLogs(LOGGER, 'DEBUG'):
-                    wizard().transition_run()
+                with as_user(users['admin']):
+                    session_id, defaults = start()
+                    self.assertIn('Statement files', defaults['directions'])
+                    with self.assertLogs(LOGGER, 'DEBUG'):
+                        run(session_id)
                 commit()
                 self.assertEqual(
                     [r.function for r in self.runs(directory)],
@@ -350,7 +362,7 @@ class PainCronTestMixin:
             with sfirm_settings(roots=root, exchange='False'):
                 with as_user(users['admin']):
                     with self.assertRaises(UserError):
-                        wizard().default_start(None)
+                        start()
 
     @unittest.skipUnless(
         os.environ.get('TRYTOND_DATABASE_URI', '').startswith('postgresql'),
@@ -373,7 +385,7 @@ class PainCronTestMixin:
                 with lock.directory_lock(directory.id, 'pain') as locked:
                     self.assertTrue(locked)
                     with self.assertLogs(LOGGER, 'DEBUG'):
-                        result = exchange.ExchangeRun.execute(
+                        result = exchange.ExchangeRun.run_exchange(
                             ['camt', 'pain'], [env['company'].id])
                     commit()
             self.assertEqual(result['pain'][0].refused, [directory.id])
@@ -640,3 +652,123 @@ class PainCronTestMixin:
         finally:
             Lang.write([de], {'translatable': translatable})
             commit()
+
+    @with_transaction()
+    def test_wizards_rpc(self):
+        """S05.5: every wizard of the module works through Wizard.create,
+        Wizard.execute and Wizard.delete like the client (no method of the
+        module hides the RPC entries of Wizard)"""
+        import datetime as dt
+
+        from trytond.wizard import Wizard as BaseWizard
+
+        from . import camt_data
+        from .test_module import commit, wizard_rpc
+        pool = Pool()
+        Directory = pool.get('sfirm.directory')
+        Run = pool.get('sfirm.run')
+        Cfg = pool.get('ir.action.wizard')
+        names = {w.wiz_name for w in Cfg.search([])
+            if w.wiz_name.startswith('sfirm.')}
+        self.assertEqual(names, {
+                'sfirm.directory.archive', 'sfirm.directory.check',
+                'sfirm.run.acknowledge', 'sfirm.camt.file.collect',
+                'sfirm.camt.file.discard', 'sfirm.camt.file.reprocess',
+                'sfirm.pain.file.collect', 'sfirm.pain.file.submit',
+                'sfirm.pain.file.discard', 'sfirm.pain.file.reprocess',
+                'sfirm.exchange.run'})
+        for name in names:
+            Wizard = pool.get(name, type='wizard')
+            for attr in ['create', 'delete', 'execute']:
+                with self.subTest(wizard=name, attr=attr):
+                    self.assertIs(
+                        getattr(Wizard, attr).__func__,
+                        getattr(BaseWizard, attr).__func__)
+        with tempfile.TemporaryDirectory() as root:
+            env = self.pain_setup(root, camt_import=True)
+            directory = env['directory']
+            for name in ['camt_path', 'camt_archive_path', 'camt_error_path']:
+                os.makedirs(self.folder(root, directory, name))
+            commit()
+            with self.exchange(root):
+                # Check Directories from the list: result page
+                with self.assertLogs(LOGGER, 'DEBUG'):
+                    views, _, _ = wizard_rpc(
+                        'sfirm.directory.check', records=[directory],
+                        model='sfirm.directory')
+                commit()
+                self.assertEqual(views[-1]['state'], 'result')
+                self.assertTrue(views[-1]['defaults']['result'])
+
+                # camt: Fetch from the menu, Discard, Reprocess from the list
+                self.put(root, directory, 'a.xml', camt_data.camt_xml(
+                        [camt_data.statement(camt_data.new_iban())]))
+                with self.assertLogs(LOGGER, 'DEBUG'):
+                    _, _, end = wizard_rpc(
+                        'sfirm.camt.file.collect', button='collect',
+                        values={'directory': directory.id})
+                commit()
+                self.assertIsNone(end)
+                entry, = self.entries(directory)
+                self.assertEqual(entry.state, 'error')
+                for name, state in [
+                        ('sfirm.camt.file.discard', 'discarded'),
+                        ('sfirm.camt.file.reprocess', 'error')]:
+                    with self.assertLogs(LOGGER, 'DEBUG'):
+                        _, _, end = wizard_rpc(
+                            name, button='apply', values={'reason': "Test"},
+                            records=[entry], model='sfirm.camt.file')
+                    commit()
+                    self.assertEqual(end, 'reload')
+                    self.assertEqual(self.entries(directory)[0].state, state)
+
+                # pain: Prepare from the menu, Export, Discard, Reprocess
+                self.payable_group(env)
+                self.payable_group(env)
+                with self.assertLogs(LOGGER, 'DEBUG'):
+                    wizard_rpc(
+                        'sfirm.pain.file.collect', button='collect',
+                        values={'directory': directory.id})
+                commit()
+                first, second = self.pain_entries(directory)
+                self.assertEqual(
+                    (first.state, second.state), ('ready', 'ready'))
+                with self.assertLogs(LOGGER, 'DEBUG'):
+                    _, _, end = wizard_rpc(
+                        'sfirm.pain.file.submit', records=[first],
+                        model='sfirm.pain.file')
+                commit()
+                self.assertEqual(end, 'reload')
+                first, _ = self.pain_entries(directory)
+                self.assertEqual(first.state, 'submitted')
+                self.assertEqual(self.out_pain(root, env), [first.filename])
+                for name, state in [
+                        ('sfirm.pain.file.discard', 'discarded'),
+                        ('sfirm.pain.file.reprocess', 'ready')]:
+                    with self.assertLogs(LOGGER, 'DEBUG'):
+                        wizard_rpc(
+                            name, button='apply', values={'reason': "Test"},
+                            records=[second], model='sfirm.pain.file')
+                    commit()
+                    self.assertEqual(
+                        self.pain_entries(directory)[1].state, state)
+
+                # Acknowledge a run with errors
+                run = self.new_run(directory, 'error', dt.datetime.now())
+                commit()
+                with self.assertLogs(LOGGER, 'DEBUG'):
+                    wizard_rpc(
+                        'sfirm.run.acknowledge', button='acknowledge',
+                        values={'note': "geprüft"}, records=[run],
+                        model='sfirm.run')
+                commit()
+                self.assertTrue(Run(run.id).acknowledged)
+
+                # Archive the directory
+                wizard_rpc(
+                    'sfirm.directory.archive', button='archive',
+                    values={'reason': "Test", 'confirm': True},
+                    records=[directory], model='sfirm.directory')
+                commit()
+                with Transaction().set_context(active_test=False):
+                    self.assertFalse(Directory(directory.id).active)

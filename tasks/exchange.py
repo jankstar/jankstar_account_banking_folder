@@ -90,11 +90,11 @@ class ExchangeRun(Wizard):
             }
 
     def transition_run(self):
-        self.execute(allowed_directions(), user_companies())
+        self.run_exchange(allowed_directions(), user_companies())
         return 'end'
 
     @classmethod
-    def execute(cls, directions, companies=None, trigger='list'):
+    def run_exchange(cls, directions, companies=None, trigger='list'):
         """Per direction the processing of the cron for the directories
         (filtered by companies); returns {direction: feedbacks}"""
         pool = Pool()
