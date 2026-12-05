@@ -830,9 +830,15 @@ class PainTestMixin:
         self.assertEqual(
             (functions['pain_collect'], functions['pain_submit']),
             ("Prepare Payment Files (OUT)", "Export"))
+        strings = Directory.fields_get(
+            ['pain_auto_export', 'pain_export', 'camt_import'])
         self.assertEqual(
-            Directory.fields_get(['pain_auto_export'])[
-                'pain_auto_export']['string'], "Export Automatically")
+            [strings[n]['string'] for n in [
+                    'pain_auto_export', 'pain_export', 'camt_import']],
+            ["Export Automatically", "Export Payments", "Import Statements"])
+        # F14: run function of camt with "(IN)"
+        self.assertEqual(
+            functions['camt_collect'], "Fetch Statement Files (IN)")
         path = os.path.join(
             os.path.dirname(os.path.dirname(__file__)), 'locale', 'de.po')
         with open(path, encoding='utf-8') as file_:
@@ -842,11 +848,26 @@ class PainTestMixin:
                 'SFirm-Zahlungsdateien (OUT)',
                 'Zahlungsdateien bereitstellen (OUT)', 'Exportieren',
                 'Bereit zum Export', 'Exportiert',
-                'Automatisch exportieren']:
+                'Automatisch exportieren', 'Zahlungen exportieren',
+                'Kontoauszüge importieren',
+                'Zwischenordner Zahlungen (Staging)',
+                'SFirm-Austausch ausführen',
+                'Zahlungen für SFirm verarbeiten (pain)']:
             with self.subTest(msgstr=msgstr):
                 self.assertIn('msgstr "%s"' % msgstr, po)
         for old in [
                 'Bereit zur Übergabe', 'Zahlungsdateien erfassen',
-                'Automatisch übergeben', 'msgstr "Übergeben"']:
+                'Automatisch übergeben', 'msgstr "Übergeben"',
+                'Zahlungen übergeben', 'Kontoauszüge einlesen',
+                'Bereitstellungsordner', 'Staging-Ordner',
+                # S05.3 (F16): camt "importiert/importieren"
+                'eingelesen', 'einlesen', 'Einlesen']:
             with self.subTest(old=old):
                 self.assertNotIn(old, po)
+        # S05.3 (F16): hints of the notifications
+        self.assertIn(
+            'msgstr "exportiert: %(count)s – bitte in SFirm autorisieren und '
+            'senden"', po)
+        self.assertIn(
+            'msgstr "importiert: %(count)s – bitte Kontoauszug prüfen und '
+            'buchen"', po)

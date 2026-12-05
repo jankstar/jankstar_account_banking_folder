@@ -76,7 +76,7 @@ PROCESSING_STATES = [
     ]
 #: functions of the direction camt in the run log (S08 F2)
 FUNCTIONS = [
-    ('camt_collect', "Fetch Statement Files"),
+    ('camt_collect', "Fetch Statement Files (IN)"),
     ('camt_check', "Check"),
     ('camt_assign', "Assign"),
     ('camt_import', "Import"),
@@ -426,12 +426,19 @@ class Feedback(process.Feedback):
     _msg_notify = 'account_de_sfirm.msg_camt_notify'
     _msg_notify_label = 'account_de_sfirm.msg_camt_notify_label'
     _msg_notify_directory = 'account_de_sfirm.msg_camt_notify_directory'
+    #: S05.3 (F16): imported (check and post), Ready to Import without
+    #: Import Automatically
+    _msg_part_done = 'account_de_sfirm.msg_notify_imported'
+    _msg_part_action = 'account_de_sfirm.msg_notify_to_import'
 
 
 class Processor(process.Processor):
     """One run of a function for one exchange directory (not a model)"""
     direction = 'camt'
     model = 'sfirm.camt.file'
+    action_state = 'ready'
+    auto_field = 'camt_auto_import'
+    done_state = 'imported'
     relation = 'sfirm.run-sfirm.camt.file'
     enabled_field = 'camt_import'
     folder_fields = ('camt_path', 'camt_archive_path', 'camt_error_path')

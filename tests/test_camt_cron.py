@@ -314,10 +314,12 @@ class CamtCronTestMixin:
                 entry, = self.entries(directory)
                 notification, = self.notifications(subscriber)
                 self.assertEqual(notification.label, CRON_LABEL)
+                # S05.3 (F16): only counts other than 0; Ready to Import
+                # without Import Automatically needs the user (warning)
                 self.assertEqual(
                     notification.description,
-                    "%s: new: 1, duplicates: 0, errors: 0" % directory.name)
-                self.assertEqual(notification.icon, 'tryton-info')
+                    "%s: new: 1, to import: 1" % directory.name)
+                self.assertEqual(notification.icon, 'tryton-warning')
                 self.assertEqual(notification.model, 'sfirm.camt.file')
                 self.assertEqual(json.loads(notification.records), [entry.id])
                 self.assertEqual(self.notifications(foreign), [])

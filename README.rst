@@ -54,7 +54,8 @@ Available:
   minutes): fetches the statement files of all exchange directories,
   imports them when the directory imports automatically, archives imported
   entries after the grace period; notifies its subscribers only on new
-  files, duplicates and errors.
+  files, imported files (check and post the statements), entries to
+  import by hand, duplicates and errors.
 
 * Payment files (*Financial › SFirm › SFirm Payment Files (OUT)*): every
   waiting outgoing SEPA message of a payment group as an entry with a
@@ -68,9 +69,12 @@ Available:
   SFirm status at the SEPA message and the payment group; a warning when a
   message is set to done by hand without export.
 
-Planned:
-
-* Cron for the payment files and the menu entry *Run SFirm Exchange*.
+* Cron *Process Payments for SFirm (pain)* (installed inactive, every 15
+  minutes): prepares and checks the payment files, exports them only when
+  the directory exports automatically, checks the pickup and archives
+  picked up entries after the grace period.
+* Menu entry *Run SFirm Exchange*: by hand what both cron jobs do, each
+  direction only for the users allowed to operate it.
 
 Dependencies
 ************

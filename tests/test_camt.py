@@ -630,8 +630,8 @@ class CamtTestMixin:
     def test_camt_fetch_names(self):
         """S03.4 (F13): Fetch Statement Files / Auszugsdateien abrufen in
         menu, actions, wizard, run function and de.po; the old name is gone;
-        stored values and ids unchanged; S05.2: menu and actions with
-        "(IN)", the run function without"""
+        stored values and ids unchanged; S05.2/S05.1 (F14): menu, actions
+        and run function with (IN)"""
         pool = Pool()
         ModelData = pool.get('ir.model.data')
         Menu = pool.get('ir.ui.menu')
@@ -654,7 +654,7 @@ class CamtTestMixin:
             [b.string for b in Collect.start.buttons], ["Cancel", "Fetch"])
         self.assertEqual(
             dict(Run.fields_get(['function'])['function']['selection'])[
-                'camt_collect'], name)
+                'camt_collect'], name + " (IN)")
         path = os.path.join(
             os.path.dirname(os.path.dirname(__file__)), 'locale', 'de.po')
         with open(path, encoding='utf-8') as file_:
@@ -667,8 +667,8 @@ class CamtTestMixin:
                 'msgctxt "%s"\nmsgid "%s (IN)"\n'
                 'msgstr "Auszugsdateien abrufen (IN)"' % (ctx, name), po)
         self.assertIn(
-            'msgctxt "selection:sfirm.run,function:"\nmsgid "%s"\n'
-            'msgstr "Auszugsdateien abrufen"' % name, po)
+            'msgctxt "selection:sfirm.run,function:"\nmsgid "%s (IN)"\n'
+            'msgstr "Auszugsdateien abrufen (IN)"' % name, po)
         self.assertIn(
             'msgid "Fetch"\nmsgstr "Abrufen"', po)
         self.assertIn('msgstr "SFirm-Auszugsdateien abrufen"', po)

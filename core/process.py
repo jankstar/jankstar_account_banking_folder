@@ -36,6 +36,22 @@ def now():
     return datetime.datetime.now()
 
 
+def run_language(directory):
+    """S05.4: language of the texts a run writes (steps, summary, message of
+    the entries). A call by hand keeps the language of the user (context);
+    a run of the scheduler (user 0 without language) takes the language of
+    the party of the first company of the directory that has one, otherwise
+    None (the default language of the database)."""
+    if Transaction().context.get('language'):
+        return None
+    with without_check_access():
+        for company in sorted(directory.companies, key=lambda c: c.id):
+            lang = company.party.lang
+            if lang:
+                return lang.code
+    return None
+
+
 def message_text(exception):
     return getattr(exception, 'message', None) or str(exception)
 
@@ -69,14 +85,26 @@ class SystemMixin:
 
 
 class Feedback:
-    """Entries for the notification (F5, D10): new entries, duplicates,
-    errors, refused runs; directories not processed count as errors"""
+    """Entries for the notification (F5, D10, S05.3 F16): new entries,
+    entries done with a hint to the user (camt imported, pain exported),
+    entries that need an action of the user, duplicates, errors, refused
+    runs; directories not processed count as errors. Each entry is reported
+    in the run in which it reaches its state (once per event)."""
     #: model of the entries
     _model = None
     #: ir.message ids: text and label by hand, text for the subscribers
     _msg_notify = None
     _msg_notify_label = None
     _msg_notify_directory = None
+    #: S05.3: ir.message ids of the parts "done" (with the hint to the
+    #: user) and "action needed" (count)
+    _msg_part_done = None
+    _msg_part_action = None
+    #: S05.3: parts followed by "; " instead of ", " (they end with a hint)
+    _hint_parts = {
+        'account_de_sfirm.msg_notify_imported',
+        'account_de_sfirm.msg_notify_exported',
+        }
 
     def __init__(self, trigger='list', directory=None):
         self.trigger = trigger
@@ -90,9 +118,18 @@ class Feedback:
         #: notified as errors
         self.failed = []
         self.runs = []
+        #: S05.3 (F16): entries that reached a state in which the user must
+        #: act (Ready to Import / Ready to Export without the automatic)
+        self.action = []
+        #: S05.3 (F16): entries done with a hint to the user (camt imported:
+        #: check and post the statement; pain exported into OUT_PAIN:
+        #: authorise and send in SFirm)
+        self.done = []
 
     #: lists merged by merge()
-    _lists = ['new', 'duplicate', 'error', 'refused', 'failed', 'runs']
+    _lists = [
+        'new', 'duplicate', 'error', 'refused', 'failed', 'runs', 'action',
+        'done']
 
     @classmethod
     def to_subscribers(cls, trigger):
@@ -113,24 +150,57 @@ class Feedback:
 
     def _news(self):
         "Lists that ask for a notification besides refused runs"
-        return [self.new, self.duplicate, self.error, self.failed]
+        return [
+            self.new, self.duplicate, self.error, self.failed, self.action,
+            self.done]
+
+    def _attention(self):
+        "S05.3: further entries that need the user (after the duplicates)"
+        return []
 
     def _ids(self):
-        "Entries of the notification, most important first"
+        """S05.3 (F16): entries of the notification in the order errors,
+        action needed (duplicates, not picked up, to import or export),
+        new, imported or exported"""
         return list(OrderedDict.fromkeys(
-                self.error + self.duplicate + self.new))
+                self.error + self.duplicate + self._attention()
+                + self.action + self.new + self.done))
 
     def _error_count(self):
         return len(OrderedDict.fromkeys(self.error)) + len(self.failed)
 
     def _warning(self, error, refused):
-        return bool(error or self.duplicate or refused)
+        return bool(error or self.duplicate or refused or self.action)
 
-    def _variables(self):
-        return {
-            'new': len(self.new),
-            'duplicate': len(self.duplicate),
-            }
+    @staticmethod
+    def _count(entries):
+        return len(OrderedDict.fromkeys(entries))
+
+    def _parts(self, error, refused):
+        """S05.3 (F16): (ir.message id, count) of the text, in the order of
+        the text; only counts other than 0 are shown"""
+        return [
+            ('account_de_sfirm.msg_notify_new', self._count(self.new)),
+            (self._msg_part_done, self._count(self.done)),
+            (self._msg_part_action, self._count(self.action)),
+            ('account_de_sfirm.msg_notify_duplicate',
+                self._count(self.duplicate)),
+            ('account_de_sfirm.msg_notify_error', error),
+            ('account_de_sfirm.msg_notify_refused', refused),
+            ]
+
+    @classmethod
+    def parts_text(cls, parts):
+        """The text of the parts other than 0, in the current language; a
+        part ending with a hint is followed by "; " """
+        text = ''
+        separator = ''
+        for message, count in parts:
+            if not (message and count):
+                continue
+            text += separator + gettext(message, count=count)
+            separator = '; ' if message in cls._hint_parts else ', '
+        return text
 
     def notify(self):
         pool = Pool()
@@ -148,8 +218,8 @@ class Feedback:
             self._notify_subscribers(ids, icon, error)
             return
         description = gettext(
-            self._msg_notify, error=error, refused=len(refused),
-            **self._variables())
+            self._msg_notify,
+            parts=self.parts_text(self._parts(error, len(refused))))
         label = gettext(self._msg_notify_label)
         if ids:
             Model.notify_user(
@@ -176,8 +246,8 @@ class Feedback:
             user_domain = ('companies', 'in', companies)
         Cron.notify_records(
             icon, self._model, ids, self._msg_notify_directory,
-            user_domain=user_domain, directory=name, error=error,
-            **self._variables())
+            user_domain=user_domain, parts=self._parts(error, 0),
+            directory=name)
 
 
 class Outcome:
@@ -216,6 +286,13 @@ class Processor:
     function_states = {}
     #: states whose message is kept on a change of state
     review_states = ()
+    #: S05.3 (F16): state in which the user must act unless the field of
+    #: the directory does it automatically
+    action_state = None
+    auto_field = None
+    #: S05.3 (F16): state that is done with a hint to the user (camt
+    #: imported; pain is exported only by the rename after the commit)
+    done_state = None
     #: ir.message ids
     _msg_locked = None
     _msg_inactive = None
@@ -416,6 +493,12 @@ class Processor:
             self.feedback.error.append(entry_id)
         elif outcome.state == 'duplicate':
             self.feedback.duplicate.append(entry_id)
+        elif (outcome.state and outcome.state == self.action_state
+                and not getattr(self.directory, self.auto_field)):
+            # S05.3 (F16): the user must act (once, when it is reached)
+            self.feedback.action.append(entry_id)
+        elif outcome.state and outcome.state == self.done_state:
+            self.feedback.done.append(entry_id)
 
     def _state_text(self, state):
         pool = Pool()
@@ -524,8 +607,11 @@ class ProcessMixin:
             return feedbacks
         for directory in directories:
             feedback = Feedback(trigger, directory=directory)
+            language = run_language(directory)
+            context = {'language': language} if language else {}
             try:
-                processor.run(directory, function, trigger, feedback)
+                with Transaction().set_context(**context):
+                    processor.run(directory, function, trigger, feedback)
             except Exception:
                 # the run is Aborted with the error (recorder)
                 logger.exception(

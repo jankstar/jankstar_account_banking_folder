@@ -14,7 +14,6 @@ import datetime
 import logging
 import os
 import re
-from collections import OrderedDict
 
 from trytond.exceptions import UserError
 from trytond.i18n import gettext
@@ -68,6 +67,7 @@ FUNCTIONS = [
     ('pain_archive', "Archive"),
     ('pain_discard', "Discard"),
     ('pain_reprocess', "Reprocess"),
+    ('pain_process', "Process Payment Files"),
     ]
 #: states each function works on (4.2)
 FUNCTION_STATES = {
@@ -90,6 +90,8 @@ BUTTON_FUNCTIONS = {
 #: context key of the module's own Done of the SEPA message (D9 (7)); keys
 #: with "_" are removed from the context of a client call
 SUBMIT_CONTEXT = '_sfirm_pain_submit'
+#: S05.1: cron of the payment files
+CRON_METHOD = 'sfirm.pain.file|cron_process_pain'
 _DOCUMENT_ERRORS = {
     documents.MALFORMED: 'msg_pain_malformed',
     documents.NO_DOCUMENT: 'msg_pain_no_document',
@@ -363,6 +365,47 @@ class PainFile(
         cls.check_exchange()
 
     @classmethod
+    def cron_process_pain(cls, companies=None):
+        """S05.1 cron "Process Payments for SFirm (pain)" (D9 (4)): all
+        active exchange directories with payment export, restricted to the
+        companies of the job if it has any; one call per tick (ir.cron
+        run_once of tasks/cron.py). Display mode (D10): ends at once
+        without run and without error, one line in the server log."""
+        if cls._cron_display_mode(CRON_METHOD):
+            return []
+        return cls.process_directories(
+            cls.cron_directories(companies), trigger='cron')
+
+    @classmethod
+    def cron_directories(cls, companies=None):
+        """Active exchange directories with payment export; with companies
+        only those with at least one of them (D4); without the record
+        rules (the system processes all entries)"""
+        pool = Pool()
+        Directory = pool.get('sfirm.directory')
+        domain = [('pain_export', '=', True)]
+        if companies:
+            domain.append(('companies', 'in', list(companies)))
+        with without_check_access():
+            return Directory.search(
+                domain, order=[('name', 'ASC'), ('id', 'ASC')])
+
+    @classmethod
+    def process_directories(cls, directories, trigger='cron'):
+        """S05.1: per exchange directory one run "Process Payment Files"
+        under the lock (D6) with restart (N-11): prepare and check new
+        messages, export the entries Ready to Export only with Export
+        Automatically, check the pickup when SFirm deletes the files
+        (warning after the days), archive picked up entries after the
+        grace period. An error in one directory does not stop the others
+        (N-03). Notification (D10): for the scheduler to the subscribers of
+        the job per directory, by hand to the user. Returns the feedback per
+        directory."""
+        return cls._process_directories(
+            directories, 'process', trigger,
+            'account_de_sfirm.msg_pain_no_directory')
+
+    @classmethod
     def collect_new(cls, directories, trigger='list'):
         """F8: Collect Payment Files: collect and check for the directories
         (one run per directory)"""
@@ -401,6 +444,10 @@ class Feedback(process.Feedback):
     _msg_notify = 'account_de_sfirm.msg_pain_notify'
     _msg_notify_label = 'account_de_sfirm.msg_pain_notify_label'
     _msg_notify_directory = 'account_de_sfirm.msg_pain_notify_directory'
+    #: S05.3 (F16): exported into OUT_PAIN (authorise and send in SFirm),
+    #: Ready to Export without Export Automatically
+    _msg_part_done = 'account_de_sfirm.msg_notify_exported'
+    _msg_part_action = 'account_de_sfirm.msg_notify_to_export'
     _lists = process.Feedback._lists + ['not_collected']
 
     def __init__(self, trigger='list', directory=None):
@@ -411,17 +458,18 @@ class Feedback(process.Feedback):
     def _news(self):
         return super()._news() + [self.not_collected]
 
-    def _ids(self):
-        return list(OrderedDict.fromkeys(
-                self.error + self.duplicate + self.not_collected + self.new))
+    def _attention(self):
+        return self.not_collected
 
     def _warning(self, error, refused):
         return super()._warning(error, refused) or bool(self.not_collected)
 
-    def _variables(self):
-        variables = super()._variables()
-        variables['not_collected'] = len(self.not_collected)
-        return variables
+    def _parts(self, error, refused):
+        parts = super()._parts(error, refused)
+        parts.insert(3, (
+                'account_de_sfirm.msg_notify_not_collected',
+                self._count(self.not_collected)))
+        return parts
 
 
 class StagingDataManager:
@@ -477,6 +525,8 @@ class Processor(process.Processor):
     a model)"""
     direction = 'pain'
     model = 'sfirm.pain.file'
+    action_state = 'ready'
+    auto_field = 'pain_auto_export'
     relation = 'sfirm.run-sfirm.pain.file'
     enabled_field = 'pain_export'
     folder_fields = ('pain_path', 'pain_staging_path')
@@ -894,6 +944,8 @@ class Processor(process.Processor):
                     error=exception))
         if result == files.RENAMED:
             values = {'moved_at': process.now()}
+            # S05.3 (F16): the file is in OUT_PAIN, SFirm transfers it
+            self.feedback.done.append(entry_id)
             texts.append(
                 gettext('account_de_sfirm.msg_pain_moved', file=name))
             if recovery:
@@ -949,16 +1001,53 @@ class Processor(process.Processor):
             self._link(entry_id)
         return name
 
+    # Process (S05.1, cron and Run SFirm Exchange)
+
+    def process(self, ids=None):
+        """D9 (4): prepare and check; export only with Export
+        Automatically; check the pickup; archive after the grace period"""
+        directory = self.directory
+        self.collect()
+        if directory.pain_auto_export:
+            self.submit(self._read([('state', '=', 'ready')]))
+        if directory.pain_sfirm_deletes:
+            self.pickup(self._read([
+                        ('state', '=', 'submitted'),
+                        ('moved_at', '!=', None),
+                        ]), quiet=True)
+        self.archive_due()
+
+    def archive_due(self):
+        """Picked up by SFirm -> Archived after pain_archive_days, only the
+        state (D9 (2), (9)); problem entries are archived only by hand"""
+        days = self.directory.pain_archive_days
+        if days is None:
+            return
+        limit = process.now() - datetime.timedelta(days=days)
+        for entry_id in self._read([
+                    ('state', '=', 'collected'),
+                    ('collected_at', '<=', limit),
+                    ]):
+            self.step(entry_id, 'archive', self._archive_due, days)
+
+    def _archive_due(self, entry, days):
+        if entry.state != 'collected':
+            return Outcome(skipped=True)
+        return Outcome('archived', gettext(
+                'account_de_sfirm.msg_camt_archived_due', days=days),
+            values={'archived_at': process.now()})
+
     # Pickup (D9 (8))
 
-    def pickup(self, ids):
+    def pickup(self, ids, quiet=False):
         for entry_id in ids:
-            self.step(entry_id, 'pickup', self._pickup)
+            self.step(entry_id, 'pickup', self._pickup, quiet)
 
-    def _pickup(self, entry):
+    def _pickup(self, entry, quiet=False):
         """Only when SFirm deletes the picked up files: the file is no
         longer in OUT_PAIN -> Picked up; still there after the days ->
-        warning (F6). The file is only looked at, never touched."""
+        warning (F6). The file is only looked at, never touched. quiet (the
+        cron): no step for a file still there and no repeated warning."""
         skip = self._skip(entry, 'pickup')
         if skip:
             return skip
@@ -982,12 +1071,16 @@ class Processor(process.Processor):
                 <= process.now()):
             text = gettext(
                 'account_de_sfirm.msg_pain_not_picked_up', days=days)
+            if entry.not_collected and quiet:
+                return Outcome(skipped=True)
             if not entry.not_collected:
                 self.feedback.not_collected.append(entry.id)
             return Outcome(text=text, level='warning', values={
                     'not_collected': True,
                     'message_text': text,
                     })
+        if quiet:
+            return Outcome(skipped=True)
         return Outcome(skipped=True, text=gettext(
                 'account_de_sfirm.msg_pain_still_there'))
 

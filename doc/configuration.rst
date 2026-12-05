@@ -185,8 +185,9 @@ Each function writes one run per exchange directory under a lock of the
 directory: a second call for the same directory is refused.
 Every entry and step runs in a transaction of its own; the next run first
 completes a file move left unfinished by an abort.
-A function started by hand notifies the user only on new files,
-duplicates, errors or a refused run.
+A function started by hand notifies the user only on new files, entries
+the user must process (see *Notifications* below), duplicates, errors or a
+refused run.
 The statement files are visible to the accounting administration and the
 statement users only.
 
@@ -235,8 +236,81 @@ the log of the process that runs it (``trytond-cron``, for *Run Once*
 process with ``-vv`` (or ``TRYTOND_LOGGING_LEVEL=20``) to see it.
 
 Notifications: a user subscribes in the preferences (*Notifications*,
-*Process Statements from SFirm (camt)*). On new files, duplicates or errors
-(also a directory that could not be processed) the subscribers who belong
-to a company of the exchange directory get one notification per directory
-with a link to the entries concerned; otherwise none.
+*Process Statements from SFirm (camt)*). On new files, on files imported
+automatically (``imported: 1 – please check and post the statements``), on
+entries *Ready to Import* when the directory does not import automatically,
+on duplicates
+or errors (also a directory that could not be processed) the subscribers
+who belong to a company of the exchange directory get one notification per
+directory with a link to the entries concerned; otherwise none.
 *Run Once* notifies the user who started it instead of the subscribers.
+
+Language of the runs: the steps, the summary and the messages of the
+entries are stored as text. The scheduler runs without a user language, so
+a run of the cron writes them in the language of the company of the
+exchange directory (field *Language* of the company's party; the first
+company with a language); without one in the default language of the
+database (``en`` unless ``[database] language`` was set when the database
+was created). Set the language at the party of the company, e.g. *German*,
+to get German runs. A run started by hand (also *Run Once*, *Run SFirm
+Exchange*) uses the language of the user. Notifications are written in the
+language of each recipient.
+
+Each event is notified once, in the run in which the entry reaches its
+state: an entry that stays *Ready to Import* is not notified again. The
+text shows only the counts other than 0, e.g. ``Statements: new: 1,
+imported: 1 – please check and post the statements; to import: 1``. The
+linked entries come in the order errors, action needed, new, imported or
+exported. The icon is a warning when the user must act (to import, to
+export, not picked up, duplicates, errors, refused runs), otherwise an
+information. Functions by hand with a dialog (e.g. *Check Directories*)
+show their result in the dialog, as before.
+
+Cron of the payment files
+=========================
+
+The module installs the scheduled action *Process Payments for SFirm
+(pain)* (method ``sfirm.pain.file|cron_process_pain``) **inactive**, without
+companies and with an interval of 15 minutes, like the cron of the
+statement files (once per tick, companies only select the exchange
+directories, display mode, refused runs without notification).
+
+At each tick it processes every active exchange directory with *Export
+Payments*, one run per directory (function *Process Payment Files*) under
+the lock of the directory and pain:
+
+* first the restart: runs left *Running* become *Aborted*, own staging
+  files without committed export are removed, exported files still in the
+  staging folder are renamed into ``OUT_PAIN`` (never created again);
+* *Prepare Payment Files (OUT)*: collect the waiting SEPA messages and check
+  them;
+* *Export* of the entries *Ready to Export*, only when *Export
+  Automatically* is set at the exchange directory;
+* *Check Pickup*, only when *SFirm Deletes Picked up Files* is set: an
+  entry whose file is no longer in ``OUT_PAIN`` becomes *Picked up by
+  SFirm*; a file still there after *Days until Pickup Warning* gives one
+  warning (*Not Picked up*); the file is only looked at, never touched;
+* *Archive* of the entries *Picked up by SFirm* after *Days until
+  Archiving* (only the state). Problem entries are archived only by hand.
+
+Notifications (subscription *Process Payments for SFirm (pain)*), once per
+event as for the statement files: on new entries, on files exported into
+``OUT_PAIN`` (``exported: 1 – please authorise and send them in SFirm``,
+always, because the user transfers them with SFirm), on entries *Ready to Export* when the directory
+does not export automatically, on duplicates, errors or files not picked
+up, otherwise none.
+
+Run SFirm Exchange
+==================
+
+The menu entry *Financial › SFirm › Run SFirm Exchange* does by hand exactly
+what both cron jobs do, for the exchange directories of the user's
+companies: statement files like *Process Statements from SFirm (camt)*
+(import only with *Import Automatically*) and payment files like *Process
+Payments for SFirm (pain)* (export only with *Export Automatically*), one
+run per exchange directory and direction with its own lock. A direction runs
+only for users allowed to operate it: statement files for accounting
+administration and statement, payment files for accounting administration
+and payment. The user is notified as described for the cron jobs (new,
+exported, to import or export, duplicates, errors, not picked up) and on
+refused runs.

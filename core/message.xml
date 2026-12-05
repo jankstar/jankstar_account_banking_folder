@@ -26,7 +26,7 @@ copyright notices and license terms. -->
             <field name="text">The minimum age of the statement files must not be negative.</field>
         </record>
         <record model="ir.message" id="msg_directory_direction">
-            <field name="text">The exchange directory "%(directory)s" must import statements or submit payments.</field>
+            <field name="text">The exchange directory "%(directory)s" must import statements or export payments.</field>
         </record>
         <record model="ir.message" id="msg_path_absolute">
             <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must be relative to the root, without leading separator.</field>
@@ -341,11 +341,11 @@ copyright notices and license terms. -->
             <field name="text">SFirm statement files</field>
         </record>
         <record model="ir.message" id="msg_camt_notify">
-            <field name="text">New: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, refused: %(refused)s</field>
+            <field name="text">%(parts)s</field>
         </record>
         <!-- S03.1: cron of the statement files -->
         <record model="ir.message" id="msg_camt_notify_directory">
-            <field name="text">%(directory)s: new: %(new)s, duplicates: %(duplicate)s, errors: %(error)s</field>
+            <field name="text">%(directory)s: %(parts)s</field>
         </record>
         <record model="ir.message" id="msg_camt_no_directory">
             <field name="text">No active exchange directory with statement import.</field>
@@ -362,13 +362,54 @@ copyright notices and license terms. -->
             <field name="text">Another run is processing the payment files of the exchange directory "%(directory)s".</field>
         </record>
         <record model="ir.message" id="msg_pain_directory_inactive">
-            <field name="text">The exchange directory "%(directory)s" is archived or does not submit payments; nothing processed.</field>
+            <field name="text">The exchange directory "%(directory)s" is archived or does not export payments; nothing processed.</field>
         </record>
         <record model="ir.message" id="msg_pain_message_unique">
             <field name="text">A SEPA message can have only one SFirm payment file.</field>
         </record>
         <record model="ir.message" id="msg_pain_no_since">
             <field name="text">The exchange directory "%(directory)s" has no "Export Since"; no message prepared.</field>
+        </record>
+        <record model="ir.message" id="msg_exchange_rights">
+            <field name="text">You may not process statement files or payment files.</field>
+        </record>
+        <record model="ir.message" id="msg_exchange_camt">
+            <field name="text">Statement files (camt, IN): fetch, check, assign; import only with Import Automatically; archive after the grace period.</field>
+        </record>
+        <record model="ir.message" id="msg_exchange_pain">
+            <field name="text">Payment files (pain, OUT): prepare, check; export only with Export Automatically; check the pickup; archive after the grace period.</field>
+        </record>
+        <!-- S05.3 (F16): parts of the notifications, only counts other
+             than 0 -->
+        <record model="ir.message" id="msg_notify_new">
+            <field name="text">new: %(count)s</field>
+        </record>
+        <record model="ir.message" id="msg_notify_imported">
+            <field name="text">imported: %(count)s – please check and post the statements</field>
+        </record>
+        <record model="ir.message" id="msg_notify_exported">
+            <field name="text">exported: %(count)s – please authorise and send them in SFirm</field>
+        </record>
+        <record model="ir.message" id="msg_notify_to_import">
+            <field name="text">to import: %(count)s</field>
+        </record>
+        <record model="ir.message" id="msg_notify_to_export">
+            <field name="text">to export: %(count)s</field>
+        </record>
+        <record model="ir.message" id="msg_notify_not_collected">
+            <field name="text">not picked up: %(count)s</field>
+        </record>
+        <record model="ir.message" id="msg_notify_duplicate">
+            <field name="text">duplicates: %(count)s</field>
+        </record>
+        <record model="ir.message" id="msg_notify_error">
+            <field name="text">errors: %(count)s</field>
+        </record>
+        <record model="ir.message" id="msg_notify_refused">
+            <field name="text">refused: %(count)s</field>
+        </record>
+        <record model="ir.message" id="msg_pain_no_directory">
+            <field name="text">No active exchange directory with payment export.</field>
         </record>
         <record model="ir.message" id="msg_pain_collected">
             <field name="text">%(file)s: prepared</field>
@@ -488,10 +529,10 @@ copyright notices and license terms. -->
             <field name="text">SFirm payment files</field>
         </record>
         <record model="ir.message" id="msg_pain_notify">
-            <field name="text">New: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, not picked up: %(not_collected)s, refused: %(refused)s</field>
+            <field name="text">%(parts)s</field>
         </record>
         <record model="ir.message" id="msg_pain_notify_directory">
-            <field name="text">%(directory)s: new: %(new)s, duplicates: %(duplicate)s, errors: %(error)s, not picked up: %(not_collected)s</field>
+            <field name="text">%(directory)s: %(parts)s</field>
         </record>
     </data>
 </tryton>

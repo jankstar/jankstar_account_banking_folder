@@ -155,7 +155,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             },
         help="Duplicate check: compare the date of Stmt/FrToDt/ToDtTm.")
 
-    pain_export = fields.Boolean("Submit Payments")
+    pain_export = fields.Boolean("Export Payments")
     pain_path = fields.Char(
         "Payment Folder (OUT_PAIN)", states=_PAIN_STATES,
         help="Folder where SFirm picks up the payment files, relative to "
