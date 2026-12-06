@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <form>
@@ -28,7 +28,7 @@ copyright notices and license terms. -->
     <notebook colspan="4">
         <page name="statements">
             <field name="statements" colspan="4"
-                view_ids="account_de_sfirm.statement_view_list_sfirm"/>
+                view_ids="account_banking_folder.statement_view_list_banking"/>
         </page>
         <page string="File" id="file">
             <label name="file_format"/>

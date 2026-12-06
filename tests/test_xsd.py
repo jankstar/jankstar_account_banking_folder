@@ -1,24 +1,24 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Optional XSD check (working paper S11, T1-T9, T11): the schemas are
 small invented XSD files written into temporary folders, nothing from the
 network. XsdFilesTestCase runs without database, XsdTestMixin is mixed
-into AccountDeSfirmTestCase."""
+into AccountBankingFolderTestCase."""
 import contextlib
 import os
 import tempfile
 import time
 import unittest
 
-from trytond.modules.account_de_sfirm.core import xsd
-from trytond.modules.account_de_sfirm.tests import camt_data
+from trytond.modules.account_banking_folder.core import xsd
+from trytond.modules.account_banking_folder.tests import camt_data
 from trytond.pool import Pool
 from trytond.pyson import PYSONDecoder
 from trytond.tests.test_tryton import with_transaction
 from trytond.transaction import Transaction
 
-LOGGER = 'trytond.modules.account_de_sfirm'
+LOGGER = 'trytond.modules.account_banking_folder'
 CAMT_NS = 'urn:iso:std:iso:20022:tech:xsd:camt.053.001.08'
 PAIN_NS = 'urn:iso:std:iso:20022:tech:xsd:pain.001.001.03'
 #: any content below Document
@@ -188,11 +188,11 @@ class XsdTestMixin:
     def xsd_folder(self, **files):
         """A temporary XSD folder with the files {name: bytes} as option
         xsd_dir for the block"""
-        from .test_module import sfirm_settings
+        from .test_module import banking_settings
         with tempfile.TemporaryDirectory() as folder:
             for name, data in files.items():
                 write(folder, name, data)
-            with sfirm_settings(xsd_dir=folder):
+            with banking_settings(xsd_dir=folder):
                 yield folder
 
     def history(self, feedback):
@@ -204,7 +204,8 @@ class XsdTestMixin:
         ModelData = pool.get('ir.model.data')
         ActionDomain = pool.get('ir.action.act_window.domain')
         Model = pool.get(model)
-        action = ActionDomain(ModelData.get_id('account_de_sfirm', xml_id))
+        action = ActionDomain(
+            ModelData.get_id('account_banking_folder', xml_id))
         domain = PYSONDecoder({}).decode(action.domain)
         return [r.id for r in Model.search(
                 [('id', 'in', ids), domain])]
@@ -219,10 +220,10 @@ class XsdTestMixin:
     @with_transaction()
     def test_xsd_off(self):
         "T1: without xsd_dir as before, not checked"
-        from .test_module import sfirm_settings
+        from .test_module import banking_settings
         with tempfile.TemporaryDirectory() as root:
             directory, _ = self.camt_entry(root)
-            with self.exchange(root), sfirm_settings(xsd_dir=None):
+            with self.exchange(root), banking_settings(xsd_dir=None):
                 feedback = self.collect([directory])
             entry, = self.entries(directory)
             self.assertEqual(entry.state, 'ready')
@@ -235,8 +236,8 @@ class XsdTestMixin:
     def test_xsd_folder_unusable(self):
         """T2 (F2): xsd_dir missing or not absolute: no check, warning in
         the run and in the log"""
-        from .test_module import commit, sfirm_settings
-        CamtFile = Pool().get('sfirm.camt.file')
+        from .test_module import banking_settings, commit
+        CamtFile = Pool().get('banking.statement.file')
         with tempfile.TemporaryDirectory() as root:
             for value, reason in [
                     (os.path.join(root, 'no_xsd'), 'it does not exist'),
@@ -245,7 +246,7 @@ class XsdTestMixin:
                 with self.subTest(value=value):
                     directory, _ = self.camt_entry(root)
                     with self.exchange(root), \
-                            sfirm_settings(xsd_dir=value), \
+                            banking_settings(xsd_dir=value), \
                             self.assertLogs(LOGGER, 'DEBUG') as logs:
                         feedback = CamtFile.collect_new([directory])
                     commit()
@@ -303,7 +304,7 @@ class XsdTestMixin:
         imports"""
         from .test_module import commit
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         with tempfile.TemporaryDirectory() as root:
             directory, data = self.camt_entry(root, camt_auto_import=True)
             transaction = Transaction()
@@ -331,7 +332,8 @@ class XsdTestMixin:
                 self.assertIn('[Warning]', history)
                 self.assertIn('camt_strict.xsd, line ', history)
                 self.assertEqual(self.review(
-                        'sfirm.camt.file', 'act_camt_file_form_domain_review',
+                        'banking.statement.file',
+                        'act_camt_file_form_domain_review',
                         [entry.id]), [entry.id])
                 self.assertEqual(self.listing(root, directory, 'camt_path'),
                     ['a.xml'])
@@ -367,8 +369,8 @@ class XsdTestMixin:
             with open(os.path.join(root, entry.target_path), 'rb') as file_:
                 self.assertEqual(file_.read(), data)
             self.assertEqual(self.review(
-                    'sfirm.camt.file', 'act_camt_file_form_domain_review',
-                    [entry.id]), [])
+                    'banking.statement.file',
+                    'act_camt_file_form_domain_review', [entry.id]), [])
 
     @with_transaction()
     def test_xsd_pain_deviation(self):
@@ -378,7 +380,7 @@ class XsdTestMixin:
         message"""
         from .test_module import commit
         pool = Pool()
-        PainFile = pool.get('sfirm.pain.file')
+        PainFile = pool.get('banking.payment.file')
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root, pain_auto_export=True)
             directory = env['directory']
@@ -398,11 +400,12 @@ class XsdTestMixin:
                 self.assertEqual(feedback.action, [])
                 self.assertEqual(
                     [m for m, c in feedback._parts(0, 0) if c], [
-                        'account_de_sfirm.msg_notify_new',
-                        'account_de_sfirm.msg_notify_xsd'])
+                        'account_banking_folder.msg_notify_new',
+                        'account_banking_folder.msg_notify_xsd'])
                 self.assertEqual(self.out_pain(root, env), [])
                 self.assertEqual(self.review(
-                        'sfirm.pain.file', 'act_pain_file_form_domain_review',
+                        'banking.payment.file',
+                        'act_pain_file_form_domain_review',
                         [entry.id]), [entry.id])
 
                 feedback = self.pain_call('submit', [entry])
@@ -438,7 +441,7 @@ class XsdTestMixin:
         without reason, checks against the current content of the XSD
         folder; without deviation Reprocess from Checked stays refused"""
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         with tempfile.TemporaryDirectory() as root:
             directory, _ = self.camt_entry(root)
             with self.exchange(root), self.xsd_folder(**{
@@ -492,7 +495,7 @@ class XsdTestMixin:
         """S11.1 (F11): Reprocess from Ready to Export with an XSD deviation
         checks against the current XSD folder; without deviation refused"""
         pool = Pool()
-        PainFile = pool.get('sfirm.pain.file')
+        PainFile = pool.get('banking.payment.file')
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root)
             directory = env['directory']
@@ -546,17 +549,17 @@ class XsdTestMixin:
             commit()
             with self.exchange(root), as_user(user):
                 views, _, _ = wizard_rpc(
-                    'sfirm.camt.file.reprocess',
-                    records=[entry, valid], model='sfirm.camt.file')
+                    'banking.statement.file.reprocess',
+                    records=[entry, valid], model='banking.statement.file')
             defaults = views[0]['defaults']
             self.assertEqual(defaults['files'], [entry.id])
             self.assertFalse(defaults['reason_required'])
 
     @with_transaction()
     def test_xsd_check_directories(self):
-        """T11 (F7): Check Directories reports the XSD folder (readable,
+        """T11 (F7): Check Folders reports the XSD folder (readable,
         schemas, namespaces, XSD not loaded); nothing written"""
-        from .test_module import commit, sfirm_settings, snapshot, unique
+        from .test_module import banking_settings, commit, snapshot, unique
         company, = self.run_companies(1)
         directory = self.create_directory([company], unique('ChkXsd'))
         commit()
@@ -567,7 +570,7 @@ class XsdTestMixin:
                     'broken.xsd': b'<xs:schema',
                     }) as folder:
             before = snapshot(folder)
-            with sfirm_settings(roots=root, exchange='True'):
+            with banking_settings(roots=root, exchange='True'):
                 result = self.check_wizard([directory])
             self.assertEqual(snapshot(folder), before)
         paragraph = result['result'].split('\n\n')[-1]
@@ -579,6 +582,6 @@ class XsdTestMixin:
                 ])
         self.assertIn('XSD "broken.xsd" not loaded and ignored',
             paragraph.splitlines()[2])
-        run, = [Pool().get('sfirm.run')(r) for r in result['runs']]
+        run, = [Pool().get('banking.run')(r) for r in result['runs']]
         self.assertIn('readable, 2 schema(s)', run.history)
         self.assertEqual(run.count_warning, 1)

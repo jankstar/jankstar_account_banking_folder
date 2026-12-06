@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <form>
@@ -75,7 +75,7 @@ copyright notices and license terms. -->
         </page>
     </notebook>
     <field name="exchange_enabled" invisible="1"/>
-    <field name="sfirm_deletes" invisible="1"/>
+    <field name="software_deletes" invisible="1"/>
     <field name="currency" invisible="1"/>
     <group id="buttons" colspan="4" col="-1">
         <button name="discard" icon="tryton-cancel"/>

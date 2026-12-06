@@ -1,18 +1,18 @@
-################
-Account DE SFirm
-################
+######################
+Account Banking Folder
+######################
 
-The *Account DE SFirm* module connects Tryton to the banking software
-SFirm through shared directories.
+The *Account Banking Folder* module connects Tryton to a banking software
+through shared folders.
 
-SFirm is the only participant with a bank connection and EBICS keys;
-Tryton reads and writes files only:
+The banking software is the only participant with a bank connection and
+EBICS keys; Tryton reads and writes files only:
 
 * bank statements (camt.053, optionally camt.052 and camt.054) exported
-  by SFirm are read from the directory ``IN_CAMT``;
+  by the banking software are read from the folder ``IN_CAMT``;
 * SEPA messages (pain.001 credit transfers, pain.008 direct debits)
-  created by Tryton are written to the directory ``OUT_PAIN``, where SFirm
-  picks them up.
+  created by Tryton are written to the folder ``OUT_PAIN``, where the
+  banking software picks them up.
 
 The module is a file transport layer only: bank statements are parsed by
 ``account_statement_sepa``, payment files are created by
@@ -23,7 +23,8 @@ The module only transports files: it never creates or changes camt or pain
 files. Payment files are created by ``account_payment_sepa`` in the flavor
 chosen on the payment journal; the module is format neutral (it checks only
 the message family pain.001 / pain.008 and camt.052 / camt.053 / camt.054,
-any version). Which versions SFirm and the bank accept is up to the user
+any version). Which versions the banking software and the bank accept is
+up to the user
 (pain.001.001.09 / pain.008.001.08 are provided by Tryton 8.2 and later).
 Optionally the administrator provides XSD files (ISO 20022 or the DK
 schemas ``*_GBIC_*``) in a folder (option ``xsd_dir``); camt and pain files
@@ -31,39 +32,49 @@ are then checked against them, only reading: a deviation is a warning and
 holds the automatic processing until the user decides.
 ZIP files are not processed: unpack them and put the XML files one by one.
 
+Documentation
+*************
+
+The documentation in ``doc/`` (Sphinx) describes the module for its roles:
+administration (``doc/administration.rst``), statements
+(``doc/statements.rst``), payments (``doc/payments.rst``), notifications,
+troubleshooting and the server options (``doc/configuration.rst``); start
+with ``doc/index.rst``.
+
 Status
 ******
 
-Complete for the acceptance with SFirm (block S07); not yet tested on a
-real share.
+Complete for the acceptance with the banking software (block S07); not
+yet tested on a real share.
 
 Available:
 
-* Exchange directories (*Financial › Configuration › SFirm › SFirm
-  Directories*) for one or more companies, optionally limited to bank
+* Exchange folders (*Financial › Configuration › Banking › Exchange
+  Folders*) for one or more companies, optionally limited to bank
   accounts, with folders relative to the root configured in
   ``trytond.conf`` (see ``doc/configuration.rst``), separate folders for
-  SFirm and Tryton, the button *Check Directories* (checks only, creates
-  and writes nothing), history, and archiving instead of deleting.
-* Run log (*Financial › SFirm › SFirm Runs*): one run per function call,
-  exchange directory and direction, with all steps, committed on its own and
-  never deleted; *Check Directories* records a run per directory and shows
-  the result in a dialog. Display mode when the file exchange is off.
-* Statement files (*Financial › SFirm › SFirm Statement Files (IN)*):
+  the banking software and Tryton, the button *Check Folders* (checks
+  only, creates and writes nothing), history, and archiving instead of
+  deleting.
+* Run log (*Financial › Banking › Banking Runs*): one run per function
+  call, exchange folder and direction, with all steps, committed on its own
+  and never deleted; *Check Folders* records a run per exchange folder and
+  shows the result in a dialog. Display mode when the file exchange is off.
+* Statement files (*Financial › Banking › Statement Files (IN)*):
   every camt file of ``IN_CAMT`` as an entry with a state; *Fetch Statement
-  Files (IN)* (menu entry) collects, checks and assigns new files; functions of
-  the list to check, assign, import (standard wizard), archive, discard and
-  reprocess, by hand for one or several entries; duplicate check by
-  checksum and by statement features; one run per exchange directory under
+  Files (IN)* (menu entry) collects, checks and assigns new files;
+  functions of the list to check, assign, import (standard wizard), archive,
+  discard and reprocess, by hand for one or several entries; duplicate check by
+  checksum and by statement features; one run per exchange folder under
   a lock; verified move into the archive or error folder.
-* Cron *Process Statements from SFirm (camt)* (installed inactive, every 15
-  minutes): fetches the statement files of all exchange directories,
-  imports them when the directory imports automatically, archives imported
-  entries after the grace period; notifies its subscribers only on new
-  files, imported files (check and post the statements), entries to
+* Cron *Process Statements from the Banking Software (camt)* (installed
+  inactive, every 15 minutes): fetches the statement files of all exchange
+  folders, imports them when the exchange folder imports automatically,
+  archives imported entries after the grace period; notifies its subscribers
+  only on new files, imported files (check and post the statements), entries to
   import by hand, duplicates and errors.
 
-* Payment files (*Financial › SFirm › SFirm Payment Files (OUT)*): every
+* Payment files (*Financial › Banking › Payment Files (OUT)*): every
   waiting outgoing SEPA message of a payment group as an entry with a
   state; *Prepare Payment Files (OUT)* (menu entry) collects and checks
   them (family pain.001 / pain.008 fitting the payment group, duplicates by
@@ -72,17 +83,17 @@ Available:
   exactly the bytes of the message into the staging folder, sets the
   message to done and renames the file into ``OUT_PAIN`` after the commit,
   never twice and never overwriting; pickup checked or confirmed by hand;
-  SFirm status at the SEPA message and the payment group; a warning when a
+  banking status at the SEPA message and the payment group; a warning when a
   message is set to done by hand without export.
 
-* Cron *Process Payments for SFirm (pain)* (installed inactive, every 15
-  minutes): prepares and checks the payment files, exports them only when
-  the directory exports automatically, checks the pickup and archives
-  picked up entries after the grace period.
-* Menu entry *Run SFirm Exchange*: by hand what both cron jobs do, each
+* Cron *Process Payments for the Banking Software (pain)* (installed
+  inactive, every 15 minutes): prepares and checks the payment files,
+  exports them only when the exchange folder exports automatically, checks the
+  pickup and archives picked up entries after the grace period.
+* Menu entry *Run Banking Exchange*: by hand what both cron jobs do, each
   direction only for the users allowed to operate it.
-* Notifications of the cron jobs under the titles *SFirm Statement Files
-  (IN)* and *SFirm Payment Files (OUT)*, runs in the language of the
+* Notifications of the cron jobs under the titles *Statement Files
+  (IN)* and *Payment Files (OUT)*, runs in the language of the
   company's party (see ``doc/configuration.rst``).
 * Optional XSD check (option ``xsd_dir``): mark *XSD* at the statement and
   payment files, deviations in the tab *To Review*, *Continue despite XSD
@@ -116,8 +127,8 @@ network and in temporary directories only:
 To run them against PostgreSQL, set ``TRYTOND_DATABASE_URI`` to the
 server and ``DB_NAME=test`` (the test database ``test`` is dropped and
 created again); the tests about locking run only there.
-The scenarios ``tests/scenario_sfirm_camt.rst`` and
-``tests/scenario_sfirm_pain.rst`` go the way of the client (Proteus).
+The scenarios ``tests/scenario_banking_camt.rst`` and
+``tests/scenario_banking_pain.rst`` go the way of the client (Proteus).
 
 License
 *******

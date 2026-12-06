@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 import datetime
@@ -17,7 +17,7 @@ from ..core import config, paths, process
 from ..core.history import HistoryMixin
 from ..log.run import CHECK_RECOVERY_AGE
 
-logger = logging.getLogger('trytond.modules.account_de_sfirm')
+logger = logging.getLogger('trytond.modules.account_banking_folder')
 
 #: All folder fields of a directory (F-CONF-05)
 PATH_FIELDS = [
@@ -33,9 +33,9 @@ READ_PATH_FIELDS = {'camt_path'}
 ARCHIVE_FIELDS = ['active', 'archived_at', 'archived_by', 'archive_reason']
 #: Context key of the directory for the changes of its relations (F14);
 #: keys with "_" are removed from the context of a client call
-RELATION_CONTEXT = '_sfirm_directory_relation'
+RELATION_CONTEXT = '_banking_directory_relation'
 #: Context key of copy(): the copy is created archived (S02.2)
-COPY_CONTEXT = '_sfirm_directory_copy'
+COPY_CONTEXT = '_banking_directory_copy'
 
 _CAMT_STATES = {
     'required': Bool(Eval('camt_import')),
@@ -68,28 +68,29 @@ def _external():
 
 
 class Directory(HistoryMixin, ModelSQL, ModelView):
-    __name__ = 'sfirm.directory'
-    __string__ = "SFirm Exchange Directory"
+    __name__ = 'banking.folder'
+    __string__ = "Exchange Folder"
 
     name = fields.Char("Name", required=True)
     active = fields.Boolean(
         "Active", readonly=True,
         help="Changed only with the buttons Archive and Reactivate.")
     companies = fields.Many2Many(
-        'sfirm.directory-company.company', 'directory', 'company',
+        'banking.folder-company.company', 'directory', 'company',
         "Companies", required=True,
         help="The companies whose bank files are exchanged through this "
-        "directory.")
+        "exchange folder.")
     company_parties = fields.Function(fields.Many2Many(
             'party.party', None, None, "Company Parties"),
         'on_change_with_company_parties')
     bank_accounts = fields.Many2Many(
-        'sfirm.directory-bank.account', 'directory', 'bank_account',
+        'banking.folder-bank.account', 'directory', 'bank_account',
         "Bank Accounts",
         domain=[
             ('owners', 'in', Eval('company_parties', [])),
             ],
-        help="Limit the directory to these bank accounts of the companies.\n"
+        help="Limit the exchange folder to these bank accounts of the "
+        "companies.\n"
         "Leave empty for all bank accounts of the companies.")
 
     archived_at = fields.DateTime("Archived at", readonly=True)
@@ -99,16 +100,16 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
     camt_import = fields.Boolean("Import Statements")
     camt_path = fields.Char(
         "Statement Folder (IN_CAMT)", states=_CAMT_STATES,
-        help="Folder where SFirm puts the statements, relative to the root "
-        "of the exchange directories.")
+        help="Folder where the banking software puts the statements, "
+        "relative to the root of the exchange folders.")
     camt_archive_path = fields.Char(
         "Statement Archive Folder", states=_CAMT_STATES,
         help="Folder of Tryton for the imported and ignored files, relative "
-        "to the root; not inside the folders of SFirm.")
+        "to the root; not inside the folders of the banking software.")
     camt_error_path = fields.Char(
         "Statement Error Folder", states=_CAMT_STATES,
         help="Folder of Tryton for duplicates and erroneous files, relative "
-        "to the root; not inside the folders of SFirm.")
+        "to the root; not inside the folders of the banking software.")
     camt_pattern = fields.Char(
         "File Pattern", states=_CAMT_STATES,
         help="Patterns of the statement files, separated by spaces.")
@@ -158,13 +159,14 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
     pain_export = fields.Boolean("Export Payments")
     pain_path = fields.Char(
         "Payment Folder (OUT_PAIN)", states=_PAIN_STATES,
-        help="Folder where SFirm picks up the payment files, relative to "
-        "the root of the exchange directories.")
+        help="Folder where the banking software picks up the payment files, "
+        "relative to the root of the exchange folders.")
     pain_staging_path = fields.Char(
         "Payment Staging Folder", states=_PAIN_STATES,
         help="Folder of Tryton where the payment files are written before "
         "they are exported, relative to the root; on the same share as "
-        "the payment folder, not inside the folders of SFirm.")
+        "the payment folder, not inside the folders of the banking "
+        "software.")
     pain_export_since = fields.DateTime(
         "Export Since", states=_PAIN_STATES,
         help="Only messages created from this time on are prepared and "
@@ -175,23 +177,23 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             'invisible': ~Eval('pain_export'),
             },
         help="The cron exports the payment files that are ready to export.")
-    pain_sfirm_deletes = fields.Boolean(
-        "SFirm Deletes Picked up Files", states={
+    pain_software_deletes = fields.Boolean(
+        "Banking Software Deletes Picked up Files", states={
             'invisible': ~Eval('pain_export'),
             },
-        help="SFirm removes a payment file from the payment folder after "
-        "its import; then the pickup is recognized automatically. "
-        "Otherwise it is confirmed by hand.")
+        help="The banking software removes a payment file from the payment "
+        "folder after its import; then the pickup is recognized "
+        "automatically. Otherwise it is confirmed by hand.")
     pain_pickup_days = fields.Integer(
         "Days until Pickup Warning", states={
             'required': Bool(Eval('pain_export')),
-            'invisible': ~Eval('pain_export') | ~Eval('pain_sfirm_deletes'),
+            'invisible': ~Eval('pain_export') | ~Eval('pain_software_deletes'),
             },
         help="An exported payment file still in the payment folder after "
         "this number of days gives a warning.")
     pain_archive_days = fields.Integer(
         "Days until Archiving", states=_PAIN_STATES,
-        help="Payment files picked up by SFirm are archived automatically "
+        help="Payment files picked up are archived automatically "
         "after this number of days.")
 
     root = fields.Function(fields.Char("Root"), 'get_root')
@@ -296,7 +298,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         return False
 
     @staticmethod
-    def default_pain_sfirm_deletes():
+    def default_pain_software_deletes():
         return False
 
     @staticmethod
@@ -316,7 +318,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         try:
             value = config.root()
         except UserError:
-            value = gettext('account_de_sfirm.msg_root_not_configured')
+            value = gettext('account_banking_folder.msg_root_not_configured')
         return {d.id: value for d in directories}
 
     @classmethod
@@ -377,20 +379,20 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         "At least one direction"
         if not self.camt_import and not self.pain_export:
             raise ValidationError(gettext(
-                    'account_de_sfirm.msg_directory_direction',
+                    'account_banking_folder.msg_directory_direction',
                     directory=self.rec_name))
 
     def check_camt_min_age(self):
         "Minimum age not negative"
         if self.camt_min_age is not None and self.camt_min_age < 0:
             raise ValidationError(gettext(
-                    'account_de_sfirm.msg_directory_camt_min_age'))
+                    'account_banking_folder.msg_directory_camt_min_age'))
 
     def check_camt_archive_days(self):
         "S03 (4.4): days until archiving not negative"
         if self.camt_archive_days is not None and self.camt_archive_days < 0:
             raise ValidationError(gettext(
-                    'account_de_sfirm.msg_directory_camt_archive_days',
+                    'account_banking_folder.msg_directory_camt_archive_days',
                     directory=self.rec_name))
 
     def check_pain_days(self):
@@ -399,7 +401,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             value = getattr(self, name)
             if value is not None and value < 0:
                 raise ValidationError(gettext(
-                        'account_de_sfirm.msg_directory_pain_days',
+                        'account_banking_folder.msg_directory_pain_days',
                         directory=self.rec_name,
                         field=self._field_string(name)))
 
@@ -409,7 +411,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 and not (self.camt_dup_stmt_id or self.camt_dup_sequence
                     or self.camt_dup_to_date)):
             raise ValidationError(gettext(
-                    'account_de_sfirm.msg_directory_duplicate_features',
+                    'account_banking_folder.msg_directory_duplicate_features',
                     directory=self.rec_name))
 
     def _path_items(self):
@@ -434,7 +436,8 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 paths.check_relative(path)
             except paths.PathError as exception:
                 raise ValidationError(gettext(
-                        'account_de_sfirm.' + _PATH_REASONS[exception.code],
+                        'account_banking_folder.'
+                        + _PATH_REASONS[exception.code],
                         path=path,
                         field=self._field_string(name),
                         directory=self.rec_name))
@@ -446,7 +449,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             for other_name, other_path in items[i + 1:]:
                 if paths.nested(path, other_path):
                     raise ValidationError(gettext(
-                            'account_de_sfirm.msg_directory_path_nested',
+                            'account_banking_folder.msg_directory_path_nested',
                             directory=self.rec_name,
                             path=path, field=self._field_string(name),
                             other_path=other_path,
@@ -462,7 +465,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                     for other_name, other_path in other._path_items():
                         if paths.nested(path, other_path):
                             raise ValidationError(gettext(
-                                    'account_de_sfirm'
+                                    'account_banking_folder'
                                     '.msg_directory_path_other',
                                     directory=directory.rec_name,
                                     path=path,
@@ -489,7 +492,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 for other in generic[company]:
                     if other != directory:
                         raise ValidationError(gettext(
-                                'account_de_sfirm.msg_directory_generic',
+                                'account_banking_folder.msg_directory_generic',
                                 directory=directory.rec_name,
                                 company=company.rec_name,
                                 other=other.rec_name))
@@ -506,7 +509,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 for other in owner[account]:
                     if other != directory:
                         raise ValidationError(gettext(
-                                'account_de_sfirm'
+                                'account_banking_folder'
                                 '.msg_directory_bank_account_unique',
                                 directory=directory.rec_name,
                                 account=account.rec_name,
@@ -518,7 +521,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         for account in self.bank_accounts:
             if not parties.intersection(account.owners):
                 raise ValidationError(gettext(
-                        'account_de_sfirm'
+                        'account_banking_folder'
                         '.msg_directory_bank_account_company',
                         directory=self.rec_name,
                         account=account.rec_name))
@@ -539,7 +542,8 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             for directory in cls.browse(directories):
                 if not {c.id for c in directory.companies} <= allowed:
                     raise AccessError(gettext(
-                            'account_de_sfirm.msg_directory_company_access',
+                            'account_banking_folder'
+                            '.msg_directory_company_access',
                             directory=directory.rec_name))
 
     @classmethod
@@ -547,7 +551,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         "D7: the archive fields only through the buttons"
         if _external() and any(n in values for n in ARCHIVE_FIELDS):
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_directory_archive_fields'))
+                    'account_banking_folder.msg_directory_archive_fields'))
 
     @classmethod
     def create(cls, vlist):
@@ -556,7 +560,8 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 if (values.get('active', True) is not True
                         or any(values.get(n) for n in ARCHIVE_FIELDS[1:])):
                     raise AccessError(gettext(
-                            'account_de_sfirm.msg_directory_archive_fields'))
+                            'account_banking_folder'
+                            '.msg_directory_archive_fields'))
         with Transaction().set_context(**{RELATION_CONTEXT: True}):
             directories = super().create(vlist)
         cls.check_companies_access(directories)
@@ -579,7 +584,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         "D7: never delete, archive"
         if directories:
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_directory_delete'))
+                    'account_banking_folder.msg_directory_delete'))
         super().delete(directories)
 
     @classmethod
@@ -594,7 +599,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         default['archived_at'] = now
         default['archived_by'] = Transaction().user
         default['archive_reason'] = lambda data: gettext(
-            'account_de_sfirm.msg_directory_copy_reason',
+            'account_banking_folder.msg_directory_copy_reason',
             directory=data['name'])
         # the protection of the start of operation from the copy on
         default['pain_export_since'] = now
@@ -610,12 +615,12 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
     # Buttons
 
     @classmethod
-    @ModelView.button_action('account_de_sfirm.wizard_directory_check')
+    @ModelView.button_action('account_banking_folder.wizard_directory_check')
     def check_directories(cls, directories):
-        """Opens the dialog Check Directories (S08 F10); in display mode
+        """Opens the dialog Check Folders (S08 F10); in display mode
         the call ends with the message (F9)"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         Run.check_exchange()
 
     @classmethod
@@ -626,7 +631,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         the first run (F9). Returns per directory (directory, run id,
         findings)"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         root = Run.check_exchange()
         xsd_lines = cls.xsd_check_lines()
         result = []
@@ -648,7 +653,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 for text, level in xsd_lines:
                     recorder.step(text, level)
                 recorder.finish(gettext(
-                        'account_de_sfirm.msg_check_summary',
+                        'account_banking_folder.msg_check_summary',
                         count=len(findings), failed=failed))
             result.append((directory, recorder.run_id, findings))
         return result
@@ -660,11 +665,13 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         nothing is locked or written"""
         folder = config.xsd_dir()
         if folder is None:
-            return [(gettext('account_de_sfirm.msg_check_xsd_off'), 'info')]
+            return [(
+                    gettext('account_banking_folder.msg_check_xsd_off'),
+                    'info')]
         schemas, lines = process.xsd_findings()
         if schemas is not None:
             lines.insert(0, (gettext(
-                        'account_de_sfirm.msg_check_xsd_ok',
+                        'account_banking_folder.msg_check_xsd_ok',
                         folder=folder, count=schemas.count,
                         namespaces=', '.join(
                             n or '-' for n in schemas.namespaces) or '-'),
@@ -672,10 +679,10 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         return lines
 
     def _check_line(self, name, path, finding):
-        return gettext('account_de_sfirm.msg_check_line',
+        return gettext('account_banking_folder.msg_check_line',
             field=self._field_string(name), path=path,
             finding=finding or gettext(
-                'account_de_sfirm.msg_check_folder_ok'))
+                'account_banking_folder.msg_check_folder_ok'))
 
     def folder_findings(self, root):
         """(field, path, finding text or None) per folder of the active
@@ -690,7 +697,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 if message is None:
                     message = _PATH_REASONS[exception.code]
                 result.append((name, path, gettext(
-                            'account_de_sfirm.' + message,
+                            'account_banking_folder.' + message,
                             path=path, field=self._field_string(name),
                             directory=self.rec_name)))
                 continue
@@ -700,11 +707,12 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                 code, = codes
                 if code == paths.NO_ACCESS:
                     message = gettext(
-                        'account_de_sfirm.msg_check_no_read_write'
+                        'account_banking_folder.msg_check_no_read_write'
                         if name in READ_PATH_FIELDS
-                        else 'account_de_sfirm.msg_check_no_write')
+                        else 'account_banking_folder.msg_check_no_write')
                 else:
-                    message = gettext('account_de_sfirm.' + _FINDINGS[code])
+                    message = gettext(
+                        'account_banking_folder.' + _FINDINGS[code])
                 result.append((name, path, message))
                 continue
             resolved[name] = target
@@ -715,13 +723,13 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                     resolved['pain_staging_path'], resolved['pain_path']):
                 result = [
                     (n, p, f if n != 'pain_staging_path' else gettext(
-                            'account_de_sfirm.msg_check_other_device',
+                            'account_banking_folder.msg_check_other_device',
                             field=self._field_string('pain_path')))
                     for n, p, f in result]
         return result
 
     @classmethod
-    @ModelView.button_action('account_de_sfirm.wizard_directory_archive')
+    @ModelView.button_action('account_banking_folder.wizard_directory_archive')
     def archive(cls, directories):
         pass
 
@@ -752,7 +760,7 @@ class DirectoryRelationMixin(HistoryMixin):
     def _check_through_directory(cls):
         if not Transaction().context.get(RELATION_CONTEXT):
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_directory_relation'))
+                    'account_banking_folder.msg_directory_relation'))
 
     @classmethod
     def create(cls, vlist):
@@ -762,7 +770,8 @@ class DirectoryRelationMixin(HistoryMixin):
 
     @classmethod
     def write(cls, *args):
-        raise AccessError(gettext('account_de_sfirm.msg_directory_relation'))
+        raise AccessError(
+            gettext('account_banking_folder.msg_directory_relation'))
 
     @classmethod
     def delete(cls, records):
@@ -773,28 +782,30 @@ class DirectoryRelationMixin(HistoryMixin):
 
 
 class DirectoryCompany(DirectoryRelationMixin, ModelSQL):
-    __name__ = 'sfirm.directory-company.company'
-    __string__ = "SFirm Exchange Directory - Company"
+    __name__ = 'banking.folder-company.company'
+    __string__ = "Exchange Folder - Company"
 
     directory = fields.Many2One(
-        'sfirm.directory', "Directory", required=True, ondelete='CASCADE')
+        'banking.folder', "Exchange Folder", required=True,
+        ondelete='CASCADE')
     company = fields.Many2One(
         'company.company', "Company", required=True, ondelete='RESTRICT')
 
 
 class DirectoryBankAccount(DirectoryRelationMixin, ModelSQL):
-    __name__ = 'sfirm.directory-bank.account'
-    __string__ = "SFirm Exchange Directory - Bank Account"
+    __name__ = 'banking.folder-bank.account'
+    __string__ = "Exchange Folder - Bank Account"
 
     directory = fields.Many2One(
-        'sfirm.directory', "Directory", required=True, ondelete='CASCADE')
+        'banking.folder', "Exchange Folder", required=True,
+        ondelete='CASCADE')
     bank_account = fields.Many2One(
         'bank.account', "Bank Account", required=True, ondelete='RESTRICT')
 
 
 class DirectoryStatementRule(metaclass=PoolMeta):
     "Only with account_statement_rule (extras_depend)"
-    __name__ = 'sfirm.directory'
+    __name__ = 'banking.folder'
 
     camt_apply_rules = fields.Boolean(
         "Apply Statement Rules", states={
@@ -808,25 +819,25 @@ class DirectoryStatementRule(metaclass=PoolMeta):
 
 
 class DirectoryArchiveStart(ModelView):
-    __name__ = 'sfirm.directory.archive.start'
-    __string__ = "Archive SFirm Exchange Directory"
+    __name__ = 'banking.folder.archive.start'
+    __string__ = "Archive Exchange Folder"
 
     directories = fields.Many2Many(
-        'sfirm.directory', None, None, "Directories", readonly=True)
+        'banking.folder', None, None, "Exchange Folders", readonly=True)
     reason = fields.Text("Reason", required=True)
     confirm = fields.Boolean(
-        "Yes, archive the directories",
-        help="Archived directories are not processed any more; their "
-        "folders can be used by other directories.")
+        "Yes, archive the exchange folders",
+        help="Archived exchange folders are not processed any more; their "
+        "folders can be used by other exchange folders.")
 
 
 class DirectoryArchive(Wizard):
     "Archive exchange directories with confirmation and reason (D7)"
-    __name__ = 'sfirm.directory.archive'
+    __name__ = 'banking.folder.archive'
 
     start = StateView(
-        'sfirm.directory.archive.start',
-        'account_de_sfirm.directory_archive_start_view_form', [
+        'banking.folder.archive.start',
+        'account_banking_folder.directory_archive_start_view_form', [
             Button("Cancel", 'end', 'tryton-cancel'),
             Button("Archive", 'archive', 'tryton-ok', default=True,
                 states={
@@ -845,12 +856,12 @@ class DirectoryArchive(Wizard):
     def transition_archive(self):
         pool = Pool()
         ModelAccess = pool.get('ir.model.access')
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         # the server checks confirmation and reason again
         reason = (self.start.reason or '').strip()
         if not self.start.confirm or not reason:
             raise UserError(gettext(
-                    'account_de_sfirm.msg_directory_archive_reason'))
+                    'account_banking_folder.msg_directory_archive_reason'))
         ModelAccess.check(Directory.__name__, 'write')
         directories = [d for d in self.records if d.active]
         Directory.check_companies_access(directories)
@@ -867,30 +878,30 @@ class DirectoryArchive(Wizard):
 
 
 class DirectoryCheckResult(ModelView):
-    __name__ = 'sfirm.directory.check.result'
-    __string__ = "Check SFirm Exchange Directories"
+    __name__ = 'banking.folder.check.result'
+    __string__ = "Check Exchange Folders"
 
     result = fields.Text("Result", readonly=True)
     runs = fields.Many2Many(
-        'sfirm.run', None, None, "Runs", readonly=True,
+        'banking.run', None, None, "Runs", readonly=True,
         help="The runs of the check with all steps.")
 
 
 class DirectoryCheck(Wizard):
-    """Check Directories with result dialog (S08 F10): one run per
+    """Check Folders with result dialog (S08 F10): one run per
     directory, the result of all selected directories on one page"""
-    __name__ = 'sfirm.directory.check'
+    __name__ = 'banking.folder.check'
 
     start = StateTransition()
     result = StateView(
-        'sfirm.directory.check.result',
-        'account_de_sfirm.directory_check_result_view_form', [
+        'banking.folder.check.result',
+        'account_banking_folder.directory_check_result_view_form', [
             Button("OK", 'end', 'tryton-ok', default=True),
             ])
 
     def transition_start(self):
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         paragraphs = []
         runs = []
         for directory, run_id, findings in Directory.check_folders(
@@ -898,23 +909,24 @@ class DirectoryCheck(Wizard):
             failed = [f for f in findings if f[2]]
             if failed:
                 head = gettext(
-                    'account_de_sfirm.msg_check_failed',
+                    'account_banking_folder.msg_check_failed',
                     directory=directory.rec_name, count=len(failed))
             else:
                 head = gettext(
-                    'account_de_sfirm.msg_check_ok',
+                    'account_banking_folder.msg_check_ok',
                     directory=directory.rec_name)
             lines = [head]
             lines.extend(
                 '- ' + directory._check_line(*f) for f in findings)
-            lines.append(gettext('account_de_sfirm.msg_check_run', run=run_id))
+            lines.append(gettext(
+                    'account_banking_folder.msg_check_run', run=run_id))
             paragraphs.append('\n'.join(lines))
             runs.append(run_id)
             logger.info(
-                "check of exchange directory %s: %s folder(s) with findings "
+                "check of exchange folder %s: %s folder(s) with findings "
                 "(run %s)", directory.id, len(failed), run_id)
         # S11 (F7): the XSD folder once for all directories
-        lines = [gettext('account_de_sfirm.msg_check_xsd_head')]
+        lines = [gettext('account_banking_folder.msg_check_xsd_head')]
         lines.extend('- ' + t for t, _ in Directory.xsd_check_lines())
         paragraphs.append('\n'.join(lines))
         self.result.result = '\n\n'.join(paragraphs)

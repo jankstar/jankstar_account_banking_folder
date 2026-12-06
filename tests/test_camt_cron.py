@@ -1,9 +1,9 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Cron of the statement files (working paper S03.1); mixed into
-AccountDeSfirmTestCase together with CamtTestMixin. The cron of a test has
-the companies of the test as filter, so it processes only the exchange
+AccountBankingFolderTestCase together with CamtTestMixin. The cron of a test
+has the companies of the test as filter, so it processes only the exchange
 directories of the test; folders only in temporary directories, invented
 test data only."""
 import datetime
@@ -13,17 +13,17 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from trytond.modules.account_de_sfirm.camt import camt_file
-from trytond.modules.account_de_sfirm.core import files, lock
-from trytond.modules.account_de_sfirm.tasks.cron import CAMT_METHOD
-from trytond.modules.account_de_sfirm.tests import camt_data
+from trytond.modules.account_banking_folder.camt import camt_file
+from trytond.modules.account_banking_folder.core import files, lock
+from trytond.modules.account_banking_folder.tasks.cron import CAMT_METHOD
+from trytond.modules.account_banking_folder.tests import camt_data
 from trytond.pool import Pool
 from trytond.tests.test_tryton import with_transaction
 from trytond.transaction import Transaction, without_check_access
 
-LOGGER = 'trytond.modules.account_de_sfirm'
+LOGGER = 'trytond.modules.account_banking_folder'
 STATEMENT = 'account_statement.group_statement'
-CRON_LABEL = "Process Statements from SFirm (camt)"
+CRON_LABEL = "Process Statements from the Banking Software (camt)"
 
 
 class CamtCronTestMixin:
@@ -76,7 +76,8 @@ class CamtCronTestMixin:
         pool = Pool()
         ModelData = pool.get('ir.model.data')
         Cron = pool.get('ir.cron')
-        cron = Cron(ModelData.get_id('account_de_sfirm', 'cron_process_camt'))
+        cron = Cron(ModelData.get_id(
+                'account_banking_folder', 'cron_process_camt'))
         self.assertFalse(cron.active)
         self.assertEqual(cron.companies, ())
         self.assertEqual(
@@ -89,7 +90,7 @@ class CamtCronTestMixin:
         self.assertIn(CAMT_METHOD, dict(
                 pool.get('res.user').get_notifications()))
 
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         with tempfile.TemporaryDirectory() as root, self.exchange(root):
             with self.assertLogs(LOGGER, 'DEBUG'):
                 feedbacks = CamtFile.process_directories([], trigger='cron')
@@ -100,7 +101,7 @@ class CamtCronTestMixin:
         self.assertEqual(
             (run.direction, run.trigger, run.state, run.summary),
             ('camt', 'cron_manual', 'done',
-                "No active exchange directory with statement import."))
+                "No active exchange folder with statement import."))
 
     @with_transaction()
     def test_camt_cron_process(self):
@@ -109,7 +110,7 @@ class CamtCronTestMixin:
         manual"""
         from .test_module import commit
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         with tempfile.TemporaryDirectory() as root:
             directory, ((company, journal, _, iban),) = self.camt_setup(root)
             cron = self.camt_cron([company])
@@ -158,7 +159,7 @@ class CamtCronTestMixin:
         never archived automatically"""
         from .test_module import commit
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         with tempfile.TemporaryDirectory() as root:
             directory, ((company, _, _, iban),) = self.camt_setup(
                 root, camt_auto_import=True, camt_archive_days=2)
@@ -205,7 +206,7 @@ class CamtCronTestMixin:
                 run.history)
 
             # grace period 0: archived in the same run as the import
-            pool.get('sfirm.directory').write(
+            pool.get('banking.folder').write(
                 [directory], {'camt_archive_days': 0})
             self.put(root, directory, 'f.xml', camt_data.camt_xml(
                     [camt_data.statement(iban)]))
@@ -214,7 +215,7 @@ class CamtCronTestMixin:
                 self.tick(cron)
             f = self.entries(directory, filename='f.xml')[0]
             self.assertEqual(f.state, 'archived')
-            self.assertEqual(f.statements[0].sfirm_file, f)
+            self.assertEqual(f.statements[0].banking_file, f)
 
     @with_transaction()
     def test_camt_cron_directories(self):
@@ -223,11 +224,11 @@ class CamtCronTestMixin:
         directory does not stop the other (N-03)"""
         from .test_module import commit, unique
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         with tempfile.TemporaryDirectory() as root:
             shared, ((company1, _, _, iban1), (company2, _, _, _)) = (
                 self.camt_setup(root, companies=2))
-            company3 = self.camt_company("SFirm camt 3")
+            company3 = self.camt_company("Banking camt 3")
             _, _, iban2 = self.statement_journal(company3)
             single = self.create_directory(
                 [company3], unique('Camt'), camt_min_age=0)
@@ -299,7 +300,7 @@ class CamtCronTestMixin:
         from .test_module import commit, create_user, unique
         with tempfile.TemporaryDirectory() as root:
             directory, ((company, _, _, iban),) = self.camt_setup(root)
-            other = self.camt_company("SFirm other")
+            other = self.camt_company("Banking other")
             subscriber = create_user(unique('sub'), [company], [STATEMENT])
             foreign = create_user(unique('sub'), [other], [STATEMENT])
             silent = create_user(unique('silent'), [company], [STATEMENT])
@@ -320,7 +321,7 @@ class CamtCronTestMixin:
                     notification.description,
                     "%s: new: 1, to import: 1" % directory.name)
                 self.assertEqual(notification.icon, 'tryton-warning')
-                self.assertEqual(notification.model, 'sfirm.camt.file')
+                self.assertEqual(notification.model, 'banking.statement.file')
                 self.assertEqual(json.loads(notification.records), [entry.id])
                 self.assertEqual(self.notifications(foreign), [])
                 self.assertEqual(self.notifications(silent), [])
@@ -353,7 +354,7 @@ class CamtCronTestMixin:
                 self.tick(cron, manual=True)
                 self.assertEqual(len(self.notifications(subscriber)), 2)
                 notification = self.notifications(None)[-1]
-                self.assertEqual(notification.model, 'sfirm.camt.file')
+                self.assertEqual(notification.model, 'banking.statement.file')
                 self.assertEqual(
                     json.loads(notification.records),
                     [self.entries(directory)[-1].id])
@@ -362,9 +363,10 @@ class CamtCronTestMixin:
     def test_camt_cron_display_mode(self):
         """S03.1, D10: with exchange off or without root the job ends at once
         without run, notification and ir.error; one line in the log"""
-        from .test_module import create_user, sfirm_settings, snapshot, unique
+        from .test_module import (
+            banking_settings, create_user, snapshot, unique)
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         Error = pool.get('ir.error')
         with tempfile.TemporaryDirectory() as root:
             directory, ((company, _, _, iban),) = self.camt_setup(root)
@@ -377,7 +379,7 @@ class CamtCronTestMixin:
             runs, errors = Run.search_count([]), Error.search_count([])
             for exchange, roots in [('False', root), ('True', None)]:
                 with self.subTest(exchange=exchange, roots=roots), \
-                        sfirm_settings(roots=roots, exchange=exchange):
+                        banking_settings(roots=roots, exchange=exchange):
                     for manual in [False, True]:
                         logs = self.tick(cron, manual=manual)
                         self.assertEqual(len(logs.records), 1)
@@ -427,7 +429,7 @@ class CamtCronTestMixin:
         the cron; an old run left Running becomes Aborted"""
         from .test_module import commit
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         with tempfile.TemporaryDirectory() as root:
             directory, ((company, _, _, iban),) = self.camt_setup(
                 root, camt_auto_import=True)

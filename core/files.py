@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """File functions of the exchange directories (working paper S03 ch. 4.2,
@@ -56,8 +56,8 @@ RENAMED = 'renamed'
 STAGED_MISSING = 'staged_missing'
 #: the staging file differs from the expected checksum: nothing renamed
 STAGED_CHANGED = 'staged_changed'
-#: own temporary name: .<name>.sfirm-<key>.tmp
-_TEMP_NAME = re.compile(r'^\.(?P<name>.+)\.sfirm-(?P<key>\d+)\.tmp$')
+#: own temporary name: .<name>.banking-<key>.tmp
+_TEMP_NAME = re.compile(r'^\.(?P<name>.+)\.banking-(?P<key>\d+)\.tmp$')
 
 
 class FileLocked(OSError):
@@ -203,7 +203,7 @@ def unique_name(folder, name, reserved=()):
 
 def temp_name(name, key):
     "Own temporary name of a copy in the target folder (hidden, D6 (3))"
-    return '.%s.sfirm-%s.tmp' % (name, key)
+    return '.%s.banking-%s.tmp' % (name, key)
 
 
 def _fsync_folder(folder):

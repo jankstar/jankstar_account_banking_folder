@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Extension of account.statement (working paper S03 ch. 4.5): the camt
@@ -24,8 +24,8 @@ class Statement(metaclass=PoolMeta):
         help="Stmt/Acct/Id/IBAN without spaces, upper case.")
     camt_to_date = fields.Date(
         "camt To Date", readonly=True, help="Stmt/FrToDt/ToDtTm (date).")
-    sfirm_file = fields.Many2One(
-        'sfirm.camt.file', "SFirm Statement File", readonly=True,
+    banking_file = fields.Many2One(
+        'banking.statement.file', "Statement File", readonly=True,
         ondelete='RESTRICT')
 
     @classmethod
@@ -41,8 +41,8 @@ class Statement(metaclass=PoolMeta):
                     where=table.camt_account_number != Null),
                 Index(
                     table,
-                    (table.sfirm_file, Index.Range()),
-                    where=table.sfirm_file != Null),
+                    (table.banking_file, Index.Range()),
+                    where=table.banking_file != Null),
                 })
 
     @classmethod
@@ -50,6 +50,6 @@ class Statement(metaclass=PoolMeta):
         default = default.copy() if default is not None else {}
         for name in [
                 'camt_message_id', 'camt_sequence_number',
-                'camt_account_number', 'camt_to_date', 'sfirm_file']:
+                'camt_account_number', 'camt_to_date', 'banking_file']:
             default.setdefault(name, None)
         return super().copy(statements, default=default)

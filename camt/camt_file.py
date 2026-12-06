@@ -1,8 +1,8 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
-"""Statement files sfirm.camt.file (working paper S03, D8): every file in
-IN_CAMT gets an entry with a state; each step is a function of its own,
+"""Statement files banking.statement.file (working paper S03, D8): every
+file in IN_CAMT gets an entry with a state; each step is a function of its own,
 started from the list for one or several entries. Per exchange directory a
 run (S08) under the advisory lock of the directory and camt (D6); one
 transaction per entry and step, file actions only after the commit
@@ -30,7 +30,7 @@ from ..core.process import (  # noqa: F401
 from ..log.run import LockedMixin
 from . import documents
 
-logger = logging.getLogger('trytond.modules.account_de_sfirm')
+logger = logging.getLogger('trytond.modules.account_banking_folder')
 
 #: 4.1
 STATES = [
@@ -90,7 +90,7 @@ FUNCTIONS = [
 #: S11.1 (F11): Reprocess also from this state with an XSD deviation
 XSD_REPROCESS_STATE = 'checked'
 #: S03.1 (F9): cron method of the statement files
-CRON_METHOD = 'sfirm.camt.file|cron_process_camt'
+CRON_METHOD = 'banking.statement.file|cron_process_camt'
 #: states each function works on (4.2)
 FUNCTION_STATES = {
     'check': ['new'],
@@ -124,18 +124,18 @@ _NOT_READY = {
 class CamtFile(
         SystemMixin, process.ProcessMixin, XsdMixin, HistoryMixin, ModelSQL,
         ModelView):
-    __name__ = 'sfirm.camt.file'
-    __string__ = "SFirm Statement File"
+    __name__ = 'banking.statement.file'
+    __string__ = "Statement File"
     _rec_name = 'filename'
-    _msg_access = 'account_de_sfirm.msg_camt_access'
+    _msg_access = 'account_banking_folder.msg_camt_access'
 
     directory = fields.Many2One(
-        'sfirm.directory', "Exchange Directory", required=True,
+        'banking.folder', "Exchange Folder", required=True,
         readonly=True, ondelete='RESTRICT')
     companies = fields.Many2Many(
-        'sfirm.camt.file-company.company', 'file', 'company', "Companies",
-        readonly=True,
-        help="Until the assignment the companies of the exchange directory, "
+        'banking.statement.file-company.company', 'file', 'company',
+        "Companies", readonly=True,
+        help="Until the assignment the companies of the exchange folder, "
         "then the company of the statements.")
     company = fields.Many2One(
         'company.company', "Company", readonly=True, ondelete='RESTRICT',
@@ -174,12 +174,13 @@ class CamtFile(
         "Moved at", readonly=True,
         help="When the file left IN_CAMT.")
     statements = fields.One2Many(
-        'account.statement', 'sfirm_file', "Statements", readonly=True)
+        'account.statement', 'banking_file', "Statements", readonly=True)
     processing_state = fields.Function(fields.Selection(
             PROCESSING_STATES, "Processing State", sort=False),
         'get_processing_state')
     runs = fields.Many2Many(
-        'sfirm.run-sfirm.camt.file', 'file', 'run', "Runs", readonly=True)
+        'banking.run-banking.statement.file', 'file', 'run', "Runs",
+        readonly=True)
     exchange_enabled = fields.Function(
         fields.Boolean("File Exchange"), 'get_exchange_enabled')
 
@@ -322,13 +323,14 @@ class CamtFile(
         cls.execute('archive', records)
 
     @classmethod
-    @ModelView.button_action('account_de_sfirm.wizard_camt_file_discard')
+    @ModelView.button_action('account_banking_folder.wizard_camt_file_discard')
     def discard(cls, records):
         "Checked, Ready to Import, Error -> Discarded, with reason"
         cls.check_exchange()
 
     @classmethod
-    @ModelView.button_action('account_de_sfirm.wizard_camt_file_reprocess')
+    @ModelView.button_action(
+        'account_banking_folder.wizard_camt_file_reprocess')
     def reprocess(cls, records):
         "Error, Ignored, Discarded -> again from the step with the error"
         cls.check_exchange()
@@ -362,9 +364,9 @@ class CamtFile(
 
     @classmethod
     def cron_process_camt(cls, companies=None):
-        """S03.1 cron "Process Statements from SFirm (camt)" (F9): all active
-        exchange directories with statement import, restricted to the
-        companies of the job if it has any; one call per tick (ir.cron
+        """S03.1 cron "Process Statements from the Banking Software (camt)"
+        (F9): all active exchange directories with statement import, restricted
+        to the companies of the job if it has any; one call per tick (ir.cron
         run_once of tasks/cron.py). Display mode (D10): ends at once without
         run and without error, one line in the server log."""
         if cls._cron_display_mode(CRON_METHOD):
@@ -378,7 +380,7 @@ class CamtFile(
         companies only those with at least one of them (D4). The system
         processes all entries (F11), so without the record rules."""
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         domain = [('camt_import', '=', True)]
         if companies:
             domain.append(('companies', 'in', list(companies)))
@@ -395,20 +397,20 @@ class CamtFile(
         An error in one directory does not stop the others (N-03). Without
         directory one run without directory (L3). Notification (F5): for
         the scheduler to the subscribers of the job per directory, by hand
-        to the user. Basis of "Run SFirm Exchange" (S05 F8). Returns the
+        to the user. Basis of "Run Banking Exchange" (S05 F8). Returns the
         feedback per directory."""
         return cls._process_directories(
             directories, 'process', trigger,
-            'account_de_sfirm.msg_camt_no_directory')
+            'account_banking_folder.msg_camt_no_directory')
 
 
 class CamtFileCompany(SystemMixin, HistoryMixin, ModelSQL):
-    __name__ = 'sfirm.camt.file-company.company'
-    __string__ = "SFirm Statement File - Company"
+    __name__ = 'banking.statement.file-company.company'
+    __string__ = "Statement File - Company"
     _delete_internal = True
 
     file = fields.Many2One(
-        'sfirm.camt.file', "Statement File", required=True,
+        'banking.statement.file', "Statement File", required=True,
         ondelete='CASCADE')
     company = fields.Many2One(
         'company.company', "Company", required=True, ondelete='RESTRICT')
@@ -416,21 +418,21 @@ class CamtFileCompany(SystemMixin, HistoryMixin, ModelSQL):
 
 class RunCamtFile(LockedMixin, ModelSQL):
     "F12: entries a run has processed; protected like the run"
-    __name__ = 'sfirm.run-sfirm.camt.file'
-    __string__ = "SFirm Run - Statement File"
+    __name__ = 'banking.run-banking.statement.file'
+    __string__ = "Banking Run - Statement File"
 
     run = fields.Many2One(
-        'sfirm.run', "Run", required=True, ondelete='CASCADE')
+        'banking.run', "Run", required=True, ondelete='CASCADE')
     file = fields.Many2One(
-        'sfirm.camt.file', "Statement File", required=True,
+        'banking.statement.file', "Statement File", required=True,
         ondelete='CASCADE')
 
 
 class Run(metaclass=PoolMeta):
-    __name__ = 'sfirm.run'
+    __name__ = 'banking.run'
 
     camt_files = fields.Many2Many(
-        'sfirm.run-sfirm.camt.file', 'run', 'file', "Statement Files",
+        'banking.run-banking.statement.file', 'run', 'file', "Statement Files",
         readonly=True)
 
     @classmethod
@@ -442,31 +444,31 @@ class Run(metaclass=PoolMeta):
 class Feedback(process.Feedback):
     """Entries for the notification of the user (F5): new files,
     duplicates, errors, refused runs"""
-    _model = 'sfirm.camt.file'
-    _msg_notify = 'account_de_sfirm.msg_camt_notify'
-    _msg_notify_label = 'account_de_sfirm.msg_camt_notify_label'
-    _msg_notify_directory = 'account_de_sfirm.msg_camt_notify_directory'
+    _model = 'banking.statement.file'
+    _msg_notify = 'account_banking_folder.msg_camt_notify'
+    _msg_notify_label = 'account_banking_folder.msg_camt_notify_label'
+    _msg_notify_directory = 'account_banking_folder.msg_camt_notify_directory'
     #: S05.3 (F16): imported (check and post), Ready to Import without
     #: Import Automatically
-    _msg_part_done = 'account_de_sfirm.msg_notify_imported'
-    _msg_part_action = 'account_de_sfirm.msg_notify_to_import'
+    _msg_part_done = 'account_banking_folder.msg_notify_imported'
+    _msg_part_action = 'account_banking_folder.msg_notify_to_import'
 
 
 class Processor(process.Processor):
     """One run of a function for one exchange directory (not a model)"""
     direction = 'camt'
-    model = 'sfirm.camt.file'
+    model = 'banking.statement.file'
     action_state = 'ready'
     auto_field = 'camt_auto_import'
     done_state = 'imported'
-    relation = 'sfirm.run-sfirm.camt.file'
+    relation = 'banking.run-banking.statement.file'
     enabled_field = 'camt_import'
     folder_fields = ('camt_path', 'camt_archive_path', 'camt_error_path')
     function_states = FUNCTION_STATES
     review_states = REVIEW_STATES
-    _msg_locked = 'account_de_sfirm.msg_camt_locked'
-    _msg_inactive = 'account_de_sfirm.msg_camt_directory_inactive'
-    _msg_xsd_held = 'account_de_sfirm.msg_camt_xsd_held'
+    _msg_locked = 'account_banking_folder.msg_camt_locked'
+    _msg_inactive = 'account_banking_folder.msg_camt_directory_inactive'
+    _msg_xsd_held = 'account_banking_folder.msg_camt_xsd_held'
     xsd_hold_state = 'checked'
 
     def _source(self, entry):
@@ -479,11 +481,11 @@ class Processor(process.Processor):
             return files.read_exclusive(self._source(entry))
         except FileNotFoundError:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_camt_file_missing',
+                    'account_banking_folder.msg_camt_file_missing',
                     path=entry.source_path), 'error')
         except files.FileLocked:
             return Outcome(skipped=True, not_ready=True, text=gettext(
-                    'account_de_sfirm.' + _NOT_READY[files.LOCKED]))
+                    'account_banking_folder.' + _NOT_READY[files.LOCKED]))
 
     # Process (S03.1, cron)
 
@@ -516,7 +518,7 @@ class Processor(process.Processor):
         if entry.state != 'imported':
             return Outcome(skipped=True)
         return Outcome('archived', gettext(
-                'account_de_sfirm.msg_camt_archived_due', days=days),
+                'account_banking_folder.msg_camt_archived_due', days=days),
             values={'archived_at': process.now()})
 
     # Collect (– -> New)
@@ -533,7 +535,7 @@ class Processor(process.Processor):
         """Files in IN_CAMT by pattern, not recursive, without hidden
         files; a file with an open entry or a pending move is known"""
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         directory = self.directory
         folder = self.folders['camt_path']
         names = files.list_files(
@@ -568,10 +570,11 @@ class Processor(process.Processor):
             created.append(entry_id)
             self.collected += 1
             self.recorder.step(gettext(
-                    'account_de_sfirm.msg_camt_collected', file=name))
+                    'account_banking_folder.msg_camt_collected', file=name))
         self.feedback.new.extend(created)
         if not created:
-            self.recorder.step(gettext('account_de_sfirm.msg_camt_no_files'))
+            self.recorder.step(
+                gettext('account_banking_folder.msg_camt_no_files'))
         return created
 
     # Check (New -> Checked / Ignored / Duplicate / Error)
@@ -580,7 +583,7 @@ class Processor(process.Processor):
         """Readiness with two measurements in one pass (F4: one wait for
         all entries), then each entry in its own transaction"""
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         first = {}
         with self._transaction(), without_check_access():
             for entry in CamtFile.browse(ids):
@@ -609,28 +612,28 @@ class Processor(process.Processor):
             result = files.second_check(first, second)
         if result == files.MISSING:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_camt_file_missing',
+                    'account_banking_folder.msg_camt_file_missing',
                     path=entry.source_path), 'error')
         if result != files.READY:
             return Outcome(skipped=True, not_ready=True, text=gettext(
-                    'account_de_sfirm.' + _NOT_READY[result]))
+                    'account_banking_folder.' + _NOT_READY[result]))
         data = self._read_file(entry)
         if isinstance(data, Outcome):
             return data
         if len(data) != second[0]:
             return Outcome(skipped=True, not_ready=True, text=gettext(
-                    'account_de_sfirm.' + _NOT_READY[files.CHANGING]))
+                    'account_banking_folder.' + _NOT_READY[files.CHANGING]))
         if documents.is_zip(data):
             # S11 (F8, D18): a ZIP file is not opened
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_camt_zip'), 'error')
+                    'account_banking_folder.msg_camt_zip'), 'error')
         try:
             docs = documents.analyse_file(data, entry.filename)
         except documents.DocumentError as exception:
             if (exception.code == documents.MALFORMED
                     and files.age(second) < files.MALFORMED_AGE):
                 return Outcome(skipped=True, not_ready=True, text=gettext(
-                        'account_de_sfirm.msg_camt_not_ready_malformed'))
+                        'account_banking_folder.msg_camt_not_ready_malformed'))
             return Outcome('error', self._document_error(exception), 'error')
         file_format, = {d['format'] for d in docs}
         statements = [s for d in docs for s in d['statements']]
@@ -652,19 +655,19 @@ class Processor(process.Processor):
         check = self.xsd_check(data)
         if not getattr(self.directory, FORMAT_FIELDS[file_format]):
             return self.xsd_outcome('ignored', check, values, gettext(
-                    'account_de_sfirm.msg_camt_ignored',
+                    'account_banking_folder.msg_camt_ignored',
                     format=dict(FILE_FORMATS)[file_format]), 'info')
         duplicate = self._duplicate_file(entry, values['sha256'])
         if duplicate:
             return self.xsd_outcome('duplicate', check, values, gettext(
-                    'account_de_sfirm.msg_camt_duplicate_file',
+                    'account_banking_folder.msg_camt_duplicate_file',
                     other=duplicate.rec_name, id=duplicate.id,
                     state=duplicate.state_string), 'warning')
         return self.xsd_outcome('checked', check, values)
 
     def _document_error(self, exception):
         return gettext(
-            'account_de_sfirm.' + _DOCUMENT_ERRORS[exception.code],
+            'account_banking_folder.' + _DOCUMENT_ERRORS[exception.code],
             name=exception.name, detail=exception.detail)
 
     def _duplicate_file(self, entry, checksum):
@@ -674,11 +677,11 @@ class Processor(process.Processor):
         to Import); not Error, Discarded, Ignored, Duplicate, also not when
         archived"""
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         Statement = pool.get('account.statement')
         statement = Statement.__table__()
         with_statements = statement.select(
-            statement.sfirm_file, where=statement.sfirm_file != Null)
+            statement.banking_file, where=statement.banking_file != Null)
         others = CamtFile.search([
                 ('directory', '=', entry.directory.id),
                 ('sha256', '=', checksum),
@@ -704,7 +707,7 @@ class Processor(process.Processor):
         checked one"""
         if files.sha256(data) != entry.sha256:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_camt_file_changed',
+                    'account_banking_folder.msg_camt_file_changed',
                     path=entry.source_path), 'error',
                 values={'error_step': 'check'})
         try:
@@ -730,7 +733,7 @@ class Processor(process.Processor):
             return assignment
         company, _ = assignment
         return Outcome('ready', gettext(
-                'account_de_sfirm.msg_camt_assigned',
+                'account_banking_folder.msg_camt_assigned',
                 company=company.rec_name), values=self._company_values(
                 entry, company))
 
@@ -756,14 +759,14 @@ class Processor(process.Processor):
         statements = [s for d in docs for s in d['statements']]
         if not statements:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_camt_no_statement'), 'error')
+                    'account_banking_folder.msg_camt_no_statement'), 'error')
         journals = []
         companies = set()
         for statement in statements:
             number = statement['account_number']
             if not number:
                 return Outcome('error', gettext(
-                        'account_de_sfirm.msg_camt_no_account',
+                        'account_banking_folder.msg_camt_no_account',
                         statement=statement['id'] or '-'), 'error')
             found = []
             for company in directory.companies:
@@ -774,11 +777,11 @@ class Processor(process.Processor):
                     found.append(journal)
             if not found:
                 return Outcome('error', gettext(
-                        'account_de_sfirm.msg_camt_no_journal',
+                        'account_banking_folder.msg_camt_no_journal',
                         account=number), 'error')
             if len(found) > 1:
                 return Outcome('error', gettext(
-                        'account_de_sfirm.msg_camt_several_journals',
+                        'account_banking_folder.msg_camt_several_journals',
                         account=number,
                         companies=', '.join(
                             j.company.rec_name for j in found)), 'error')
@@ -786,14 +789,14 @@ class Processor(process.Processor):
             if (directory.bank_accounts
                     and journal.bank_account not in directory.bank_accounts):
                 return Outcome('error', gettext(
-                        'account_de_sfirm.msg_camt_bank_account',
+                        'account_banking_folder.msg_camt_bank_account',
                         account=number, directory=directory.rec_name),
                     'error')
             journals.append(journal)
             companies.add(journal.company)
         if len(companies) > 1:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_camt_several_companies',
+                    'account_banking_folder.msg_camt_several_companies',
                     companies=', '.join(
                         sorted(c.rec_name for c in companies))), 'error')
         company, = companies
@@ -827,7 +830,7 @@ class Processor(process.Processor):
             for key, field in features:
                 if statement[key] is None:
                     return Outcome('error', gettext(
-                            'account_de_sfirm.msg_camt_feature_missing',
+                            'account_banking_folder.msg_camt_feature_missing',
                             feature=self._feature_string(key),
                             statement=statement['id'] or '-',
                             account=statement['account_number']), 'error')
@@ -835,7 +838,7 @@ class Processor(process.Processor):
             found.extend(Statement.search(domain, order=[('id', 'ASC')]))
         if found:
             return Outcome('duplicate', gettext(
-                    'account_de_sfirm.msg_camt_duplicate_statement',
+                    'account_banking_folder.msg_camt_duplicate_statement',
                     statements=', '.join(
                         '%s (%s)' % (s.rec_name, s.id) for s in found)),
                 'warning')
@@ -843,7 +846,7 @@ class Processor(process.Processor):
 
     def _feature_string(self, key):
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         name = {k: d for d, k, _ in DUPLICATE_FEATURES}[key]
         return Directory.fields_get([name])[name]['string']
 
@@ -884,14 +887,14 @@ class Processor(process.Processor):
                     or any(c.name != (e['id'] or c.name)
                         for c, e in zip(created, expected))):
                 raise UserError(gettext(
-                        'account_de_sfirm.msg_camt_import_mismatch',
+                        'account_banking_folder.msg_camt_import_mismatch',
                         expected=len(expected), created=len(created)))
             for statement, values in zip(created, expected):
                 statement.camt_message_id = doc['message_id']
                 statement.camt_sequence_number = values['sequence']
                 statement.camt_account_number = values['account_number']
                 statement.camt_to_date = values['to_date']
-                statement.sfirm_file = entry
+                statement.banking_file = entry
             Statement.save(created)
             statements.extend(created)
         if (statements and getattr(self.directory, 'camt_apply_rules', False)
@@ -901,7 +904,7 @@ class Processor(process.Processor):
         values.update(self._target_values(entry, 'camt_archive_path'))
         values['imported_at'] = process.now()
         text = gettext(
-            'account_de_sfirm.msg_camt_imported', count=len(statements),
+            'account_banking_folder.msg_camt_imported', count=len(statements),
             company=company.rec_name)
         return Outcome('imported', text, values=values, move=True)
 
@@ -941,7 +944,7 @@ class Processor(process.Processor):
         source = self._source(entry)
         if not os.path.lexists(source):
             values['message'] = gettext(
-                'account_de_sfirm.msg_camt_archive_missing',
+                'account_banking_folder.msg_camt_archive_missing',
                 path=entry.source_path)
             return Outcome('archived', values['message'], 'warning',
                 values=values)
@@ -954,7 +957,7 @@ class Processor(process.Processor):
         """target_path for the move after the commit: a name not used in
         the folder nor reserved by a pending move (F-CAMT-17)"""
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         relative = getattr(self.directory, folder_field)
         folder = self.folders[folder_field]
         pending = CamtFile.search([
@@ -979,7 +982,7 @@ class Processor(process.Processor):
         """Copy with a temporary name, fsync, check size and SHA-256,
         rename, remove the unchanged original; repeatable after an abort"""
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         with self._transaction(), without_check_access():
             entry = CamtFile(entry_id)
             name = entry.filename
@@ -1001,10 +1004,10 @@ class Processor(process.Processor):
                     entry_id, expected=expected)
         except (OSError, paths.PathError) as exception:
             logger.critical(
-                "SFirm statement file %s: move of %s to %s failed: %s",
+                "statement file %s: move of %s to %s failed: %s",
                 entry_id, source_path, target_path, exception)
             self.recorder.step(gettext(
-                    'account_de_sfirm.msg_camt_move_failed', file=name,
+                    'account_banking_folder.msg_camt_move_failed', file=name,
                     target=target_path, error=exception), 'error')
             self.feedback.error.append(entry_id)
             self.results[entry_id] = 'error'
@@ -1013,33 +1016,33 @@ class Processor(process.Processor):
         level, text = 'info', None
         if result == files.MOVED:
             text = gettext(
-                'account_de_sfirm.msg_camt_moved', file=name,
+                'account_banking_folder.msg_camt_moved', file=name,
                 target=target_path)
         elif result == files.ORIGINAL_KEPT:
             level = 'warning'
             text = gettext(
-                'account_de_sfirm.msg_camt_original_kept', file=name,
+                'account_banking_folder.msg_camt_original_kept', file=name,
                 target=target_path, path=source_path)
         elif result == files.SOURCE_CHANGED:
             level = 'warning'
             values['target_path'] = None
             text = gettext(
-                'account_de_sfirm.msg_camt_source_changed', file=name,
+                'account_banking_folder.msg_camt_source_changed', file=name,
                 path=source_path)
         elif result == files.SOURCE_MISSING:
             level = 'warning'
             values['target_path'] = None
             text = gettext(
-                'account_de_sfirm.msg_camt_source_missing', file=name,
+                'account_banking_folder.msg_camt_source_missing', file=name,
                 path=source_path)
         else:
             level = 'error'
             text = gettext(
-                'account_de_sfirm.msg_camt_target_exists', file=name,
+                'account_banking_folder.msg_camt_target_exists', file=name,
                 target=target_path)
             values = None
         if level != 'info':
-            logger.warning("SFirm statement file %s: %s", entry_id, text)
+            logger.warning("statement file %s: %s", entry_id, text)
         if values:
             if level != 'info':
                 values['message'] = text
@@ -1058,7 +1061,7 @@ class Processor(process.Processor):
 
     def _new_target(self, entry_id, target_path, folder):
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         relative = posixpath.dirname(target_path)
         with self._transaction(), without_check_access(), \
                 Transaction().set_context(_log=True):
@@ -1087,7 +1090,7 @@ class Processor(process.Processor):
         if skip:
             return skip
         return Outcome('discarded', gettext(
-                'account_de_sfirm.msg_camt_discarded', reason=reason),
+                'account_banking_folder.msg_camt_discarded', reason=reason),
             values={'reason': reason, 'message': None})
 
     def reprocess(self, ids, reason=None):
@@ -1107,7 +1110,7 @@ class Processor(process.Processor):
         if reason:
             values['reason'] = reason
         return Outcome(state, gettext(
-                'account_de_sfirm.msg_camt_reprocess',
+                'account_banking_folder.msg_camt_reprocess',
                 state=entry.state_string), values=values)
 
     def proceed(self, ids, xsd_confirmed=False):
@@ -1120,23 +1123,23 @@ class Processor(process.Processor):
 
 
 class CamtFileCollectStart(ModelView):
-    __name__ = 'sfirm.camt.file.collect.start'
-    __string__ = "Fetch SFirm Statement Files (IN)"
+    __name__ = 'banking.statement.file.collect.start'
+    __string__ = "Fetch Statement Files (IN)"
 
     directory = fields.Many2One(
-        'sfirm.directory', "Exchange Directory",
+        'banking.folder', "Exchange Folder",
         domain=[('camt_import', '=', True)],
-        help="Leave empty for all exchange directories.")
+        help="Leave empty for all exchange folders.")
 
 
 class CamtFileCollect(Wizard):
     """F10: Collect, Check and Assign for one or all exchange
     directories"""
-    __name__ = 'sfirm.camt.file.collect'
+    __name__ = 'banking.statement.file.collect'
 
     start = StateView(
-        'sfirm.camt.file.collect.start',
-        'account_de_sfirm.camt_file_collect_start_view_form', [
+        'banking.statement.file.collect.start',
+        'account_banking_folder.camt_file_collect_start_view_form', [
             Button("Cancel", 'end', 'tryton-cancel'),
             Button("Fetch", 'collect', 'tryton-ok', default=True),
             ])
@@ -1144,14 +1147,14 @@ class CamtFileCollect(Wizard):
 
     def default_start(self, fields):
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         CamtFile.check_exchange()
         return {}
 
     def transition_collect(self):
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
-        Directory = pool.get('sfirm.directory')
+        CamtFile = pool.get('banking.statement.file')
+        Directory = pool.get('banking.folder')
         if self.start.directory:
             directories = [self.start.directory]
             if not directories[0].camt_import:
@@ -1171,11 +1174,11 @@ class CamtFileCollect(Wizard):
 
 
 class CamtFileReasonStart(ModelView):
-    __name__ = 'sfirm.camt.file.reason.start'
-    __string__ = "SFirm Statement File Reason"
+    __name__ = 'banking.statement.file.reason.start'
+    __string__ = "Statement File Reason"
 
     files = fields.Many2Many(
-        'sfirm.camt.file', None, None, "Statement Files", readonly=True)
+        'banking.statement.file', None, None, "Statement Files", readonly=True)
     reason_required = fields.Boolean("Reason Required", readonly=True)
     reason = fields.Text(
         "Reason", states={
@@ -1189,8 +1192,8 @@ class _ReasonWizard(Wizard):
     _function = None
 
     start = StateView(
-        'sfirm.camt.file.reason.start',
-        'account_de_sfirm.camt_file_reason_start_view_form', [
+        'banking.statement.file.reason.start',
+        'account_banking_folder.camt_file_reason_start_view_form', [
             Button("Cancel", 'end', 'tryton-cancel'),
             Button("OK", 'apply', 'tryton-ok', default=True, states={
                     'readonly': (Bool(Eval('reason_required'))
@@ -1211,7 +1214,7 @@ class _ReasonWizard(Wizard):
 
     def default_start(self, fields):
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         CamtFile.check_exchange()
         records = self._records()
         return {
@@ -1221,12 +1224,12 @@ class _ReasonWizard(Wizard):
 
     def transition_apply(self):
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         records = self._records()
         reason = (self.start.reason or '').strip() or None
         # the server checks the reason again
         if self._reason_required(records) and not reason:
-            raise UserError(gettext('account_de_sfirm.msg_camt_reason'))
+            raise UserError(gettext('account_banking_folder.msg_camt_reason'))
         if records:
             CamtFile.execute(self._function, records, reason=reason)
         return 'end'
@@ -1237,7 +1240,7 @@ class _ReasonWizard(Wizard):
 
 class CamtFileDiscard(_ReasonWizard):
     "Discard with a required reason (4.2)"
-    __name__ = 'sfirm.camt.file.discard'
+    __name__ = 'banking.statement.file.discard'
     _function = 'discard'
 
     def _reason_required(self, records):
@@ -1246,7 +1249,7 @@ class CamtFileDiscard(_ReasonWizard):
 
 class CamtFileReprocess(_ReasonWizard):
     "Reprocess; reason required for discarded entries (4.2)"
-    __name__ = 'sfirm.camt.file.reprocess'
+    __name__ = 'banking.statement.file.reprocess'
     _function = 'reprocess'
 
     def _reason_required(self, records):

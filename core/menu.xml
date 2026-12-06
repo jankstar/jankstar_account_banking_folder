@@ -1,41 +1,41 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <tryton>
     <data>
-        <!-- Financial > Configuration > SFirm: settings (S02: exchange
+        <!-- Financial > Configuration > Banking: settings (S02: exchange
              directories). No group of its own: the parent menu is visible
              for group_account_admin only. -->
         <menuitem
-            name="SFirm"
+            name="Banking"
             parent="account.menu_account_configuration"
             sequence="60"
-            id="menu_sfirm_configuration"
+            id="menu_banking_configuration"
             icon="tryton-settings"/>
 
-        <!-- Financial > SFirm: operation (S08: runs; S02 ff.: access for
+        <!-- Financial > Banking: operation (S08: runs; S02 ff.: access for
              statement and payment users). Sequence 40: after Statements
              (30), before Processing (50). The parent menu additionally
              requires group_account or group_account_admin. -->
         <menuitem
-            name="SFirm"
+            name="Banking"
             parent="account.menu_account"
             sequence="40"
-            id="menu_sfirm"/>
+            id="menu_banking"/>
         <record model="ir.ui.menu-res.group"
-            id="menu_sfirm_group_account_admin">
-            <field name="menu" ref="menu_sfirm"/>
+            id="menu_banking_group_account_admin">
+            <field name="menu" ref="menu_banking"/>
             <field name="group" ref="account.group_account_admin"/>
         </record>
         <record model="ir.ui.menu-res.group"
-            id="menu_sfirm_group_statement">
-            <field name="menu" ref="menu_sfirm"/>
+            id="menu_banking_group_statement">
+            <field name="menu" ref="menu_banking"/>
             <field name="group" ref="account_statement.group_statement"/>
         </record>
         <record model="ir.ui.menu-res.group"
-            id="menu_sfirm_group_payment">
-            <field name="menu" ref="menu_sfirm"/>
+            id="menu_banking_group_payment">
+            <field name="menu" ref="menu_banking"/>
             <field name="group" ref="account_payment.group_payment"/>
         </record>
     </data>

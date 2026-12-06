@@ -1,9 +1,9 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Cross-check of the user interface (working paper S06): rights matrix per
 group (4.2, F5, F8) and terms of the translation (4.3, D13, F3, F7); mixed
-into AccountDeSfirmTestCase."""
+into AccountBankingFolderTestCase."""
 import os
 import re
 
@@ -33,57 +33,57 @@ R, RWC = 'r', 'rwc'
 #: specification ch. 7 (rights), F8: model -> {user: permissions}; missing
 #: user = no access; delete for nobody (D7)
 MODELS = {
-    'sfirm.directory': {'admin': RWC, 'statement': R, 'payment': R},
-    'sfirm.directory-company.company': {
+    'banking.folder': {'admin': RWC, 'statement': R, 'payment': R},
+    'banking.folder-company.company': {
         'admin': R, 'statement': R, 'payment': R},
-    'sfirm.directory-bank.account': {
+    'banking.folder-bank.account': {
         'admin': R, 'statement': R, 'payment': R},
-    'sfirm.run': {'admin': R, 'statement': R, 'payment': R},
-    'sfirm.run-company.company': {'admin': R, 'statement': R, 'payment': R},
-    'sfirm.camt.file': {'admin': R, 'statement': R},
-    'sfirm.camt.file-company.company': {'admin': R, 'statement': R},
-    'sfirm.run-sfirm.camt.file': {'admin': R, 'statement': R},
-    'sfirm.pain.file': {'admin': R, 'payment': R},
-    'sfirm.run-sfirm.pain.file': {'admin': R, 'payment': R},
+    'banking.run': {'admin': R, 'statement': R, 'payment': R},
+    'banking.run-company.company': {'admin': R, 'statement': R, 'payment': R},
+    'banking.statement.file': {'admin': R, 'statement': R},
+    'banking.statement.file-company.company': {'admin': R, 'statement': R},
+    'banking.run-banking.statement.file': {'admin': R, 'statement': R},
+    'banking.payment.file': {'admin': R, 'payment': R},
+    'banking.run-banking.payment.file': {'admin': R, 'payment': R},
     }
 CAMT = {'admin', 'statement'}
 PAIN = {'admin', 'payment'}
 OPERATE = {'admin', 'statement', 'payment'}
 #: buttons: (model, name) -> users
 BUTTONS = {
-    ('sfirm.directory', 'check_directories'): {'admin'},
-    ('sfirm.directory', 'archive'): {'admin'},
-    ('sfirm.directory', 'reactivate'): {'admin'},
-    ('sfirm.run', 'acknowledge'): OPERATE,
+    ('banking.folder', 'check_directories'): {'admin'},
+    ('banking.folder', 'archive'): {'admin'},
+    ('banking.folder', 'reactivate'): {'admin'},
+    ('banking.run', 'acknowledge'): OPERATE,
     }
-BUTTONS.update({('sfirm.camt.file', name): CAMT for name in [
+BUTTONS.update({('banking.statement.file', name): CAMT for name in [
             'check', 'assign', 'import_', 'proceed', 'proceed_xsd', 'archive',
             'discard', 'reprocess']})
-BUTTONS.update({('sfirm.pain.file', name): PAIN for name in [
+BUTTONS.update({('banking.payment.file', name): PAIN for name in [
             'check', 'submit', 'submit_xsd', 'check_pickup', 'confirm_pickup',
             'archive', 'discard', 'reprocess']})
 #: wizards: (name, model of a call from the list or xml id of the menu
 #: action) -> users; the client sends the action of a menu entry
 WIZARDS = {
-    ('sfirm.directory.check', 'sfirm.directory'): {'admin'},
-    ('sfirm.directory.archive', 'sfirm.directory'): {'admin'},
-    ('sfirm.run.acknowledge', 'sfirm.run'): OPERATE,
-    ('sfirm.camt.file.collect', 'wizard_camt_file_collect_menu'): CAMT,
-    ('sfirm.camt.file.collect', 'sfirm.camt.file'): CAMT,
-    ('sfirm.camt.file.discard', 'sfirm.camt.file'): CAMT,
-    ('sfirm.camt.file.reprocess', 'sfirm.camt.file'): CAMT,
-    ('sfirm.pain.file.collect', 'wizard_pain_file_collect_menu'): PAIN,
-    ('sfirm.pain.file.collect', 'sfirm.pain.file'): PAIN,
-    ('sfirm.pain.file.submit', 'sfirm.pain.file'): PAIN,
-    ('sfirm.pain.file.discard', 'sfirm.pain.file'): PAIN,
-    ('sfirm.pain.file.reprocess', 'sfirm.pain.file'): PAIN,
-    ('sfirm.exchange.run', 'wizard_exchange_run'): OPERATE,
+    ('banking.folder.check', 'banking.folder'): {'admin'},
+    ('banking.folder.archive', 'banking.folder'): {'admin'},
+    ('banking.run.acknowledge', 'banking.run'): OPERATE,
+    ('banking.statement.file.collect', 'wizard_camt_file_collect_menu'): CAMT,
+    ('banking.statement.file.collect', 'banking.statement.file'): CAMT,
+    ('banking.statement.file.discard', 'banking.statement.file'): CAMT,
+    ('banking.statement.file.reprocess', 'banking.statement.file'): CAMT,
+    ('banking.payment.file.collect', 'wizard_pain_file_collect_menu'): PAIN,
+    ('banking.payment.file.collect', 'banking.payment.file'): PAIN,
+    ('banking.payment.file.submit', 'banking.payment.file'): PAIN,
+    ('banking.payment.file.discard', 'banking.payment.file'): PAIN,
+    ('banking.payment.file.reprocess', 'banking.payment.file'): PAIN,
+    ('banking.exchange.run', 'wizard_exchange_run'): OPERATE,
     }
 #: menus (xml id) -> users
 MENUS = {
-    'menu_sfirm_configuration': {'admin'},
+    'menu_banking_configuration': {'admin'},
     'menu_directory_form': {'admin'},
-    'menu_sfirm': OPERATE,
+    'menu_banking': OPERATE,
     'menu_exchange_run': OPERATE,
     'menu_camt_file_form': CAMT,
     'menu_camt_file_collect': CAMT,
@@ -94,14 +94,17 @@ MENUS = {
 
 #: D13: binding German terms (exact entries of de.po)
 TERMS = [
-    "Austauschverzeichnis", "SFirm-Auszugsdateien (IN)",
+    "Austauschverzeichnis", "Auszugsdateien (IN)",
     "Auszugsdateien abrufen (IN)", "Auszugsdateien verarbeiten",
     "Kontoauszüge importieren", "Importieren", "Importiert",
-    "SFirm-Zahlungsdateien (OUT)", "Zahlungsdateien bereitstellen (OUT)",
+    "Zahlungsdateien (OUT)", "Zahlungsdateien bereitstellen (OUT)",
     "Zahlungsdateien verarbeiten", "Zahlungen exportieren", "Exportieren",
     "Exportiert", "Bereit zum Export", "Zwischenordner Zahlungen (Staging)",
-    "SFirm-Austausch ausführen", "Vormerkposten (camt.052)",
+    "Banking-Austausch ausführen", "Vormerkposten (camt.052)",
     "Sammlerauflösung (camt.054)", "Teilweise verbucht", "Abgeschlossen",
+    # S12 (4.2)
+    "Banking", "Austauschverzeichnisse", "Banking-Läufe", "Abgeholt",
+    "Banking-Software löscht übernommene Dateien", "Banking-Status",
     ]
 #: 4.3: remains with the meaning of pain or replaced terms (case ignored)
 FORBIDDEN = [
@@ -114,9 +117,69 @@ BRITISH = re.compile(
     r'behaviour|acknowledgement|centre\b|licence', re.I)
 
 
+#: S12 (F6, T2, T3): the name of the banking software the module was first
+#: written for, in two parts so that this file does not hold it either
+FORMER_NAME = 'sf' + 'irm'
+#: S12 (F6): at most one example sentence in doc/ may name it
+DOC_EXAMPLES = 1
+#: S12 (T2): not checked: the specification (not part of the module),
+#: version control, caches and build results
+UNCHECKED = {'specs', '__pycache__', 'build', 'dist', '_build'}
+#: S09 (4.3): modules of the standard whose German labels the
+#: documentation quotes
+DOC_PO_MODULES = [
+    'ir', 'res', 'modules/party', 'modules/account',
+    'modules/account_statement', 'modules/account_payment',
+    'modules/account_payment_sepa']
+#: S09 (4.3): "(German *label*)", also over line breaks
+GERMAN = re.compile(r'German\s+\*([^*]+)\*')
+
+
+def module_path(*parts):
+    return os.path.join(os.path.dirname(os.path.dirname(__file__)), *parts)
+
+
 def po_path():
-    return os.path.join(
-        os.path.dirname(os.path.dirname(__file__)), 'locale', 'de.po')
+    return module_path('locale', 'de.po')
+
+
+def doc_files():
+    "S09: the pages of the documentation and the README"
+    folder = module_path('doc')
+    return [os.path.join(folder, n) for n in sorted(os.listdir(folder))
+        if n.endswith('.rst')] + [module_path('README.rst')]
+
+
+def module_files():
+    "S12 (T2): the text files of the module with their path below it"
+    root = module_path()
+    for base, dirs, names in os.walk(root):
+        dirs[:] = sorted(d for d in dirs
+            if d not in UNCHECKED and not d.startswith('.')
+            and not d.endswith('.egg-info'))
+        for name in sorted(names):
+            path = os.path.join(base, name)
+            try:
+                with open(path, encoding='utf-8') as file:
+                    text = file.read()
+            except (UnicodeDecodeError, OSError):
+                continue
+            yield os.path.relpath(path, root), text
+
+
+def german_labels():
+    """S09: German labels of the module and of the standard modules quoted
+    in the documentation, "%(count)s" written as N"""
+    import trytond
+    paths = [po_path()] + [
+        os.path.join(os.path.dirname(trytond.__file__), m, 'locale', 'de.po')
+        for m in DOC_PO_MODULES]
+    labels = set()
+    for path in paths:
+        for entry in polib.pofile(path):
+            labels.add(' '.join(
+                    entry.msgstr.replace('%(count)s', 'N').split()))
+    return labels
 
 
 class UiTestMixin:
@@ -142,7 +205,7 @@ class UiTestMixin:
         ModelData = pool.get('ir.model.data')
         users = self.matrix_users()
         menus = {
-            ModelData.get_id('account_de_sfirm', xml_id): xml_id
+            ModelData.get_id('account_banking_folder', xml_id): xml_id
             for xml_id in MENUS}
         for key, user in users.items():
             with as_user(user):
@@ -164,11 +227,11 @@ class UiTestMixin:
                             bool(button_groups & groups), key in allowed)
                 for (name, model), allowed in WIZARDS.items():
                     Wizard = pool.get(name, type='wizard')
-                    if model.startswith('sfirm.'):
+                    if model.startswith('banking.'):
                         context = {'active_model': model}
                     else:
                         context = {'action_id': ModelData.get_id(
-                                'account_de_sfirm', model)}
+                                'account_banking_folder', model)}
                     with self.subTest(user=key, wizard=(name, model)), \
                             Transaction().set_context(**context):
                         try:
@@ -192,7 +255,7 @@ class UiTestMixin:
         statement, the payment files only to admin and payment (the
         standard removes relation fields without read access)"""
         from .test_module import as_user
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         users = self.matrix_users()
         for key in ['admin', 'statement', 'payment']:
             with self.subTest(user=key), as_user(users[key]):
@@ -220,7 +283,7 @@ class UiTestMixin:
                     self.assertNotIn(word, text)
                 if 'erfass' in text:
                     self.assertTrue(
-                        'sfirm.camt.file' in entry.msgctxt
+                        'banking.statement.file' in entry.msgctxt
                         or ':msg_camt_' in entry.msgctxt, entry.msgctxt)
                 self.assertIsNone(BRITISH.search(entry.msgid))
                 self.assertTrue(entry.msgstr)
@@ -228,13 +291,52 @@ class UiTestMixin:
             e.msgctxt.rsplit(':', 1)[-1]: e.msgstr for e in po
             if e.msgctxt.endswith('_notify_label')}
         self.assertEqual(titles, {
-                'msg_camt_notify_label': "SFirm-Auszugsdateien (IN)",
-                'msg_pain_notify_label': "SFirm-Zahlungsdateien (OUT)",
+                'msg_camt_notify_label': "Auszugsdateien (IN)",
+                'msg_pain_notify_label': "Zahlungsdateien (OUT)",
                 })
         exported = polib.pofile(Translation.translation_export(
-                'en', 'account_de_sfirm').decode('utf-8'))
+                'en', 'account_banking_folder').decode('utf-8'))
         keys = {(e.msgctxt, e.msgid) for e in po}
         missing = sorted(
             (e.msgctxt, e.msgid) for e in exported
             if (e.msgctxt, e.msgid) not in keys)
         self.assertEqual(missing, [])
+
+    def test_doc_terms(self):
+        """S09 (T2, 4.3): the documentation in doc/ and the README hold no
+        forbidden term (D13), no British
+        spelling, and every German label in parentheses is a label of
+        de.po of the module or of the standard"""
+        labels = german_labels()
+        for path in doc_files():
+            with open(path, encoding='utf-8') as file:
+                text = file.read()
+            name = os.path.basename(path)
+            for word in FORBIDDEN:
+                with self.subTest(file=name, word=word):
+                    self.assertNotIn(word, text.lower())
+            with self.subTest(file=name, spelling='American'):
+                self.assertIsNone(BRITISH.search(text))
+            for match in GERMAN.finditer(text):
+                label = ' '.join(match.group(1).split())
+                for part in label.split(' › '):
+                    with self.subTest(file=name, label=part):
+                        self.assertIn(part, labels)
+
+    def test_former_name(self):
+        """S12 (F6, T2, T3): the name of the former banking software is
+        nowhere in the module (file names, code, views, messages, de.po,
+        tests, README, CLAUDE.md) except at most one example sentence in
+        doc/; the specification is not checked"""
+        examples = []
+        for name, text in module_files():
+            with self.subTest(file=name):
+                self.assertNotIn(FORMER_NAME, name.lower())
+            lines = [n for n, line in enumerate(text.splitlines(), 1)
+                if FORMER_NAME in line.lower()]
+            if name.startswith('doc' + os.sep):
+                examples.extend((name, n) for n in lines)
+            else:
+                with self.subTest(file=name):
+                    self.assertEqual(lines, [])
+        self.assertLessEqual(len(examples), DOC_EXAMPLES, examples)

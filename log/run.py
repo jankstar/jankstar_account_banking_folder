@@ -1,7 +1,7 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
-"""Run log sfirm.run (working paper S08, O10): one record per call of a
+"""Run log banking.run (working paper S08, O10): one record per call of a
 function for one exchange directory and one direction (F1), with every
 step as a line of text. The run and each step are committed in a
 transaction of their own, so the run survives a rollback of the work
@@ -24,17 +24,17 @@ from trytond.wizard import Button, StateTransition, StateView, Wizard
 
 from ..core import config
 
-logger = logging.getLogger('trytond.modules.account_de_sfirm')
+logger = logging.getLogger('trytond.modules.account_banking_folder')
 
 DIRECTIONS = [
     ('camt', "Statements (camt)"),
     ('pain', "Payments (pain)"),
-    ('directories', "Directories"),
+    ('directories', "Exchange Folders"),
     ]
-#: S08 F2: only "Check Directories"; S03 and S05 add their functions with
+#: S08 F2: only "Check Folders"; S03 and S05 add their functions with
 #: Run.add_functions() in their __setup__
 FUNCTIONS = [
-    ('check_directories', "Check Directories"),
+    ('check_directories', "Check Folders"),
     ]
 #: S08 F3; no trigger "Done" (D9), no standard wizard (L1)
 TRIGGERS = [
@@ -64,7 +64,7 @@ _LEVEL_MESSAGES = {
     ERROR: 'msg_run_level_error',
     RECOVERY: 'msg_run_level_recovery',
     }
-#: S08.1 (variant c): Check Directories takes no lock (it only checks the
+#: S08.1 (variant c): Check Folders takes no lock (it only checks the
 #: settings, F-CONF-09); its next run completes only the runs of the same
 #: directory left running for more than this time, so that two checks at the
 #: same time do not abort each other. camt and pain complete the runs left
@@ -82,7 +82,7 @@ FINISHED_STATES = ['done', 'error', 'aborted']
 ACKNOWLEDGE_FIELDS = ['acknowledged_at', 'acknowledged_by', 'acknowledge_note']
 #: Context key of Acknowledge; keys with "_" are removed from the context of
 #: a client call
-ACKNOWLEDGE_CONTEXT = '_sfirm_run_acknowledge'
+ACKNOWLEDGE_CONTEXT = '_banking_run_acknowledge'
 #: S08.2: who may acknowledge a run of a direction (besides the accounting
 #: administration, which may acknowledge all runs)
 ACKNOWLEDGE_GROUPS = {
@@ -107,22 +107,23 @@ class LockedMixin:
         if mode == 'delete':
             # R-RUN-01: also for root and the administrator
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_run_delete', model=model))
+                    'account_banking_folder.msg_run_delete', model=model))
         if mode == 'create' and external:
             # R-RUN-02
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_run_create', model=model))
+                    'account_banking_folder.msg_run_create', model=model))
         if mode == 'write':
             if external:
                 # R-RUN-02
                 raise AccessError(gettext(
-                        'account_de_sfirm.msg_run_write', model=model))
+                        'account_banking_folder.msg_run_write', model=model))
             forbidden = set(values or {}) - cls._internal_fields
             forbidden |= cls._check_acknowledge_values(records, values or {})
             if forbidden:
                 # R-RUN-03
                 raise AccessError(gettext(
-                        'account_de_sfirm.msg_run_write_fields', model=model,
+                        'account_banking_folder.msg_run_write_fields',
+                        model=model,
                         fields=', '.join(
                             cls.__names__(f)['field']
                             for f in sorted(forbidden))))
@@ -138,14 +139,14 @@ class LockedMixin:
         # R-RUN-04
         if records:
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_run_copy',
+                    'account_banking_folder.msg_run_copy',
                     model=cls.__names__()['model']))
         return super().copy(records, default=default)
 
 
 class Run(LockedMixin, ModelSQL, ModelView):
-    __name__ = 'sfirm.run'
-    __string__ = "SFirm Run"
+    __name__ = 'banking.run'
+    __string__ = "Banking Run"
     _internal_fields = ({'history', 'end', 'state', 'summary'}
         | set(COUNTERS) | set(ACKNOWLEDGE_FIELDS))
 
@@ -159,13 +160,13 @@ class Run(LockedMixin, ModelSQL, ModelView):
         "Started", readonly=True,
         help="How the run was started, with cron method and user.")
     directory = fields.Many2One(
-        'sfirm.directory', "Exchange Directory", readonly=True,
+        'banking.folder', "Exchange Folder", readonly=True,
         ondelete='RESTRICT',
-        help="Empty for a run that found no exchange directory.")
+        help="Empty for a run that found no exchange folder.")
     companies = fields.Many2Many(
-        'sfirm.run-company.company', 'run', 'company', "Companies",
+        'banking.run-company.company', 'run', 'company', "Companies",
         readonly=True,
-        help="The companies of the exchange directory at the start of the "
+        help="The companies of the exchange folder at the start of the "
         "run.")
     user = fields.Many2One(
         'res.user', "User", readonly=True, ondelete='RESTRICT',
@@ -200,7 +201,8 @@ class Run(LockedMixin, ModelSQL, ModelView):
         fields.Boolean(
             "Open Error",
             help="With errors or aborted, the latest run of the same "
-            "directory, direction and function, and not acknowledged."),
+            "exchange folder, direction and function, and not "
+            "acknowledged."),
         'get_is_open_error', searcher='search_is_open_error')
 
     @classmethod
@@ -310,7 +312,7 @@ class Run(LockedMixin, ModelSQL, ModelView):
         return [('id', 'in' if value else 'not in', cls._open_error_query())]
 
     @classmethod
-    @ModelView.button_action('account_de_sfirm.wizard_run_acknowledge')
+    @ModelView.button_action('account_banking_folder.wizard_run_acknowledge')
     def acknowledge(cls, runs):
         """Opens the dialog Acknowledge (S08.2); the server checks state,
         acknowledgement and rights again"""
@@ -330,11 +332,11 @@ class Run(LockedMixin, ModelSQL, ModelView):
         for run in runs:
             if run.state not in ERROR_STATES:
                 raise UserError(gettext(
-                        'account_de_sfirm.msg_run_acknowledge_state',
+                        'account_banking_folder.msg_run_acknowledge_state',
                         run=run.rec_name, state=run.state_string))
             if run.acknowledged_at:
                 raise UserError(gettext(
-                        'account_de_sfirm.msg_run_acknowledge_done',
+                        'account_banking_folder.msg_run_acknowledge_done',
                         run=run.rec_name,
                         user=run.acknowledged_by.rec_name
                         if run.acknowledged_by else '-',
@@ -347,7 +349,7 @@ class Run(LockedMixin, ModelSQL, ModelView):
                         *ACKNOWLEDGE_GROUPS[run.direction].split('.')))
             if not groups & allowed:
                 raise AccessError(gettext(
-                        'account_de_sfirm.msg_run_acknowledge_access',
+                        'account_banking_folder.msg_run_acknowledge_access',
                         run=run.rec_name, direction=run.direction_string))
 
     state_string = state.translated('state')
@@ -362,7 +364,7 @@ class Run(LockedMixin, ModelSQL, ModelView):
             return names
         if any(getattr(r, n) for r in records for n in ACKNOWLEDGE_FIELDS):
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_run_acknowledge_once'))
+                    'account_banking_folder.msg_run_acknowledge_once'))
         # Acknowledge changes nothing else
         return set(values) - set(ACKNOWLEDGE_FIELDS)
 
@@ -396,7 +398,7 @@ class Run(LockedMixin, ModelSQL, ModelView):
         again. recover=False: the caller completes the runs left running
         with recorder.recover_runs() after it got the lock (D6, F8).
         recover_age: only runs started more than this timedelta before are
-        completed (S08.1, CHECK_RECOVERY_AGE for Check Directories)."""
+        completed (S08.1, CHECK_RECOVERY_AGE for Check Folders)."""
         cls.check_exchange()
         recorder = RunRecorder(direction, function, trigger, directory)
         try:
@@ -412,11 +414,11 @@ class Run(LockedMixin, ModelSQL, ModelView):
 
 
 class RunCompany(LockedMixin, ModelSQL):
-    __name__ = 'sfirm.run-company.company'
-    __string__ = "SFirm Run - Company"
+    __name__ = 'banking.run-company.company'
+    __string__ = "Banking Run - Company"
 
     run = fields.Many2One(
-        'sfirm.run', "Run", required=True, ondelete='CASCADE')
+        'banking.run', "Run", required=True, ondelete='CASCADE')
     company = fields.Many2One(
         'company.company', "Company", required=True, ondelete='RESTRICT')
 
@@ -426,7 +428,7 @@ class RunRecorder:
 
     def __init__(self, direction, function, trigger, directory=None):
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         User = pool.get('res.user')
         transaction = Transaction()
         context = transaction.context
@@ -444,15 +446,17 @@ class RunRecorder:
             user_name = User(user_id).rec_name
             companies = []
             if directory is not None:
-                Directory = pool.get('sfirm.directory')
+                Directory = pool.get('banking.folder')
                 companies = [
                     c.id for c in Directory(self.directory_id).companies]
         label = dict(Run.fields_get(['trigger'])['trigger']['selection'])[
             trigger]
         parts = [label]
         if trigger == 'cron' and cron:
-            parts.append(gettext('account_de_sfirm.msg_run_cron', cron=cron))
-        parts.append(gettext('account_de_sfirm.msg_run_user', user=user_name))
+            parts.append(gettext(
+                    'account_banking_folder.msg_run_cron', cron=cron))
+        parts.append(gettext(
+                'account_banking_folder.msg_run_user', user=user_name))
         self.trigger_text = ', '.join(parts)
         self.start = datetime.datetime.now()
         values = {
@@ -470,12 +474,12 @@ class RunRecorder:
             run, = Run.create([values])
             self.run_id = run.id
         self.step(gettext(
-                'account_de_sfirm.msg_run_started',
+                'account_banking_folder.msg_run_started',
                 trigger=self.trigger_text))
 
     def _write(self, values):
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         with Transaction().new_transaction(), without_check_access():
             Run.write([Run(self.run_id)], values)
 
@@ -484,13 +488,13 @@ class RunRecorder:
         prefix = ''
         if level in _LEVEL_MESSAGES:
             prefix = '[%s] ' % gettext(
-                'account_de_sfirm.' + _LEVEL_MESSAGES[level])
+                'account_banking_folder.' + _LEVEL_MESSAGES[level])
         line = '%s %s%s' % (
             datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
             prefix, text)
         self.lines.append(line)
         logger.log(
-            _LOG_LEVELS[level], "SFirm run %s: %s", self.run_id, text)
+            _LOG_LEVELS[level], "banking run %s: %s", self.run_id, text)
         values = {'history': '\n'.join(self.lines)}
         values.update(self.counters)
         self._write(values)
@@ -525,7 +529,7 @@ class RunRecorder:
         min_age (timedelta, S08.1): only runs started more than min_age
         before this run, for a function without lock"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         if min_age:
             start_clause = ('start', '<', self.start - min_age)
         else:
@@ -540,12 +544,13 @@ class RunRecorder:
                     ], order=[('start', 'ASC'), ('id', 'ASC')])
             stale = []
             text = gettext(
-                'account_de_sfirm.msg_run_stale', run=self.run_id)
+                'account_banking_folder.msg_run_stale', run=self.run_id)
             now = datetime.datetime.now()
             for run in runs:
                 line = '%s [%s] %s' % (
                     now.strftime('%Y-%m-%d %H:%M:%S'),
-                    gettext('account_de_sfirm.msg_run_level_error'), text)
+                    gettext('account_banking_folder.msg_run_level_error'),
+                    text)
                 history = '\n'.join(filter(None, [run.history, line]))
                 Run.write([run], {
                         'state': 'aborted',
@@ -555,9 +560,9 @@ class RunRecorder:
                 stale.append((run.id, run.start))
         for run_id, start in stale:
             logger.warning(
-                "SFirm run %s: run %s set to aborted", self.run_id, run_id)
+                "banking run %s: run %s set to aborted", self.run_id, run_id)
             self.recovery(gettext(
-                    'account_de_sfirm.msg_run_recovered',
+                    'account_banking_folder.msg_run_recovered',
                     run=run_id, start=start.replace(microsecond=0)))
         return [r for r, _ in stale]
 
@@ -565,7 +570,8 @@ class RunRecorder:
         "The run is refused, e.g. another run holds the lock (D6)"
         if self.finished:
             return
-        self._line(gettext('account_de_sfirm.msg_run_refused', reason=text),
+        self._line(gettext(
+                'account_banking_folder.msg_run_refused', reason=text),
             WARNING)
         self._finish('refused', text)
 
@@ -574,7 +580,8 @@ class RunRecorder:
         if self.finished:
             return
         self._line(gettext(
-                'account_de_sfirm.msg_run_finished', summary=summary or '-'))
+                'account_banking_folder.msg_run_finished',
+                summary=summary or '-'))
         self._finish(
             'error' if self.counters['count_error'] else 'done', summary)
 
@@ -583,7 +590,7 @@ class RunRecorder:
         if self.finished:
             return
         text = gettext(
-            'account_de_sfirm.msg_run_aborted',
+            'account_banking_folder.msg_run_aborted',
             error='%s: %s' % (type(exception).__name__, exception))
         self._line(text, ERROR)
         self._finish('aborted', text)
@@ -599,11 +606,11 @@ class RunRecorder:
 
 
 class RunAcknowledgeStart(ModelView):
-    __name__ = 'sfirm.run.acknowledge.start'
-    __string__ = "Acknowledge SFirm Runs"
+    __name__ = 'banking.run.acknowledge.start'
+    __string__ = "Acknowledge Banking Runs"
 
     runs = fields.Many2Many(
-        'sfirm.run', None, None, "Runs", readonly=True)
+        'banking.run', None, None, "Runs", readonly=True)
     note = fields.Text(
         "Note", required=True,
         help="Why the errors of the runs are settled.")
@@ -612,11 +619,11 @@ class RunAcknowledgeStart(ModelView):
 class RunAcknowledge(Wizard):
     """Acknowledge runs with errors with a note (S08.2): once, not undone;
     steps, state and result stay unchanged"""
-    __name__ = 'sfirm.run.acknowledge'
+    __name__ = 'banking.run.acknowledge'
 
     start = StateView(
-        'sfirm.run.acknowledge.start',
-        'account_de_sfirm.run_acknowledge_start_view_form', [
+        'banking.run.acknowledge.start',
+        'account_banking_folder.run_acknowledge_start_view_form', [
             Button("Cancel", 'end', 'tryton-cancel'),
             Button("Acknowledge", 'acknowledge', 'tryton-ok', default=True,
                 states={
@@ -626,18 +633,18 @@ class RunAcknowledge(Wizard):
     acknowledge = StateTransition()
 
     def default_start(self, fields):
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         Run.check_acknowledge(self.records)
         return {
             'runs': [r.id for r in self.records],
             }
 
     def transition_acknowledge(self):
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         note = (self.start.note or '').strip()
         if not note:
             raise UserError(gettext(
-                    'account_de_sfirm.msg_run_acknowledge_note'))
+                    'account_banking_folder.msg_run_acknowledge_note'))
         runs = list(self.records)
         Run.check_acknowledge(runs)
         with without_check_access(), Transaction().set_context(**{
@@ -648,6 +655,6 @@ class RunAcknowledge(Wizard):
                     'acknowledge_note': note,
                     })
         logger.info(
-            "SFirm runs %s acknowledged by user %s",
+            "banking runs %s acknowledged by user %s",
             ', '.join(str(r.id) for r in runs), Transaction().user)
         return 'end'

@@ -1,23 +1,23 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <tryton>
     <data grouped="1">
         <record model="ir.message" id="msg_config_root_missing">
-            <field name="text">The root of the exchange directories is not configured (option "roots" in the section [account_de_sfirm] of the server configuration); no file is read or written.</field>
+            <field name="text">The root of the exchange folders is not configured (option "roots" in the section [account_banking_folder] of the server configuration); no file is read or written.</field>
         </record>
         <record model="ir.message" id="msg_config_root_multiple">
-            <field name="text">The server configuration lists %(count)s roots of the exchange directories; only one root is supported.</field>
+            <field name="text">The server configuration lists %(count)s roots of the exchange folders; only one root is supported.</field>
         </record>
         <record model="ir.message" id="msg_config_root_relative">
-            <field name="text">The root "%(root)s" of the exchange directories is not an absolute path.</field>
+            <field name="text">The root "%(root)s" of the exchange folders is not an absolute path.</field>
         </record>
         <record model="ir.message" id="msg_config_exchange_invalid">
-            <field name="text">The value "%(value)s" of the option "exchange" in the section [account_de_sfirm] is not valid; use True or False.</field>
+            <field name="text">The value "%(value)s" of the option "exchange" in the section [account_banking_folder] is not valid; use True or False.</field>
         </record>
         <record model="ir.message" id="msg_config_exchange_disabled">
-            <field name="text">The file exchange with SFirm is switched off on this server (option "exchange" in the section [account_de_sfirm]); no file is read or written.</field>
+            <field name="text">The file exchange with the banking software is switched off on this server (option "exchange" in the section [account_banking_folder]); no file is read or written.</field>
         </record>
         <record model="ir.message" id="msg_root_not_configured">
             <field name="text">not configured</field>
@@ -26,52 +26,52 @@ copyright notices and license terms. -->
             <field name="text">The minimum age of the statement files must not be negative.</field>
         </record>
         <record model="ir.message" id="msg_directory_direction">
-            <field name="text">The exchange directory "%(directory)s" must import statements or export payments.</field>
+            <field name="text">The exchange folder "%(directory)s" must import statements or export payments.</field>
         </record>
         <record model="ir.message" id="msg_path_absolute">
-            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must be relative to the root, without leading separator.</field>
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange folder "%(directory)s" must be relative to the root, without leading separator.</field>
         </record>
         <record model="ir.message" id="msg_path_drive">
-            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must be relative to the root, without drive.</field>
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange folder "%(directory)s" must be relative to the root, without drive.</field>
         </record>
         <record model="ir.message" id="msg_path_unc">
-            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must be relative to the root, without UNC server.</field>
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange folder "%(directory)s" must be relative to the root, without UNC server.</field>
         </record>
         <record model="ir.message" id="msg_path_parent">
-            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must not contain "..".</field>
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange folder "%(directory)s" must not contain "..".</field>
         </record>
         <record model="ir.message" id="msg_path_current">
-            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must not contain ".".</field>
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange folder "%(directory)s" must not contain ".".</field>
         </record>
         <record model="ir.message" id="msg_path_empty_part">
-            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" must not contain empty parts.</field>
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange folder "%(directory)s" must not contain empty parts.</field>
         </record>
         <record model="ir.message" id="msg_directory_path_nested">
-            <field name="text">In the exchange directory "%(directory)s" the folder "%(path)s" (%(field)s) is the same as or nested with the folder "%(other_path)s" (%(other_field)s).</field>
+            <field name="text">In the exchange folder "%(directory)s" the folder "%(path)s" (%(field)s) is the same as or nested with the folder "%(other_path)s" (%(other_field)s).</field>
         </record>
         <record model="ir.message" id="msg_directory_path_other">
-            <field name="text">The folder "%(path)s" (%(field)s) of the exchange directory "%(directory)s" is the same as or nested with the folder "%(other_path)s" (%(other_field)s) of the active exchange directory "%(other)s".</field>
+            <field name="text">The folder "%(path)s" (%(field)s) of the exchange folder "%(directory)s" is the same as or nested with the folder "%(other_path)s" (%(other_field)s) of the active exchange folder "%(other)s".</field>
         </record>
         <record model="ir.message" id="msg_directory_generic">
-            <field name="text">The company "%(company)s" already has the active exchange directory "%(other)s" without bank accounts; "%(directory)s" needs bank accounts.</field>
+            <field name="text">The company "%(company)s" already has the active exchange folder "%(other)s" without bank accounts; "%(directory)s" needs bank accounts.</field>
         </record>
         <record model="ir.message" id="msg_directory_bank_account_unique">
-            <field name="text">The bank account "%(account)s" of the exchange directory "%(directory)s" is already in the active exchange directory "%(other)s".</field>
+            <field name="text">The bank account "%(account)s" of the exchange folder "%(directory)s" is already in the active exchange folder "%(other)s".</field>
         </record>
         <record model="ir.message" id="msg_directory_bank_account_company">
-            <field name="text">The bank account "%(account)s" does not belong to a company of the exchange directory "%(directory)s".</field>
+            <field name="text">The bank account "%(account)s" does not belong to a company of the exchange folder "%(directory)s".</field>
         </record>
         <record model="ir.message" id="msg_directory_company_access">
-            <field name="text">You cannot change the exchange directory "%(directory)s" because you do not have access to all its companies.</field>
+            <field name="text">You cannot change the exchange folder "%(directory)s" because you do not have access to all its companies.</field>
         </record>
         <record model="ir.message" id="msg_directory_archive_fields">
-            <field name="text">Exchange directories are archived and reactivated only with the buttons "Archive" and "Reactivate".</field>
+            <field name="text">Exchange folders are archived and reactivated only with the buttons "Archive" and "Reactivate".</field>
         </record>
         <record model="ir.message" id="msg_directory_delete">
-            <field name="text">Exchange directories are not deleted but archived.</field>
+            <field name="text">Exchange folders are not deleted but archived.</field>
         </record>
         <record model="ir.message" id="msg_directory_relation">
-            <field name="text">The companies and bank accounts of an exchange directory can only be changed in the exchange directory.</field>
+            <field name="text">The companies and bank accounts of an exchange folder can only be changed in the exchange folder.</field>
         </record>
         <record model="ir.message" id="msg_directory_copy_reason">
             <field name="text">Copy of %(directory)s</field>
@@ -80,10 +80,10 @@ copyright notices and license terms. -->
             <field name="text">To archive, enter a reason and confirm.</field>
         </record>
         <record model="ir.message" id="msg_check_ok">
-            <field name="text">Exchange directory "%(directory)s": all folders are ready.</field>
+            <field name="text">Exchange folder "%(directory)s": all folders are ready.</field>
         </record>
         <record model="ir.message" id="msg_check_failed">
-            <field name="text">Exchange directory "%(directory)s": %(count)s folder(s) with findings.</field>
+            <field name="text">Exchange folder "%(directory)s": %(count)s folder(s) with findings.</field>
         </record>
         <record model="ir.message" id="msg_check_line">
             <field name="text">%(field)s "%(path)s": %(finding)s</field>
@@ -98,7 +98,7 @@ copyright notices and license terms. -->
             <field name="text">is not a folder</field>
         </record>
         <record model="ir.message" id="msg_check_outside_root">
-            <field name="text">lies outside the root of the exchange directories</field>
+            <field name="text">lies outside the root of the exchange folders</field>
         </record>
         <record model="ir.message" id="msg_check_no_read_write">
             <field name="text">no access to read and write</field>
@@ -113,7 +113,7 @@ copyright notices and license terms. -->
             <field name="text">%(count)s folder(s), of them %(failed)s with findings</field>
         </record>
         <record model="ir.message" id="msg_check_run">
-            <field name="text">Run %(run)s (SFirm Runs) with all steps</field>
+            <field name="text">Run %(run)s (Banking Runs) with all steps</field>
         </record>
         <record model="ir.message" id="msg_run_delete">
             <field name="text">Records of "%(model)s" are never deleted.</field>
@@ -179,13 +179,13 @@ copyright notices and license terms. -->
             <field name="text">To acknowledge, enter a note.</field>
         </record>
         <record model="ir.message" id="msg_directory_pain_days">
-            <field name="text">The field "%(field)s" of the directory "%(directory)s" must not be negative.</field>
+            <field name="text">The field "%(field)s" of the exchange folder "%(directory)s" must not be negative.</field>
         </record>
         <record model="ir.message" id="msg_directory_camt_archive_days">
-            <field name="text">The days until archiving of the directory "%(directory)s" must not be negative.</field>
+            <field name="text">The days until archiving of the exchange folder "%(directory)s" must not be negative.</field>
         </record>
         <record model="ir.message" id="msg_directory_duplicate_features">
-            <field name="text">Choose at least one feature of the duplicate check for the directory "%(directory)s".</field>
+            <field name="text">Choose at least one feature of the duplicate check for the exchange folder "%(directory)s".</field>
         </record>
         <record model="ir.message" id="msg_camt_delete">
             <field name="text">Records of "%(model)s" are never deleted.</field>
@@ -200,10 +200,10 @@ copyright notices and license terms. -->
             <field name="text">You can only process statement files of your companies.</field>
         </record>
         <record model="ir.message" id="msg_camt_locked">
-            <field name="text">Another run is processing the statement files of the exchange directory "%(directory)s".</field>
+            <field name="text">Another run is processing the statement files of the exchange folder "%(directory)s".</field>
         </record>
         <record model="ir.message" id="msg_camt_directory_inactive">
-            <field name="text">The exchange directory "%(directory)s" is archived or does not import statements; nothing processed.</field>
+            <field name="text">The exchange folder "%(directory)s" is archived or does not import statements; nothing processed.</field>
         </record>
         <record model="ir.message" id="msg_camt_run_failed">
             <field name="text">Not processed, see the steps.</field>
@@ -263,7 +263,7 @@ copyright notices and license terms. -->
             <field name="text">ZIP is not supported, please unpack it and put the XML files one by one</field>
         </record>
         <record model="ir.message" id="msg_camt_ignored">
-            <field name="text">format %(format)s not activated at the exchange directory</field>
+            <field name="text">format %(format)s not activated at the exchange folder</field>
         </record>
         <record model="ir.message" id="msg_camt_duplicate_file">
             <field name="text">same file (SHA-256) as the statement file "%(other)s" (%(id)s, state %(state)s)</field>
@@ -275,13 +275,13 @@ copyright notices and license terms. -->
             <field name="text">The statement "%(statement)s" has no account number.</field>
         </record>
         <record model="ir.message" id="msg_camt_no_journal">
-            <field name="text">No company of the exchange directory has a statement journal for the account %(account)s.</field>
+            <field name="text">No company of the exchange folder has a statement journal for the account %(account)s.</field>
         </record>
         <record model="ir.message" id="msg_camt_several_journals">
             <field name="text">Several companies have a statement journal for the account %(account)s: %(companies)s</field>
         </record>
         <record model="ir.message" id="msg_camt_bank_account">
-            <field name="text">The account %(account)s is not a bank account of the exchange directory "%(directory)s".</field>
+            <field name="text">The account %(account)s is not a bank account of the exchange folder "%(directory)s".</field>
         </record>
         <record model="ir.message" id="msg_camt_several_companies">
             <field name="text">The statements of the file belong to several companies: %(companies)s</field>
@@ -332,7 +332,7 @@ copyright notices and license terms. -->
             <field name="text">Enter a reason.</field>
         </record>
         <record model="ir.message" id="msg_camt_notify_label">
-            <field name="text">SFirm Statement Files (IN)</field>
+            <field name="text">Statement Files (IN)</field>
         </record>
         <record model="ir.message" id="msg_camt_notify">
             <field name="text">%(parts)s</field>
@@ -342,7 +342,7 @@ copyright notices and license terms. -->
             <field name="text">%(directory)s: %(parts)s</field>
         </record>
         <record model="ir.message" id="msg_camt_no_directory">
-            <field name="text">No active exchange directory with statement import.</field>
+            <field name="text">No active exchange folder with statement import.</field>
         </record>
         <record model="ir.message" id="msg_camt_archived_due">
             <field name="text">archived after the grace period of %(days)s days</field>
@@ -353,16 +353,16 @@ copyright notices and license terms. -->
             <field name="text">You can only process payment files of your companies.</field>
         </record>
         <record model="ir.message" id="msg_pain_locked">
-            <field name="text">Another run is processing the payment files of the exchange directory "%(directory)s".</field>
+            <field name="text">Another run is processing the payment files of the exchange folder "%(directory)s".</field>
         </record>
         <record model="ir.message" id="msg_pain_directory_inactive">
-            <field name="text">The exchange directory "%(directory)s" is archived or does not export payments; nothing processed.</field>
+            <field name="text">The exchange folder "%(directory)s" is archived or does not export payments; nothing processed.</field>
         </record>
         <record model="ir.message" id="msg_pain_message_unique">
-            <field name="text">A SEPA message can have only one SFirm payment file.</field>
+            <field name="text">A SEPA message can have only one payment file.</field>
         </record>
         <record model="ir.message" id="msg_pain_no_since">
-            <field name="text">The exchange directory "%(directory)s" has no "Export Since"; no message prepared.</field>
+            <field name="text">The exchange folder "%(directory)s" has no "Export Since"; no message prepared.</field>
         </record>
         <record model="ir.message" id="msg_exchange_rights">
             <field name="text">You may not process statement files or payment files.</field>
@@ -382,7 +382,7 @@ copyright notices and license terms. -->
             <field name="text">imported: %(count)s – please check and post the statements</field>
         </record>
         <record model="ir.message" id="msg_notify_exported">
-            <field name="text">exported: %(count)s – please authorize and send them in SFirm</field>
+            <field name="text">exported: %(count)s – please authorize and send them in the banking software</field>
         </record>
         <record model="ir.message" id="msg_notify_to_import">
             <field name="text">to import: %(count)s</field>
@@ -403,7 +403,7 @@ copyright notices and license terms. -->
             <field name="text">refused: %(count)s</field>
         </record>
         <record model="ir.message" id="msg_pain_no_directory">
-            <field name="text">No active exchange directory with payment export.</field>
+            <field name="text">No active exchange folder with payment export.</field>
         </record>
         <record model="ir.message" id="msg_pain_summary">
             <field name="text">%(collected)s prepared, %(done)s done, %(not_ready)s not ready, %(warning)s with warning, %(error)s with error</field>
@@ -439,13 +439,13 @@ copyright notices and license terms. -->
             <field name="text">the payment group "%(group)s" has %(count)s waiting messages</field>
         </record>
         <record model="ir.message" id="msg_pain_no_directory_responsible">
-            <field name="text">no active exchange directory exporting payments is responsible for the bank account of the payment journal</field>
+            <field name="text">no active exchange folder exporting payments is responsible for the bank account of the payment journal</field>
         </record>
         <record model="ir.message" id="msg_pain_directory_changed">
-            <field name="text">assigned to the exchange directory "%(directory)s"</field>
+            <field name="text">assigned to the exchange folder "%(directory)s"</field>
         </record>
         <record model="ir.message" id="msg_pain_directory_not_responsible">
-            <field name="text">the exchange directory "%(directory)s" is no longer responsible; check the entry again</field>
+            <field name="text">the exchange folder "%(directory)s" is no longer responsible; check the entry again</field>
         </record>
         <record model="ir.message" id="msg_pain_duplicate_message">
             <field name="text">the message has already been exported as %(other)s</field>
@@ -490,22 +490,22 @@ copyright notices and license terms. -->
             <field name="text">%(file)s: staging file of an export not committed removed</field>
         </record>
         <record model="ir.message" id="msg_pain_pickup_by_hand">
-            <field name="text">SFirm does not delete picked up files; confirm the pickup by hand</field>
+            <field name="text">The banking software does not delete picked up files; confirm the pickup by hand</field>
         </record>
         <record model="ir.message" id="msg_pain_pickup_automatic">
-            <field name="text">SFirm deletes picked up files; use Check Pickup</field>
+            <field name="text">The banking software deletes picked up files; use Check Pickup</field>
         </record>
         <record model="ir.message" id="msg_pain_not_moved">
             <field name="text">the file is not yet in the payment folder</field>
         </record>
         <record model="ir.message" id="msg_pain_picked_up">
-            <field name="text">picked up by SFirm</field>
+            <field name="text">picked up</field>
         </record>
         <record model="ir.message" id="msg_pain_still_there">
             <field name="text">still in the payment folder</field>
         </record>
         <record model="ir.message" id="msg_pain_not_picked_up">
-            <field name="text">not picked up by SFirm after %(days)s days</field>
+            <field name="text">not picked up after %(days)s days</field>
         </record>
         <record model="ir.message" id="msg_pain_pickup_confirmed">
             <field name="text">pickup confirmed</field>
@@ -514,7 +514,7 @@ copyright notices and license terms. -->
             <field name="text">None of the selected payment files is ready to export.</field>
         </record>
         <record model="ir.message" id="msg_pain_done_warning">
-            <field name="text">The SEPA messages %(messages)s have not been exported to SFirm yet. After Done they are no longer exported.</field>
+            <field name="text">The SEPA messages %(messages)s have not been exported to the banking software yet. After Done they are no longer exported.</field>
         </record>
         <record model="ir.message" id="msg_pain_status">
             <field name="text">%(state)s</field>
@@ -523,7 +523,7 @@ copyright notices and license terms. -->
             <field name="text">%(state)s: %(filename)s (%(date)s)</field>
         </record>
         <record model="ir.message" id="msg_pain_notify_label">
-            <field name="text">SFirm Payment Files (OUT)</field>
+            <field name="text">Payment Files (OUT)</field>
         </record>
         <record model="ir.message" id="msg_pain_notify">
             <field name="text">%(parts)s</field>

@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <form>
@@ -67,8 +67,8 @@ copyright notices and license terms. -->
             <field name="pain_auto_export"/>
             <label name="pain_archive_days"/>
             <field name="pain_archive_days"/>
-            <label name="pain_sfirm_deletes"/>
-            <field name="pain_sfirm_deletes"/>
+            <label name="pain_software_deletes"/>
+            <field name="pain_software_deletes"/>
             <label name="pain_pickup_days"/>
             <field name="pain_pickup_days"/>
         </page>

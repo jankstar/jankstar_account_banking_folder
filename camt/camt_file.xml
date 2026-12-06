@@ -1,24 +1,24 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <tryton>
     <data>
-        <!-- Statement files sfirm.camt.file (working paper S03 ch. 4.6) -->
+        <!-- Statement files banking.statement.file (working paper S03 ch. 4.6) -->
         <record model="ir.ui.view" id="camt_file_view_form">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="type">form</field>
             <field name="name">camt/camt_file_form</field>
         </record>
         <record model="ir.ui.view" id="camt_file_view_list">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="type">tree</field>
             <field name="name">camt/camt_file_list</field>
         </record>
 
         <record model="ir.action.act_window" id="act_camt_file_form">
-            <field name="name">SFirm Statement Files (IN)</field>
-            <field name="res_model">sfirm.camt.file</field>
+            <field name="name">Statement Files (IN)</field>
+            <field name="res_model">banking.statement.file</field>
         </record>
         <record model="ir.action.act_window.view" id="act_camt_file_form_view1">
             <field name="sequence" eval="10"/>
@@ -71,26 +71,26 @@ copyright notices and license terms. -->
             <field name="act_window" ref="act_camt_file_form"/>
         </record>
 
-        <!-- Financial > SFirm > SFirm Statement Files, before SFirm Runs
+        <!-- Financial > Banking > Statement Files, before Banking Runs
              (F1) -->
         <menuitem
-            parent="menu_sfirm"
+            parent="menu_banking"
             action="act_camt_file_form"
             sequence="10"
             id="menu_camt_file_form"/>
 
         <!-- Rights (4.6, D7, S03.2): read for accounting administration
-             and statement only (D2: SFirm data not for accounting); nobody
+             and statement only (D2: banking data not for accounting); nobody
              writes, creates or deletes; written only by the system -->
         <record model="ir.model.access" id="access_camt_file">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="perm_read" eval="False"/>
             <field name="perm_write" eval="False"/>
             <field name="perm_create" eval="False"/>
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_camt_file_account_admin">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="group" ref="account.group_account_admin"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -98,7 +98,7 @@ copyright notices and license terms. -->
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_camt_file_statement">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="group" ref="account_statement.group_statement"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -106,14 +106,14 @@ copyright notices and license terms. -->
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_camt_file_company">
-            <field name="model">sfirm.camt.file-company.company</field>
+            <field name="model">banking.statement.file-company.company</field>
             <field name="perm_read" eval="False"/>
             <field name="perm_write" eval="False"/>
             <field name="perm_create" eval="False"/>
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_camt_file_company_account_admin">
-            <field name="model">sfirm.camt.file-company.company</field>
+            <field name="model">banking.statement.file-company.company</field>
             <field name="group" ref="account.group_account_admin"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -121,7 +121,7 @@ copyright notices and license terms. -->
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_camt_file_company_statement">
-            <field name="model">sfirm.camt.file-company.company</field>
+            <field name="model">banking.statement.file-company.company</field>
             <field name="group" ref="account_statement.group_statement"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -132,14 +132,14 @@ copyright notices and license terms. -->
         <!-- F12: relation run - statement file, protected like the run;
              read by the groups that read runs and statement files -->
         <record model="ir.model.access" id="access_run_camt_file">
-            <field name="model">sfirm.run-sfirm.camt.file</field>
+            <field name="model">banking.run-banking.statement.file</field>
             <field name="perm_read" eval="False"/>
             <field name="perm_write" eval="False"/>
             <field name="perm_create" eval="False"/>
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_run_camt_file_account_admin">
-            <field name="model">sfirm.run-sfirm.camt.file</field>
+            <field name="model">banking.run-banking.statement.file</field>
             <field name="group" ref="account.group_account_admin"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -147,7 +147,7 @@ copyright notices and license terms. -->
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_run_camt_file_statement">
-            <field name="model">sfirm.run-sfirm.camt.file</field>
+            <field name="model">banking.run-banking.statement.file</field>
             <field name="group" ref="account_statement.group_statement"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -158,7 +158,7 @@ copyright notices and license terms. -->
              company of the user -->
         <record model="ir.rule.group" id="rule_group_camt_file_companies">
             <field name="name">User in companies</field>
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="global_p" eval="True"/>
         </record>
         <record model="ir.rule" id="rule_camt_file_companies">
@@ -170,7 +170,7 @@ copyright notices and license terms. -->
 
         <!-- Functions (4.2): statement and accounting administration -->
         <record model="ir.model.button" id="camt_file_check_button">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="name">check</field>
             <field name="string">Check</field>
         </record>
@@ -184,7 +184,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="camt_file_assign_button">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="name">assign</field>
             <field name="string">Assign</field>
         </record>
@@ -198,7 +198,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="camt_file_import_button">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="name">import_</field>
             <field name="string">Import</field>
         </record>
@@ -212,7 +212,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="camt_file_archive_button">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="name">archive</field>
             <field name="string">Archive</field>
             <field name="confirm">Archive the selected statement files? Problem files are moved to the archive or error folder.</field>
@@ -227,7 +227,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="camt_file_discard_button">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="name">discard</field>
             <field name="string">Discard</field>
         </record>
@@ -241,7 +241,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="camt_file_reprocess_button">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="name">reprocess</field>
             <field name="string">Reprocess</field>
         </record>
@@ -255,7 +255,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="camt_file_proceed_button">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="name">proceed</field>
             <field name="string">Continue</field>
         </record>
@@ -270,7 +270,7 @@ copyright notices and license terms. -->
 
         <!-- S11 (4.4): Continue despite an XSD deviation, with confirmation -->
         <record model="ir.model.button" id="camt_file_proceed_xsd_button">
-            <field name="model">sfirm.camt.file</field>
+            <field name="model">banking.statement.file</field>
             <field name="name">proceed_xsd</field>
             <field name="string">Continue despite XSD Deviation</field>
             <field name="confirm">Continue the marked statement files despite the XSD deviation? They are assigned and imported.</field>
@@ -287,25 +287,25 @@ copyright notices and license terms. -->
         <!-- Wizards: Fetch Statement Files (F10, F13, action of the list), Discard,
              Reprocess -->
         <record model="ir.ui.view" id="camt_file_collect_start_view_form">
-            <field name="model">sfirm.camt.file.collect.start</field>
+            <field name="model">banking.statement.file.collect.start</field>
             <field name="type">form</field>
             <field name="name">camt/camt_file_collect_start_form</field>
         </record>
         <record model="ir.action.wizard" id="wizard_camt_file_collect">
             <field name="name">Fetch Statement Files (IN)</field>
-            <field name="wiz_name">sfirm.camt.file.collect</field>
-            <field name="model">sfirm.camt.file</field>
+            <field name="wiz_name">banking.statement.file.collect</field>
+            <field name="model">banking.statement.file</field>
         </record>
         <record model="ir.action.keyword" id="wizard_camt_file_collect_keyword1">
             <field name="keyword">form_action</field>
-            <field name="model">sfirm.camt.file,-1</field>
+            <field name="model">banking.statement.file,-1</field>
             <field name="action" ref="wizard_camt_file_collect"/>
         </record>
         <!-- F10: also as menu entry, the action of the list is offered by
              the client only when the list has entries -->
         <record model="ir.action.wizard" id="wizard_camt_file_collect_menu">
             <field name="name">Fetch Statement Files (IN)</field>
-            <field name="wiz_name">sfirm.camt.file.collect</field>
+            <field name="wiz_name">banking.statement.file.collect</field>
         </record>
         <record model="ir.action-res.group" id="wizard_camt_file_collect_menu_group_account_admin">
             <field name="action" ref="wizard_camt_file_collect_menu"/>
@@ -316,7 +316,7 @@ copyright notices and license terms. -->
             <field name="group" ref="account_statement.group_statement"/>
         </record>
         <menuitem
-            parent="menu_sfirm"
+            parent="menu_banking"
             action="wizard_camt_file_collect_menu"
             sequence="20"
             id="menu_camt_file_collect"/>
@@ -340,14 +340,14 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.ui.view" id="camt_file_reason_start_view_form">
-            <field name="model">sfirm.camt.file.reason.start</field>
+            <field name="model">banking.statement.file.reason.start</field>
             <field name="type">form</field>
             <field name="name">camt/camt_file_reason_start_form</field>
         </record>
         <record model="ir.action.wizard" id="wizard_camt_file_discard">
             <field name="name">Discard</field>
-            <field name="wiz_name">sfirm.camt.file.discard</field>
-            <field name="model">sfirm.camt.file</field>
+            <field name="wiz_name">banking.statement.file.discard</field>
+            <field name="model">banking.statement.file</field>
         </record>
         <record model="ir.action-res.group" id="wizard_camt_file_discard_group_account_admin">
             <field name="action" ref="wizard_camt_file_discard"/>
@@ -359,8 +359,8 @@ copyright notices and license terms. -->
         </record>
         <record model="ir.action.wizard" id="wizard_camt_file_reprocess">
             <field name="name">Reprocess</field>
-            <field name="wiz_name">sfirm.camt.file.reprocess</field>
-            <field name="model">sfirm.camt.file</field>
+            <field name="wiz_name">banking.statement.file.reprocess</field>
+            <field name="model">banking.statement.file</field>
         </record>
         <record model="ir.action-res.group" id="wizard_camt_file_reprocess_group_account_admin">
             <field name="action" ref="wizard_camt_file_reprocess"/>
@@ -374,7 +374,7 @@ copyright notices and license terms. -->
         <!-- Relate "Runs" at the statement file is the tab Runs (F12);
              the run shows its statement files in a tab -->
         <record model="ir.ui.view" id="run_view_form_camt">
-            <field name="model">sfirm.run</field>
+            <field name="model">banking.run</field>
             <field name="inherit" ref="run_view_form"/>
             <field name="name">camt/run_form</field>
         </record>
@@ -386,7 +386,7 @@ copyright notices and license terms. -->
             <field name="inherit" ref="account_statement.statement_view_form"/>
             <field name="name">camt/statement_form</field>
         </record>
-        <record model="ir.ui.view" id="statement_view_list_sfirm">
+        <record model="ir.ui.view" id="statement_view_list_banking">
             <field name="model">account.statement</field>
             <field name="type">tree</field>
             <field name="priority" eval="20"/>

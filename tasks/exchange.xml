@@ -1,18 +1,18 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <tryton>
     <data>
-        <!-- Run SFirm Exchange (working paper S05 F8, S05.1) -->
+        <!-- Run Banking Exchange (working paper S05 F8, S05.1) -->
         <record model="ir.ui.view" id="exchange_run_start_view_form">
-            <field name="model">sfirm.exchange.run.start</field>
+            <field name="model">banking.exchange.run.start</field>
             <field name="type">form</field>
             <field name="name">log/exchange_run_start_form</field>
         </record>
         <record model="ir.action.wizard" id="wizard_exchange_run">
-            <field name="name">Run SFirm Exchange</field>
-            <field name="wiz_name">sfirm.exchange.run</field>
+            <field name="name">Run Banking Exchange</field>
+            <field name="wiz_name">banking.exchange.run</field>
         </record>
         <record model="ir.action-res.group" id="wizard_exchange_run_group_account_admin">
             <field name="action" ref="wizard_exchange_run"/>
@@ -27,7 +27,7 @@ copyright notices and license terms. -->
             <field name="group" ref="account_payment.group_payment"/>
         </record>
         <menuitem
-            parent="menu_sfirm"
+            parent="menu_banking"
             action="wizard_exchange_run"
             sequence="5"
             id="menu_exchange_run"/>

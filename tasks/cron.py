@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Cron jobs of the module (working paper S03.1, S05.1): the
@@ -15,9 +15,9 @@ from trytond.transaction import Transaction
 from ..core.process import Feedback
 
 #: S03.1 (F9): cron of the statement files
-CAMT_METHOD = 'sfirm.camt.file|cron_process_camt'
+CAMT_METHOD = 'banking.statement.file|cron_process_camt'
 #: S05.1: cron of the payment files
-PAIN_METHOD = 'sfirm.pain.file|cron_process_pain'
+PAIN_METHOD = 'banking.payment.file|cron_process_pain'
 #: methods called once per tick with the companies of the job as filter of
 #: the exchange directories, instead of once per company (D4)
 ONCE_METHODS = {CAMT_METHOD, PAIN_METHOD}
@@ -30,8 +30,10 @@ class Cron(metaclass=PoolMeta):
     def __setup__(cls):
         super().__setup__()
         cls.method.selection.extend([
-                (CAMT_METHOD, "Process Statements from SFirm (camt)"),
-                (PAIN_METHOD, "Process Payments for SFirm (pain)"),
+                (CAMT_METHOD,
+                    "Process Statements from the Banking Software (camt)"),
+                (PAIN_METHOD,
+                    "Process Payments for the Banking Software (pain)"),
                 ])
         cls._notifications.add(CAMT_METHOD)
         cls._notifications.add(PAIN_METHOD)

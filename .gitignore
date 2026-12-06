@@ -61,7 +61,8 @@ CLAUDE.md
 
 # Spezifikation (nicht im Repository)
 specs/
-# Referenzdokumente (SFirm-Leitfäden, ISO-20022-Schemas) - ausdrücklich, falls
+# Referenzdokumente (Leitfäden der Banking-Software, ISO-20022-Schemas) -
+# ausdrücklich, falls
 # specs/ später ins Repository kommt
 specs/referenz/
 

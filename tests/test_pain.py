@@ -1,8 +1,8 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
-"""Payment files sfirm.pain.file (working paper S05 ch. 7, T2 to T13,
-T-W); mixed into AccountDeSfirmTestCase. Messages are created by the
+"""Payment files banking.payment.file (working paper S05 ch. 7, T2 to T13,
+T-W); mixed into AccountBankingFolderTestCase. Messages are created by the
 standard (process_sepa) or get invented XML bytes; invented bank and IBANs
 only; folders only in temporary directories."""
 import datetime
@@ -16,15 +16,15 @@ from unittest.mock import patch
 
 from trytond.exceptions import UserError, UserWarning
 from trytond.model.exceptions import AccessError, ValidationError
-from trytond.modules.account_de_sfirm.core import files, lock
-from trytond.modules.account_de_sfirm.pain import documents, pain_file
-from trytond.modules.account_de_sfirm.tests import camt_data
+from trytond.modules.account_banking_folder.core import files, lock
+from trytond.modules.account_banking_folder.pain import documents, pain_file
+from trytond.modules.account_banking_folder.tests import camt_data
 from trytond.modules.company.tests import create_company, set_company
 from trytond.pool import Pool
 from trytond.tests.test_tryton import with_transaction
 from trytond.transaction import Transaction
 
-LOGGER = 'trytond.modules.account_de_sfirm'
+LOGGER = 'trytond.modules.account_banking_folder'
 PAYMENT = 'account_payment.group_payment'
 FILENAME = re.compile(r'^CCT_(DE\d{20})_(\d{8})_(\d{6})_(\d{2,})\.xml$')
 
@@ -66,7 +66,7 @@ class PainTestMixin:
         BankAccount = pool.get('bank.account')
         Journal = pool.get('account.payment.journal')
         company = create_company(
-            name=unique("SFirm pain"), currency=self.eur())
+            name=unique("Banking pain"), currency=self.eur())
         bank_party, = Party.create([{'name': "Testbank pain"}])
         bank, = Bank.create([{'party': bank_party.id, 'bic': 'TESTDEFFXXX'}])
         iban = camt_data.new_iban()
@@ -160,7 +160,7 @@ class PainTestMixin:
         Message.wait([message])
 
     def pain_entries(self, directory, **domain):
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         clause = [('directory', '=', directory.id)]
         clause.extend((k, '=', v) for k, v in domain.items())
         return PainFile.search(clause, order=[('id', 'ASC')])
@@ -168,7 +168,7 @@ class PainTestMixin:
     def pain_collect(self, directories):
         "Collect Payment Files (F8) with captured logging; committed"
         from .test_module import commit
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         with self.assertLogs(LOGGER, 'DEBUG'):
             feedback = PainFile.collect_new(directories)
         commit()
@@ -177,7 +177,7 @@ class PainTestMixin:
     def pain_call(self, function, records, **kwargs):
         "A function of the list with captured logging; committed"
         from .test_module import commit
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         with self.assertLogs(LOGGER, 'DEBUG'):
             feedback = PainFile.execute(function, records, **kwargs)
         commit()
@@ -197,11 +197,11 @@ class PainTestMixin:
     def test_pain_directory_fields(self):
         "S05 4.6: defaults and checks of the new directory fields"
         from .test_module import unique
-        Directory = Pool().get('sfirm.directory')
+        Directory = Pool().get('banking.folder')
         company, = self.run_companies(1)
         directory = self.create_directory([company], unique('PainFields'))
         self.assertEqual(
-            (directory.pain_auto_export, directory.pain_sfirm_deletes,
+            (directory.pain_auto_export, directory.pain_software_deletes,
                 directory.pain_pickup_days, directory.pain_archive_days),
             (False, False, 1, 30))
         for name in ['pain_pickup_days', 'pain_archive_days']:
@@ -254,7 +254,7 @@ class PainTestMixin:
         from .test_module import commit
         pool = Pool()
         Message = pool.get('account.payment.sepa.message')
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root)
             directory = env['directory']
@@ -300,7 +300,7 @@ class PainTestMixin:
                 self.payable_group(env)
                 self.pain_collect([directory])
                 self.assertEqual(len(self.pain_entries(directory)), 1)
-            PainFile = pool.get('sfirm.pain.file')
+            PainFile = pool.get('banking.payment.file')
             self.assertEqual(PainFile.search([
                         ('message', 'in', [lone.id, foreign.id])]), [])
             # nothing written into the folders by collect and check
@@ -386,7 +386,7 @@ class PainTestMixin:
             self.assertEqual(
                 sorted(feedback.duplicate), [e.id for e in entries[:5]])
             # (a) the message is already submitted
-            Message.write([entries[0].message], {'sfirm_filename': 'X.xml'})
+            Message.write([entries[0].message], {'banking_filename': 'X.xml'})
             commit()
             processor = pain_file.Processor
             outcome = processor._duplicate(
@@ -442,13 +442,13 @@ class PainTestMixin:
                 self.assertEqual(entry.state, 'submitted')
                 self.assertTrue(entry.moved_at)
                 self.assertEqual(message.state, 'done')
-                self.assertEqual(message.sfirm_filename, entry.filename)
-                self.assertEqual(message.sfirm_sha256, entry.sha256)
-                self.assertEqual(message.sfirm_file, entry)
-                self.assertTrue(message.sfirm_exported_at)
-                self.assertIn(entry.filename, message.sfirm_status)
+                self.assertEqual(message.banking_filename, entry.filename)
+                self.assertEqual(message.banking_sha256, entry.sha256)
+                self.assertEqual(message.banking_file, entry)
+                self.assertTrue(message.banking_exported_at)
+                self.assertIn(entry.filename, message.banking_status)
                 group = Group(entry.group.id)
-                self.assertIn(entry.filename, group.sfirm_status)
+                self.assertIn(entry.filename, group.banking_status)
                 self.assertEqual(
                     {p.state for p in group.payments}, {'processing'})
             self.assertEqual(sorted(numbers), ['01', '02'])
@@ -464,11 +464,11 @@ class PainTestMixin:
             self.assertEqual(len(self.out_pain(root, env)), 2)
             self.assertEqual(
                 self.pain_entries(directory)[-1].state, 'duplicate')
-            # a copy of the message does not carry the SFirm fields
+            # a copy of the message does not carry the banking fields
             copy, = Message.copy([Message(message1.id)])
             self.assertEqual(
-                (copy.sfirm_filename, copy.sfirm_file, copy.sfirm_sha256,
-                    copy.sfirm_exported_at), (None, None, None, None))
+                (copy.banking_filename, copy.banking_file, copy.banking_sha256,
+                    copy.banking_exported_at), (None, None, None, None))
 
     @with_transaction()
     def test_pain_filename_number(self):
@@ -502,7 +502,7 @@ class PainTestMixin:
                     feedback = self.pain_call('submit', [first])
             first = type(first)(first.id)
             self.assertTrue(first.filename.endswith('_03.xml'))
-            self.assertEqual(first.message.sfirm_filename, first.filename)
+            self.assertEqual(first.message.banking_filename, first.filename)
             self.assertTrue(first.moved_at)
             self.assertEqual(self.run_of(feedback).count_warning, 1)
             with open(os.path.join(out, foreign), 'rb') as file_:
@@ -537,7 +537,7 @@ class PainTestMixin:
             self.assertEqual(self.staging(root, env), [])
             message = Message(message.id)
             self.assertEqual(message.state, 'waiting')
-            self.assertIsNone(message.sfirm_filename)
+            self.assertIsNone(message.banking_filename)
 
     @with_transaction()
     def test_pain_restart(self):
@@ -608,12 +608,13 @@ class PainTestMixin:
 
     @with_transaction()
     def test_pain_pickup(self):
-        """T10: SFirm deletes: file removed -> Picked up; still there after
-        the days -> warning; setting off -> only confirm; archive"""
+        """T10: the banking software deletes: file removed -> Picked up;
+        still there after the days -> warning; setting off -> only confirm;
+        archive"""
         from .test_module import commit
-        Directory = Pool().get('sfirm.directory')
+        Directory = Pool().get('banking.folder')
         with tempfile.TemporaryDirectory() as root:
-            env = self.pain_setup(root, pain_sfirm_deletes=True)
+            env = self.pain_setup(root, pain_software_deletes=True)
             directory = env['directory']
             self.payable_group(env)
             self.payable_group(env)
@@ -649,7 +650,7 @@ class PainTestMixin:
                 self.assertEqual(self.out_pain(root, env), [b.filename])
 
                 # setting off: only confirm
-                Directory.write([directory], {'pain_sfirm_deletes': False})
+                Directory.write([directory], {'pain_software_deletes': False})
                 commit()
                 self.pain_call('pickup', [b])
                 self.assertEqual(type(b)(b.id).state, 'submitted')
@@ -684,7 +685,7 @@ class PainTestMixin:
                 with as_user(user):
                     with self.assertRaises(UserWarning) as cm:
                         Message.do([Message(message.id)])
-                    self.assertIn('not been exported to SFirm',
+                    self.assertIn('not been exported to the banking software',
                         str(cm.exception))
                     # the client skips the warning by RPC without access
                     # check
@@ -698,11 +699,11 @@ class PainTestMixin:
             self.assertEqual(Message(message.id).state, 'done')
 
             # T12: display mode, the standard unchanged
-            from .test_module import sfirm_settings
-            with sfirm_settings(roots=root, exchange='False'):
+            from .test_module import banking_settings
+            with banking_settings(roots=root, exchange='False'):
                 with as_user(user):
                     Message.do([Message(display.id)])
-                PainFile = pool.get('sfirm.pain.file')
+                PainFile = pool.get('banking.payment.file')
                 for function in ['check', 'submit', 'archive']:
                     with self.subTest(function=function):
                         with self.assertRaises(UserError):
@@ -778,7 +779,7 @@ class PainTestMixin:
         """F12: read for payment and administration, nothing for
         accounting; written only by the system; never deleted"""
         from .test_module import as_user, create_user, unique
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root)
             self.payable_group(env)
@@ -809,18 +810,18 @@ class PainTestMixin:
         pool = Pool()
         ModelData = pool.get('ir.model.data')
         Menu = pool.get('ir.ui.menu')
-        Run = pool.get('sfirm.run')
-        PainFile = pool.get('sfirm.pain.file')
-        Directory = pool.get('sfirm.directory')
+        Run = pool.get('banking.run')
+        PainFile = pool.get('banking.payment.file')
+        Directory = pool.get('banking.folder')
         for xml_id, name in [
-                ('menu_camt_file_form', "SFirm Statement Files (IN)"),
+                ('menu_camt_file_form', "Statement Files (IN)"),
                 ('menu_camt_file_collect', "Fetch Statement Files (IN)"),
-                ('menu_pain_file_form', "SFirm Payment Files (OUT)"),
+                ('menu_pain_file_form', "Payment Files (OUT)"),
                 ('menu_pain_file_collect', "Prepare Payment Files (OUT)"),
                 ]:
             with self.subTest(xml_id=xml_id):
                 self.assertEqual(Menu(ModelData.get_id(
-                            'account_de_sfirm', xml_id)).name, name)
+                            'account_banking_folder', xml_id)).name, name)
         states = dict(PainFile.fields_get(['state'])['state']['selection'])
         self.assertEqual(
             (states['ready'], states['submitted']),
@@ -844,15 +845,15 @@ class PainTestMixin:
         with open(path, encoding='utf-8') as file_:
             po = file_.read()
         for msgstr in [
-                'SFirm-Auszugsdateien (IN)', 'Auszugsdateien abrufen (IN)',
-                'SFirm-Zahlungsdateien (OUT)',
+                'Auszugsdateien (IN)', 'Auszugsdateien abrufen (IN)',
+                'Zahlungsdateien (OUT)',
                 'Zahlungsdateien bereitstellen (OUT)', 'Exportieren',
                 'Bereit zum Export', 'Exportiert',
                 'Automatisch exportieren', 'Zahlungen exportieren',
                 'Kontoauszüge importieren',
                 'Zwischenordner Zahlungen (Staging)',
-                'SFirm-Austausch ausführen',
-                'Zahlungen für SFirm verarbeiten (pain)']:
+                'Banking-Austausch ausführen',
+                'Zahlungen für die Banking-Software verarbeiten (pain)']:
             with self.subTest(msgstr=msgstr):
                 self.assertIn('msgstr "%s"' % msgstr, po)
         for old in [
@@ -866,8 +867,8 @@ class PainTestMixin:
                 self.assertNotIn(old, po)
         # S05.3 (F16): hints of the notifications
         self.assertIn(
-            'msgstr "exportiert: %(count)s – bitte in SFirm autorisieren und '
-            'senden"', po)
+            'msgstr ""\n"exportiert: %(count)s – bitte in der '
+            'Banking-Software autorisieren und "\n"senden"', po)
         self.assertIn(
             'msgstr "importiert: %(count)s – bitte Kontoauszug prüfen und '
             'buchen"', po)

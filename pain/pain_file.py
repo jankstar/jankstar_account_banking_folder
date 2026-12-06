@@ -1,7 +1,7 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
-"""Payment files sfirm.pain.file (working paper S05, D9, D12): every
+"""Payment files banking.payment.file (working paper S05, D9, D12): every
 outgoing SEPA message waiting in Tryton gets an entry with a state; each
 step is a function of its own, started from the list for one or several
 entries. Transport only (D12): the file in OUT_PAIN holds exactly the bytes
@@ -32,14 +32,14 @@ from ..core.process import NO_XSD_DEVIATION, Outcome, SystemMixin, XsdMixin
 from ..log.run import LockedMixin
 from . import documents
 
-logger = logging.getLogger('trytond.modules.account_de_sfirm')
+logger = logging.getLogger('trytond.modules.account_banking_folder')
 
 #: 4.1
 STATES = [
     ('new', "New"),
     ('ready', "Ready to Export"),
     ('submitted', "Exported"),
-    ('collected', "Picked up by SFirm"),
+    ('collected', "Picked up"),
     ('archived', "Archived"),
     ('error', "Error"),
     ('duplicate', "Duplicate"),
@@ -89,11 +89,11 @@ BUTTON_FUNCTIONS = {
     }
 #: context key of the module's own Done of the SEPA message (D9 (7)); keys
 #: with "_" are removed from the context of a client call
-SUBMIT_CONTEXT = '_sfirm_pain_submit'
+SUBMIT_CONTEXT = '_banking_pain_submit'
 #: S11.1 (F11): Reprocess also from this state with an XSD deviation
 XSD_REPROCESS_STATE = 'ready'
 #: S05.1: cron of the payment files
-CRON_METHOD = 'sfirm.pain.file|cron_process_pain'
+CRON_METHOD = 'banking.payment.file|cron_process_pain'
 _DOCUMENT_ERRORS = {
     documents.MALFORMED: 'msg_pain_malformed',
     documents.NO_DOCUMENT: 'msg_pain_no_document',
@@ -108,7 +108,7 @@ def responsible_directory(message):
     group (F9) or directory"""
     pool = Pool()
     Group = pool.get('account.payment.group')
-    Directory = pool.get('sfirm.directory')
+    Directory = pool.get('banking.folder')
     with without_check_access():
         group = message.origin
         if not isinstance(group, Group) or not message.company:
@@ -132,12 +132,12 @@ def responsible_directory(message):
 class PainFile(
         SystemMixin, process.ProcessMixin, XsdMixin, HistoryMixin, ModelSQL,
         ModelView):
-    __name__ = 'sfirm.pain.file'
-    __string__ = "SFirm Payment File"
-    _msg_access = 'account_de_sfirm.msg_pain_access'
+    __name__ = 'banking.payment.file'
+    __string__ = "Payment File"
+    _msg_access = 'account_banking_folder.msg_pain_access'
 
     directory = fields.Many2One(
-        'sfirm.directory', "Exchange Directory", required=True,
+        'banking.folder', "Exchange Folder", required=True,
         readonly=True, ondelete='RESTRICT')
     company = fields.Many2One(
         'company.company', "Company", required=True, readonly=True,
@@ -195,7 +195,8 @@ class PainFile(
     collected_at = fields.DateTime("Picked up at", readonly=True)
     archived_at = fields.DateTime("Archived at", readonly=True)
     runs = fields.Many2Many(
-        'sfirm.run-sfirm.pain.file', 'file', 'run', "Runs", readonly=True)
+        'banking.run-banking.payment.file', 'file', 'run', "Runs",
+        readonly=True)
     exchange_enabled = fields.Function(
         fields.Boolean("File Exchange"), 'get_exchange_enabled')
 
@@ -209,7 +210,7 @@ class PainFile(
         table = cls.__table__()
         cls._sql_constraints += [
             ('message_unique', Unique(table, table.message),
-                'account_de_sfirm.msg_pain_message_unique'),
+                'account_banking_folder.msg_pain_message_unique'),
             ]
         cls._sql_indexes.update({
                 Index(table, (table.state, Index.Equality())),
@@ -241,13 +242,13 @@ class PainFile(
                     },
                 'check_pickup': {
                     'invisible': invisible(
-                        'pickup', ~Eval('sfirm_deletes', False)),
-                    'depends': depends + ['sfirm_deletes'],
+                        'pickup', ~Eval('software_deletes', False)),
+                    'depends': depends + ['software_deletes'],
                     },
                 'confirm_pickup': {
                     'invisible': invisible(
-                        'confirm', Eval('sfirm_deletes', False)),
-                    'depends': depends + ['sfirm_deletes'],
+                        'confirm', Eval('software_deletes', False)),
+                    'depends': depends + ['software_deletes'],
                     },
                 'archive': {
                     'invisible': invisible('archive'),
@@ -266,9 +267,9 @@ class PainFile(
                     },
                 })
 
-    sfirm_deletes = fields.Function(
-        fields.Boolean("SFirm Deletes Picked up Files"),
-        'get_sfirm_deletes')
+    software_deletes = fields.Function(
+        fields.Boolean("Banking Software Deletes Picked up Files"),
+        'get_software_deletes')
 
     @classmethod
     def default_state(cls):
@@ -321,9 +322,9 @@ class PainFile(
             enabled = True
         return {r.id: enabled for r in records}
 
-    def get_sfirm_deletes(self, name):
+    def get_software_deletes(self, name):
         with without_check_access():
-            return bool(self.directory.pain_sfirm_deletes)
+            return bool(self.directory.pain_software_deletes)
 
     @classmethod
     def _processor(cls):
@@ -357,13 +358,13 @@ class PainFile(
     @classmethod
     @ModelView.button
     def check_pickup(cls, records):
-        "Exported -> Picked up by SFirm when SFirm deleted the file"
+        "Exported -> Picked up when the banking software deleted the file"
         cls.execute('pickup', records)
 
     @classmethod
     @ModelView.button
     def confirm_pickup(cls, records):
-        "Exported -> Picked up by SFirm, by hand"
+        "Exported -> Picked up, by hand"
         cls.execute('confirm', records)
 
     @classmethod
@@ -373,24 +374,25 @@ class PainFile(
         cls.execute('archive', records)
 
     @classmethod
-    @ModelView.button_action('account_de_sfirm.wizard_pain_file_discard')
+    @ModelView.button_action('account_banking_folder.wizard_pain_file_discard')
     def discard(cls, records):
         "New, Ready to Export, Error -> Discarded, with reason"
         cls.check_exchange()
 
     @classmethod
-    @ModelView.button_action('account_de_sfirm.wizard_pain_file_reprocess')
+    @ModelView.button_action(
+        'account_banking_folder.wizard_pain_file_reprocess')
     def reprocess(cls, records):
         "Error, Discarded -> checked again"
         cls.check_exchange()
 
     @classmethod
     def cron_process_pain(cls, companies=None):
-        """S05.1 cron "Process Payments for SFirm (pain)" (D9 (4)): all
-        active exchange directories with payment export, restricted to the
-        companies of the job if it has any; one call per tick (ir.cron
-        run_once of tasks/cron.py). Display mode (D10): ends at once
-        without run and without error, one line in the server log."""
+        """S05.1 cron "Process Payments for the Banking Software (pain)" (D9
+        (4)): all active exchange directories with payment export, restricted
+        to the companies of the job if it has any; one call per tick (ir.cron
+        run_once of tasks/cron.py). Display mode (D10): ends at once without
+        run and without error, one line in the server log."""
         if cls._cron_display_mode(CRON_METHOD):
             return []
         return cls.process_directories(
@@ -402,7 +404,7 @@ class PainFile(
         only those with at least one of them (D4); without the record
         rules (the system processes all entries)"""
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         domain = [('pain_export', '=', True)]
         if companies:
             domain.append(('companies', 'in', list(companies)))
@@ -415,15 +417,15 @@ class PainFile(
         """S05.1: per exchange directory one run "Process Payment Files"
         under the lock (D6) with restart (N-11): prepare and check new
         messages, export the entries Ready to Export only with Export
-        Automatically, check the pickup when SFirm deletes the files
-        (warning after the days), archive picked up entries after the
+        Automatically, check the pickup when the banking software deletes
+        the files (warning after the days), archive picked up entries after the
         grace period. An error in one directory does not stop the others
         (N-03). Notification (D10): for the scheduler to the subscribers of
         the job per directory, by hand to the user. Returns the feedback per
         directory."""
         return cls._process_directories(
             directories, 'process', trigger,
-            'account_de_sfirm.msg_pain_no_directory')
+            'account_banking_folder.msg_pain_no_directory')
 
     @classmethod
     def collect_new(cls, directories, trigger='list'):
@@ -434,21 +436,21 @@ class PainFile(
 
 class RunPainFile(LockedMixin, ModelSQL):
     "Entries a run has processed; protected like the run"
-    __name__ = 'sfirm.run-sfirm.pain.file'
-    __string__ = "SFirm Run - Payment File"
+    __name__ = 'banking.run-banking.payment.file'
+    __string__ = "Banking Run - Payment File"
 
     run = fields.Many2One(
-        'sfirm.run', "Run", required=True, ondelete='CASCADE')
+        'banking.run', "Run", required=True, ondelete='CASCADE')
     file = fields.Many2One(
-        'sfirm.pain.file', "Payment File", required=True,
+        'banking.payment.file', "Payment File", required=True,
         ondelete='CASCADE')
 
 
 class Run(metaclass=PoolMeta):
-    __name__ = 'sfirm.run'
+    __name__ = 'banking.run'
 
     pain_files = fields.Many2Many(
-        'sfirm.run-sfirm.pain.file', 'run', 'file', "Payment Files",
+        'banking.run-banking.payment.file', 'run', 'file', "Payment Files",
         readonly=True)
 
     @classmethod
@@ -460,14 +462,14 @@ class Run(metaclass=PoolMeta):
 class Feedback(process.Feedback):
     """Entries for the notification (D10): new entries, duplicates,
     errors, not picked up, refused runs"""
-    _model = 'sfirm.pain.file'
-    _msg_notify = 'account_de_sfirm.msg_pain_notify'
-    _msg_notify_label = 'account_de_sfirm.msg_pain_notify_label'
-    _msg_notify_directory = 'account_de_sfirm.msg_pain_notify_directory'
-    #: S05.3 (F16): exported into OUT_PAIN (authorize and send in SFirm),
-    #: Ready to Export without Export Automatically
-    _msg_part_done = 'account_de_sfirm.msg_notify_exported'
-    _msg_part_action = 'account_de_sfirm.msg_notify_to_export'
+    _model = 'banking.payment.file'
+    _msg_notify = 'account_banking_folder.msg_pain_notify'
+    _msg_notify_label = 'account_banking_folder.msg_pain_notify_label'
+    _msg_notify_directory = 'account_banking_folder.msg_pain_notify_directory'
+    #: S05.3 (F16): exported into OUT_PAIN (authorize and send in the
+    #: banking software), Ready to Export without Export Automatically
+    _msg_part_done = 'account_banking_folder.msg_notify_exported'
+    _msg_part_action = 'account_banking_folder.msg_notify_to_export'
     _lists = process.Feedback._lists + ['not_collected']
 
     def __init__(self, trigger='list', directory=None):
@@ -487,7 +489,7 @@ class Feedback(process.Feedback):
     def _parts(self, error, refused):
         parts = super()._parts(error, refused)
         parts.insert(3, (
-                'account_de_sfirm.msg_notify_not_collected',
+                'account_banking_folder.msg_notify_not_collected',
                 self._count(self.not_collected)))
         return parts
 
@@ -531,11 +533,11 @@ class StagingDataManager:
             try:
                 if files.remove_staged(folder, name, key):
                     logger.info(
-                        "SFirm payment file %s: staging file %s removed "
+                        "payment file %s: staging file %s removed "
                         "(rollback)", key, name)
             except OSError:
                 logger.critical(
-                    "SFirm payment file %s: staging file %s not removed",
+                    "payment file %s: staging file %s not removed",
                     key, name, exc_info=True)
         self.files = []
 
@@ -544,22 +546,22 @@ class Processor(process.Processor):
     """One run of a function for one exchange directory, direction pain (not
     a model)"""
     direction = 'pain'
-    model = 'sfirm.pain.file'
+    model = 'banking.payment.file'
     action_state = 'ready'
     auto_field = 'pain_auto_export'
-    relation = 'sfirm.run-sfirm.pain.file'
+    relation = 'banking.run-banking.payment.file'
     enabled_field = 'pain_export'
     folder_fields = ('pain_path', 'pain_staging_path')
     message_field = 'message_text'
     error_step_field = None
     function_states = FUNCTION_STATES
     review_states = REVIEW_STATES
-    _msg_locked = 'account_de_sfirm.msg_pain_locked'
-    _msg_inactive = 'account_de_sfirm.msg_pain_directory_inactive'
-    _msg_xsd_held = 'account_de_sfirm.msg_pain_xsd_held'
+    _msg_locked = 'account_banking_folder.msg_pain_locked'
+    _msg_inactive = 'account_banking_folder.msg_pain_directory_inactive'
+    _msg_xsd_held = 'account_banking_folder.msg_pain_xsd_held'
     xsd_hold_state = 'ready'
     #: S06 (D13): pain entries are prepared, not collected
-    _msg_summary = 'account_de_sfirm.msg_pain_summary'
+    _msg_summary = 'account_banking_folder.msg_pain_summary'
 
     def _entry_name(self, entry):
         return entry.rec_name
@@ -577,12 +579,12 @@ class Processor(process.Processor):
         (D4); at most one entry per message"""
         pool = Pool()
         Message = pool.get('account.payment.sepa.message')
-        PainFile = pool.get('sfirm.pain.file')
+        PainFile = pool.get('banking.payment.file')
         directory = self.directory
         since = directory.pain_export_since
         if since is None:
             self.recorder.step(gettext(
-                    'account_de_sfirm.msg_pain_no_since',
+                    'account_banking_folder.msg_pain_no_since',
                     directory=directory.rec_name), 'warning')
             return []
         created = []
@@ -615,10 +617,11 @@ class Processor(process.Processor):
             created.append(entry_id)
             self.collected += 1
             self.recorder.step(gettext(
-                    'account_de_sfirm.msg_pain_collected', file=name))
+                    'account_banking_folder.msg_pain_collected', file=name))
         self.feedback.new.extend(created)
         if not created:
-            self.recorder.step(gettext('account_de_sfirm.msg_pain_no_files'))
+            self.recorder.step(
+                gettext('account_banking_folder.msg_pain_no_files'))
         return created
 
     def _message_values(self, message):
@@ -659,11 +662,12 @@ class Processor(process.Processor):
             info = documents.analyse(data)
         except documents.DocumentError as exception:
             return Outcome('error', gettext(
-                    'account_de_sfirm.' + _DOCUMENT_ERRORS[exception.code],
+                    'account_banking_folder.'
+                    + _DOCUMENT_ERRORS[exception.code],
                     detail=exception.detail), 'error')
         if documents.KINDS[info['family']] != group.kind:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_pain_family_kind',
+                    'account_banking_folder.msg_pain_family_kind',
                     family=info['family'],
                     kind=dict(KINDS).get(group.kind, group.kind)), 'error')
         values = dict(self._message_values(message))
@@ -687,13 +691,14 @@ class Processor(process.Processor):
         directory = responsible_directory(message)
         if directory is None:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_pain_no_directory_responsible'),
+                    'account_banking_folder'
+                    '.msg_pain_no_directory_responsible'),
                 'error', values=values)
         text = None
         if directory != entry.directory:
             values['directory'] = directory.id
             text = gettext(
-                'account_de_sfirm.msg_pain_directory_changed',
+                'account_banking_folder.msg_pain_directory_changed',
                 directory=directory.rec_name)
         # P7
         several = self._several(entry)
@@ -715,11 +720,11 @@ class Processor(process.Processor):
         message = entry.message
         if message.state == 'waiting':
             return None
-        if message.state == 'done' and not message.sfirm_filename:
+        if message.state == 'done' and not message.banking_filename:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_pain_done_by_hand'), 'error')
+                    'account_banking_folder.msg_pain_done_by_hand'), 'error')
         return Outcome('error', gettext(
-                'account_de_sfirm.msg_pain_not_waiting',
+                'account_banking_folder.msg_pain_not_waiting',
                 state=message.state_string), 'error')
 
     def _several(self, entry):
@@ -735,7 +740,7 @@ class Processor(process.Processor):
                 ])
         if len(waiting) > 1:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_pain_several_messages',
+                    'account_banking_folder.msg_pain_several_messages',
                     group=group.rec_name, count=len(waiting)), 'error')
         return None
 
@@ -744,18 +749,18 @@ class Processor(process.Processor):
         group, payment, checksum, MsgId, PmtInfId or EndToEndId of a
         submitted file"""
         pool = Pool()
-        PainFile = pool.get('sfirm.pain.file')
+        PainFile = pool.get('banking.payment.file')
         Payment = pool.get('account.payment')
         message = entry.message
         group = message.origin
 
         def found(key, other):
             return Outcome('duplicate', gettext(
-                    'account_de_sfirm.msg_pain_duplicate_' + key,
+                    'account_banking_folder.msg_pain_duplicate_' + key,
                     other=other), 'warning')
         # (a)
-        if message.sfirm_filename or entry.exported_at:
-            return found('message', message.sfirm_filename or entry.filename)
+        if message.banking_filename or entry.exported_at:
+            return found('message', message.banking_filename or entry.filename)
         submitted = [
             ('id', '!=', entry.id),
             ('exported_at', '!=', None),
@@ -801,7 +806,8 @@ class Processor(process.Processor):
                 common = own & set((getattr(other, field) or '').split('\n'))
                 if common:
                     return Outcome('duplicate', gettext(
-                            'account_de_sfirm.msg_pain_duplicate_' + field,
+                            'account_banking_folder.msg_pain_duplicate_'
+                            + field,
                             other=other.rec_name,
                             values=', '.join(sorted(common))), 'warning')
         return None
@@ -832,7 +838,8 @@ class Processor(process.Processor):
             return failed
         if responsible_directory(message) != self.directory:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_pain_directory_not_responsible',
+                    'account_banking_folder'
+                    '.msg_pain_directory_not_responsible',
                     directory=self.directory.rec_name), 'error')
         several = self._several(entry)
         if several:
@@ -841,7 +848,7 @@ class Processor(process.Processor):
         checksum = files.sha256(data or b'')
         if checksum != entry.sha256:
             return Outcome('error', gettext(
-                    'account_de_sfirm.msg_pain_changed'), 'error')
+                    'account_banking_folder.msg_pain_changed'), 'error')
         values = {
             'sha256': entry.sha256,
             'message_id': entry.message_id,
@@ -858,15 +865,16 @@ class Processor(process.Processor):
         manager.put(staging, filename, entry.id)
         files.write_staged(staging, filename, entry.id, data)
         Message.write([message], {
-                'sfirm_file': entry.id,
-                'sfirm_filename': filename,
-                'sfirm_exported_at': now,
-                'sfirm_sha256': checksum,
+                'banking_file': entry.id,
+                'banking_filename': filename,
+                'banking_exported_at': now,
+                'banking_sha256': checksum,
                 })
         with Transaction().set_context(**{SUBMIT_CONTEXT: True}):
             Message.do([message])
         return Outcome('submitted', gettext(
-                'account_de_sfirm.msg_pain_submitted', filename=filename),
+                'account_banking_folder.msg_pain_submitted',
+                filename=filename),
             values={
                 'filename': filename,
                 'exported_at': now,
@@ -880,7 +888,7 @@ class Processor(process.Processor):
         that is used neither in the database nor in OUT_PAIN nor in the
         staging folder"""
         pool = Pool()
-        PainFile = pool.get('sfirm.pain.file')
+        PainFile = pool.get('banking.payment.file')
         Message = pool.get('account.payment.sepa.message')
         company = entry.company
         zone = (tz.get_tzinfo(company.timezone) if company.timezone
@@ -895,8 +903,8 @@ class Processor(process.Processor):
         like = escape_wildcard(stem) + '%'
         names = [f.filename for f in PainFile.search(
                 [('filename', 'ilike', like)])]
-        names += [m.sfirm_filename for m in Message.search(
-                [('sfirm_filename', 'ilike', like)])]
+        names += [m.banking_filename for m in Message.search(
+                [('banking_filename', 'ilike', like)])]
         names += os.listdir(self.folders['pain_path'])
         names += [n for n, _, _ in files.staged_files(
                 self.folders['pain_staging_path'])]
@@ -917,7 +925,7 @@ class Processor(process.Processor):
         not finished), then rename the submitted files still in the staging
         folder (critical log entry, D6 (4))"""
         pool = Pool()
-        PainFile = pool.get('sfirm.pain.file')
+        PainFile = pool.get('banking.payment.file')
         staging = self.folders['pain_staging_path']
         pending = self._read([
                 ('state', '=', 'submitted'),
@@ -931,10 +939,11 @@ class Processor(process.Processor):
                 continue
             files.remove_staged(staging, name, key)
             logger.warning(
-                "SFirm payment file %s: staging file %s of a submission "
+                "payment file %s: staging file %s of a submission "
                 "not committed removed", key, temp)
             self.recorder.recovery(gettext(
-                    'account_de_sfirm.msg_pain_staging_removed', file=name))
+                    'account_banking_folder.msg_pain_staging_removed',
+                    file=name))
         for entry_id in pending:
             self.move(entry_id, recovery=True)
 
@@ -944,7 +953,7 @@ class Processor(process.Processor):
         the staging file must be that of the entry; the file is never
         written again"""
         pool = Pool()
-        PainFile = pool.get('sfirm.pain.file')
+        PainFile = pool.get('banking.payment.file')
         with self._transaction(), without_check_access():
             entry = PainFile(entry_id)
             name, checksum = entry.filename, entry.sha256
@@ -964,7 +973,7 @@ class Processor(process.Processor):
                 # restart finds the staging file by its key
                 new_name = self._rename_entry(entry_id)
                 texts.append(gettext(
-                        'account_de_sfirm.msg_pain_target_exists',
+                        'account_banking_folder.msg_pain_target_exists',
                         file=name, new=new_name))
                 level = 'warning'
                 name = new_name
@@ -972,35 +981,37 @@ class Processor(process.Processor):
             result = None
             level = 'error'
             texts.append(gettext(
-                    'account_de_sfirm.msg_pain_rename_failed', file=name,
+                    'account_banking_folder.msg_pain_rename_failed', file=name,
                     error=exception))
         if result == files.RENAMED:
             values = {'moved_at': process.now()}
-            # S05.3 (F16): the file is in OUT_PAIN, SFirm transfers it
+            # S05.3 (F16): the file is in OUT_PAIN, the banking software
+            # transfers it
             self.feedback.done.append(entry_id)
             texts.append(
-                gettext('account_de_sfirm.msg_pain_moved', file=name))
+                gettext('account_banking_folder.msg_pain_moved', file=name))
             if recovery:
                 logger.critical(
-                    "SFirm payment file %s: %s renamed into OUT_PAIN by the "
+                    "payment file %s: %s renamed into OUT_PAIN by the "
                     "restart", entry_id, name)
         elif result in {files.STAGED_MISSING, files.STAGED_CHANGED}:
             # the staging file is missing or differs: nothing submitted, the
             # user decides (N-11)
             level = 'error'
             texts.append(gettext(
-                    'account_de_sfirm.msg_pain_staged_missing'
+                    'account_banking_folder.msg_pain_staged_missing'
                     if result == files.STAGED_MISSING
-                    else 'account_de_sfirm.msg_pain_staged_changed',
+                    else 'account_banking_folder.msg_pain_staged_changed',
                     file=name))
             values = {'state': 'error'}
         elif result is not None:
             # still a target of the same name: left for the next run
             level = 'error'
         text = ' '.join(texts) or gettext(
-            'account_de_sfirm.msg_pain_target_exists', file=name, new='-')
+            'account_banking_folder.msg_pain_target_exists', file=name,
+            new='-')
         if level != 'info':
-            logger.critical("SFirm payment file %s: %s", entry_id, text)
+            logger.critical("payment file %s: %s", entry_id, text)
             values = dict(values or {}, message_text=text)
         if values:
             with self._transaction(), without_check_access(), \
@@ -1022,18 +1033,18 @@ class Processor(process.Processor):
         """New file name for entry and message, committed before the
         rename"""
         pool = Pool()
-        PainFile = pool.get('sfirm.pain.file')
+        PainFile = pool.get('banking.payment.file')
         Message = pool.get('account.payment.sepa.message')
         with self._transaction(), without_check_access(), \
                 Transaction().set_context(_log=True):
             entry = PainFile(entry_id)
             name = self.filename(entry, entry.exported_at)
             PainFile.write([entry], {'filename': name})
-            Message.write([entry.message], {'sfirm_filename': name})
+            Message.write([entry.message], {'banking_filename': name})
             self._link(entry_id)
         return name
 
-    # Process (S05.1, cron and Run SFirm Exchange)
+    # Process (S05.1, cron and Run Banking Exchange)
 
     def process(self, ids=None):
         """D9 (4): prepare and check; export only with Export
@@ -1044,7 +1055,7 @@ class Processor(process.Processor):
             # S11 (F3): not with an XSD deviation
             self.submit(self._read([
                         ('state', '=', 'ready'), NO_XSD_DEVIATION]))
-        if directory.pain_sfirm_deletes:
+        if directory.pain_software_deletes:
             self.pickup(self._read([
                         ('state', '=', 'submitted'),
                         ('moved_at', '!=', None),
@@ -1052,7 +1063,7 @@ class Processor(process.Processor):
         self.archive_due()
 
     def archive_due(self):
-        """Picked up by SFirm -> Archived after pain_archive_days, only the
+        """Picked up -> Archived after pain_archive_days, only the
         state (D9 (2), (9)); problem entries are archived only by hand"""
         days = self.directory.pain_archive_days
         if days is None:
@@ -1068,7 +1079,7 @@ class Processor(process.Processor):
         if entry.state != 'collected':
             return Outcome(skipped=True)
         return Outcome('archived', gettext(
-                'account_de_sfirm.msg_camt_archived_due', days=days),
+                'account_banking_folder.msg_camt_archived_due', days=days),
             values={'archived_at': process.now()})
 
     # Pickup (D9 (8))
@@ -1078,24 +1089,24 @@ class Processor(process.Processor):
             self.step(entry_id, 'pickup', self._pickup, quiet)
 
     def _pickup(self, entry, quiet=False):
-        """Only when SFirm deletes the picked up files: the file is no
-        longer in OUT_PAIN -> Picked up; still there after the days ->
+        """Only when the banking software deletes the picked up files: the file
+        is no longer in OUT_PAIN -> Picked up; still there after the days ->
         warning (F6). The file is only looked at, never touched. quiet (the
         cron): no step for a file still there and no repeated warning."""
         skip = self._skip(entry, 'pickup')
         if skip:
             return skip
         directory = self.directory
-        if not directory.pain_sfirm_deletes:
+        if not directory.pain_software_deletes:
             return Outcome(skipped=True, text=gettext(
-                    'account_de_sfirm.msg_pain_pickup_by_hand'))
+                    'account_banking_folder.msg_pain_pickup_by_hand'))
         if not entry.moved_at:
             return Outcome(skipped=True, text=gettext(
-                    'account_de_sfirm.msg_pain_not_moved'))
+                    'account_banking_folder.msg_pain_not_moved'))
         path = os.path.join(self.folders['pain_path'], entry.filename)
         if not os.path.lexists(path):
             return Outcome('collected', gettext(
-                    'account_de_sfirm.msg_pain_picked_up'), values={
+                    'account_banking_folder.msg_pain_picked_up'), values={
                     'collected_at': process.now(),
                     'not_collected': False,
                     })
@@ -1104,7 +1115,7 @@ class Processor(process.Processor):
                 and entry.exported_at + datetime.timedelta(days=days)
                 <= process.now()):
             text = gettext(
-                'account_de_sfirm.msg_pain_not_picked_up', days=days)
+                'account_banking_folder.msg_pain_not_picked_up', days=days)
             if entry.not_collected and quiet:
                 return Outcome(skipped=True)
             if not entry.not_collected:
@@ -1116,25 +1127,25 @@ class Processor(process.Processor):
         if quiet:
             return Outcome(skipped=True)
         return Outcome(skipped=True, text=gettext(
-                'account_de_sfirm.msg_pain_still_there'))
+                'account_banking_folder.msg_pain_still_there'))
 
     def confirm(self, ids):
         for entry_id in ids:
             self.step(entry_id, 'confirm', self._confirm)
 
     def _confirm(self, entry):
-        "Only when SFirm does not delete the files (D9 (8))"
+        "Only when the banking software does not delete the files (D9 (8))"
         skip = self._skip(entry, 'confirm')
         if skip:
             return skip
-        if self.directory.pain_sfirm_deletes:
+        if self.directory.pain_software_deletes:
             return Outcome(skipped=True, text=gettext(
-                    'account_de_sfirm.msg_pain_pickup_automatic'))
+                    'account_banking_folder.msg_pain_pickup_automatic'))
         if not entry.moved_at:
             return Outcome(skipped=True, text=gettext(
-                    'account_de_sfirm.msg_pain_not_moved'))
+                    'account_banking_folder.msg_pain_not_moved'))
         return Outcome('collected', gettext(
-                'account_de_sfirm.msg_pain_pickup_confirmed'), values={
+                'account_banking_folder.msg_pain_pickup_confirmed'), values={
                 'collected_at': process.now(),
                 'not_collected': False,
                 'message_text': None,
@@ -1166,7 +1177,7 @@ class Processor(process.Processor):
         if skip:
             return skip
         return Outcome('discarded', gettext(
-                'account_de_sfirm.msg_camt_discarded', reason=reason),
+                'account_banking_folder.msg_camt_discarded', reason=reason),
             values={'reason': reason, 'message_text': None})
 
     def reprocess(self, ids, reason=None):
@@ -1184,41 +1195,41 @@ class Processor(process.Processor):
         if reason:
             values['reason'] = reason
         return Outcome('new', gettext(
-                'account_de_sfirm.msg_camt_reprocess',
+                'account_banking_folder.msg_camt_reprocess',
                 state=entry.state_string), values=values)
 
 
 class PainFileCollectStart(ModelView):
-    __name__ = 'sfirm.pain.file.collect.start'
-    __string__ = "Prepare SFirm Payment Files (OUT)"
+    __name__ = 'banking.payment.file.collect.start'
+    __string__ = "Prepare Payment Files (OUT)"
 
     directory = fields.Many2One(
-        'sfirm.directory', "Exchange Directory",
+        'banking.folder', "Exchange Folder",
         domain=[('pain_export', '=', True)],
-        help="Leave empty for all exchange directories.")
+        help="Leave empty for all exchange folders.")
 
 
 class PainFileCollect(Wizard):
     "F8: Collect and check for one or all exchange directories"
-    __name__ = 'sfirm.pain.file.collect'
+    __name__ = 'banking.payment.file.collect'
 
     start = StateView(
-        'sfirm.pain.file.collect.start',
-        'account_de_sfirm.pain_file_collect_start_view_form', [
+        'banking.payment.file.collect.start',
+        'account_banking_folder.pain_file_collect_start_view_form', [
             Button("Cancel", 'end', 'tryton-cancel'),
             Button("Prepare", 'collect', 'tryton-ok', default=True),
             ])
     collect = StateTransition()
 
     def default_start(self, fields):
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         PainFile.check_exchange()
         return {}
 
     def transition_collect(self):
         pool = Pool()
-        PainFile = pool.get('sfirm.pain.file')
-        Directory = pool.get('sfirm.directory')
+        PainFile = pool.get('banking.payment.file')
+        Directory = pool.get('banking.folder')
         if self.start.directory:
             directories = [self.start.directory]
             if not directories[0].pain_export:
@@ -1239,16 +1250,17 @@ class PainFileCollect(Wizard):
 class PainFileSubmit(Wizard):
     """F8: Submit the selected entries that are Ready to Submit (action of
     the list)"""
-    __name__ = 'sfirm.pain.file.submit'
+    __name__ = 'banking.payment.file.submit'
 
     start = StateTransition()
 
     def transition_start(self):
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         PainFile.check_exchange()
         records = [r for r in self.records if r.state == 'ready']
         if not records:
-            raise UserError(gettext('account_de_sfirm.msg_pain_none_ready'))
+            raise UserError(
+                gettext('account_banking_folder.msg_pain_none_ready'))
         PainFile.execute('submit', records)
         return 'end'
 
@@ -1257,11 +1269,11 @@ class PainFileSubmit(Wizard):
 
 
 class PainFileReasonStart(ModelView):
-    __name__ = 'sfirm.pain.file.reason.start'
-    __string__ = "SFirm Payment File Reason"
+    __name__ = 'banking.payment.file.reason.start'
+    __string__ = "Payment File Reason"
 
     files = fields.Many2Many(
-        'sfirm.pain.file', None, None, "Payment Files", readonly=True)
+        'banking.payment.file', None, None, "Payment Files", readonly=True)
     reason_required = fields.Boolean("Reason Required", readonly=True)
     reason = fields.Text(
         "Reason", states={
@@ -1274,8 +1286,8 @@ class _ReasonWizard(Wizard):
     _function = None
 
     start = StateView(
-        'sfirm.pain.file.reason.start',
-        'account_de_sfirm.pain_file_reason_start_view_form', [
+        'banking.payment.file.reason.start',
+        'account_banking_folder.pain_file_reason_start_view_form', [
             Button("Cancel", 'end', 'tryton-cancel'),
             Button("OK", 'apply', 'tryton-ok', default=True, states={
                     'readonly': (Bool(Eval('reason_required'))
@@ -1295,7 +1307,7 @@ class _ReasonWizard(Wizard):
                 and r.xsd_state == 'deviation')]
 
     def default_start(self, fields):
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         PainFile.check_exchange()
         records = self._records()
         return {
@@ -1304,11 +1316,11 @@ class _ReasonWizard(Wizard):
             }
 
     def transition_apply(self):
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         records = self._records()
         reason = (self.start.reason or '').strip() or None
         if self._reason_required(records) and not reason:
-            raise UserError(gettext('account_de_sfirm.msg_camt_reason'))
+            raise UserError(gettext('account_banking_folder.msg_camt_reason'))
         if records:
             PainFile.execute(self._function, records, reason=reason)
         return 'end'
@@ -1319,7 +1331,7 @@ class _ReasonWizard(Wizard):
 
 class PainFileDiscard(_ReasonWizard):
     "Discard with a required reason (4.2)"
-    __name__ = 'sfirm.pain.file.discard'
+    __name__ = 'banking.payment.file.discard'
     _function = 'discard'
 
     def _reason_required(self, records):
@@ -1328,7 +1340,7 @@ class PainFileDiscard(_ReasonWizard):
 
 class PainFileReprocess(_ReasonWizard):
     "Reprocess; reason required for discarded entries (4.2)"
-    __name__ = 'sfirm.pain.file.reprocess'
+    __name__ = 'banking.payment.file.reprocess'
     _function = 'reprocess'
 
     def _reason_required(self, records):

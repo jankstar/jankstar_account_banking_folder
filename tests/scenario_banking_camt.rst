@@ -1,8 +1,8 @@
 ==============================
-SFirm Statement Files Scenario
+Statement Files Scenario
 ==============================
 
-Statement files (camt) from SFirm through the client (Proteus): fetch,
+Statement files (camt) from the banking software through the client (Proteus): fetch,
 import, archive folder, second delivery as duplicate (working paper S06
 4.4). Temporary root, invented bank, invented IBAN with valid check digits,
 invented camt.053.001.08.
@@ -15,27 +15,27 @@ Imports::
 
     >>> from proteus import Model, Wizard
     >>> from trytond.modules.account.tests.tools import create_chart, get_accounts
-    >>> from trytond.modules.account_de_sfirm.core import files
-    >>> from trytond.modules.account_de_sfirm.tests import camt_data
-    >>> from trytond.modules.account_de_sfirm.tests.test_module import (
-    ...     sfirm_settings)
+    >>> from trytond.modules.account_banking_folder.core import files
+    >>> from trytond.modules.account_banking_folder.tests import camt_data
+    >>> from trytond.modules.account_banking_folder.tests.test_module import (
+    ...     banking_settings)
     >>> from trytond.modules.company.tests.tools import create_company, get_company
     >>> from trytond.tests.tools import activate_modules, assertEqual
 
 Activate modules::
 
     >>> config = activate_modules(
-    ...     'account_de_sfirm',
+    ...     'account_banking_folder',
     ...     partial(create_company, currency='EUR'), create_chart)
 
     >>> AccountJournal = Model.get('account.journal')
     >>> Action = Model.get('ir.action.wizard')
     >>> Bank = Model.get('bank')
     >>> BankAccount = Model.get('bank.account')
-    >>> CamtFile = Model.get('sfirm.camt.file')
-    >>> Directory = Model.get('sfirm.directory')
+    >>> CamtFile = Model.get('banking.statement.file')
+    >>> Directory = Model.get('banking.folder')
     >>> Party = Model.get('party.party')
-    >>> Run = Model.get('sfirm.run')
+    >>> Run = Model.get('banking.run')
     >>> StatementJournal = Model.get('account.statement.journal')
 
     >>> company = get_company()
@@ -47,8 +47,8 @@ folders)::
     >>> tmp = tempfile.TemporaryDirectory()
     >>> root = tmp.name
     >>> for folder in ['IN_CAMT', 'camt_archive', 'camt_error']:
-    ...     os.makedirs(os.path.join(root, 'sfirm', folder))
-    >>> settings = sfirm_settings(roots=root, exchange='True')
+    ...     os.makedirs(os.path.join(root, 'banking', folder))
+    >>> settings = banking_settings(roots=root, exchange='True')
     >>> settings.__enter__()
     >>> measure_interval, files.MEASURE_INTERVAL = files.MEASURE_INTERVAL, 0
 
@@ -73,30 +73,30 @@ Create bank account and statement journal::
 
 Create exchange directory::
 
-    >>> directory = Directory(name="SFirm")
+    >>> directory = Directory(name="Main")
     >>> assertEqual(directory.companies, [company])
-    >>> directory.camt_path = 'sfirm/IN_CAMT'
-    >>> directory.camt_archive_path = 'sfirm/camt_archive'
-    >>> directory.camt_error_path = 'sfirm/camt_error'
+    >>> directory.camt_path = 'banking/IN_CAMT'
+    >>> directory.camt_archive_path = 'banking/camt_archive'
+    >>> directory.camt_error_path = 'banking/camt_error'
     >>> directory.camt_min_age = 0
     >>> directory.pain_export = False
     >>> directory.save()
     >>> directory.exchange_enabled
     True
 
-SFirm delivers a statement file::
+The banking software delivers a statement file::
 
     >>> data = camt_data.camt_xml([camt_data.statement(iban, stmt_id='STMT-1')])
-    >>> in_camt = os.path.join(root, 'sfirm', 'IN_CAMT')
+    >>> in_camt = os.path.join(root, 'banking', 'IN_CAMT')
     >>> with open(os.path.join(in_camt, 'statement.xml'), 'wb') as file_:
     ...     _ = file_.write(data)
 
 Fetch Statement Files (IN) from the menu::
 
     >>> fetch_action, = Action.find([
-    ...         ('wiz_name', '=', 'sfirm.camt.file.collect'),
+    ...         ('wiz_name', '=', 'banking.statement.file.collect'),
     ...         ('model', '=', None)])
-    >>> fetch = Wizard('sfirm.camt.file.collect', action={'id': fetch_action.id})
+    >>> fetch = Wizard('banking.statement.file.collect', action={'id': fetch_action.id})
     >>> fetch.form.directory = directory
     >>> fetch.execute('collect')
     >>> entry, = CamtFile.find([])
@@ -124,7 +124,7 @@ Import::
     2
     >>> os.listdir(in_camt)
     []
-    >>> os.listdir(os.path.join(root, 'sfirm', 'camt_archive'))
+    >>> os.listdir(os.path.join(root, 'banking', 'camt_archive'))
     ['statement.xml']
     >>> with open(os.path.join(root, entry.target_path), 'rb') as file_:
     ...     file_.read() == data
@@ -134,7 +134,7 @@ A second delivery of the same file is a duplicate and is not imported::
 
     >>> with open(os.path.join(in_camt, 'again.xml'), 'wb') as file_:
     ...     _ = file_.write(data)
-    >>> fetch = Wizard('sfirm.camt.file.collect', action={'id': fetch_action.id})
+    >>> fetch = Wizard('banking.statement.file.collect', action={'id': fetch_action.id})
     >>> fetch.form.directory = directory
     >>> fetch.execute('collect')
     >>> duplicate, = CamtFile.find([('filename', '=', 'again.xml')])

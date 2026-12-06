@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 import contextlib
@@ -13,23 +13,28 @@ from sql import Column
 from trytond import config
 from trytond.exceptions import UserError
 from trytond.model.exceptions import AccessError
-from trytond.modules.account_de_sfirm.core import config as sfirm_config
-from trytond.modules.account_de_sfirm.core import paths
-from trytond.modules.account_de_sfirm.log.run import CHECK_RECOVERY_AGE
-from trytond.modules.account_de_sfirm.tests.test_camt import CamtTestMixin
-from trytond.modules.account_de_sfirm.tests.test_camt_cron import (
+from trytond.modules.account_banking_folder.core import \
+    config as banking_config
+from trytond.modules.account_banking_folder.core import paths
+from trytond.modules.account_banking_folder.log.run import CHECK_RECOVERY_AGE
+from trytond.modules.account_banking_folder.tests.test_camt import (
+    CamtTestMixin)
+from trytond.modules.account_banking_folder.tests.test_camt_cron import (
     CamtCronTestMixin)
-from trytond.modules.account_de_sfirm.tests.test_pain import PainTestMixin
-from trytond.modules.account_de_sfirm.tests.test_pain_cron import (
+from trytond.modules.account_banking_folder.tests.test_pain import (
+    PainTestMixin)
+from trytond.modules.account_banking_folder.tests.test_pain_cron import (
     PainCronTestMixin)
-from trytond.modules.account_de_sfirm.tests.test_ui import UiTestMixin
-from trytond.modules.account_de_sfirm.tests.test_xsd import XsdTestMixin
+from trytond.modules.account_banking_folder.tests.test_ui import UiTestMixin
+from trytond.modules.account_banking_folder.tests.test_xsd import XsdTestMixin
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.pool import Pool
 from trytond.pyson import PYSONDecoder, PYSONEncoder
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 from trytond.transaction import Transaction
+
+LOGGER = 'trytond.modules.account_banking_folder'
 
 # Test data only: invented bank (bank code 12345678 does not exist),
 # invented IBANs with valid check digits
@@ -47,10 +52,10 @@ FOLDERS = {
 
 
 @contextlib.contextmanager
-def sfirm_settings(**values):
-    """Set values of [account_de_sfirm] for the block and restore them
+def banking_settings(**values):
+    """Set values of [account_banking_folder] for the block and restore them
     afterwards; None clears a value (an empty value counts as missing)"""
-    section = sfirm_config.SECTION
+    section = banking_config.SECTION
     if not config.has_section(section):
         config.add_section(section)
     old = {n: config.get(section, n) for n in values}
@@ -182,20 +187,20 @@ def wizard_rpc(name, button=None, values=None, records=None, model=None):
 ADMIN = 'account.group_account_admin'
 
 
-class AccountDeSfirmTestCase(
+class AccountBankingFolderTestCase(
         XsdTestMixin, UiTestMixin, PainCronTestMixin, PainTestMixin,
         CamtCronTestMixin, CamtTestMixin, CompanyTestMixin, ModuleTestCase):
-    "Test Account DE SFirm module"
-    module = 'account_de_sfirm'
+    "Test Account Banking Folder module"
+    module = 'account_banking_folder'
     extras = ['account_statement_rule']
 
     @property
     def _skip_company_rule(self):
-        """sfirm.camt.file: the record rule uses companies (F11: until the
-        assignment the companies of the directory); company is only the
+        """banking.statement.file: the record rule uses companies (F11: until
+        the assignment the companies of the directory); company is only the
         result of the assignment"""
         return super()._skip_company_rule | {
-            ('sfirm.camt.file', 'company'),
+            ('banking.statement.file', 'company'),
             }
 
     def assertRejected(self, check, action, expected, exception=UserError):
@@ -221,7 +226,7 @@ class AccountDeSfirmTestCase(
         return company1, company2, account1, account2
 
     def create_directory(self, companies, prefix, **values):
-        Directory = Pool().get('sfirm.directory')
+        Directory = Pool().get('banking.folder')
         directory, = Directory.create([
                 directory_values(companies, prefix, **values)])
         return directory
@@ -236,21 +241,21 @@ class AccountDeSfirmTestCase(
         return companies
 
     def runs(self, directory=None, **domain):
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         clause = [('directory', '=', directory.id if directory else None)]
         clause.extend((k, '=', v) for k, v in domain.items())
         return Run.search(clause, order=[('id', 'ASC')])
 
     def check_wizard(self, directories):
-        "Dialog Check Directories: the result page (S08 F10)"
-        Check = Pool().get('sfirm.directory.check', type='wizard')
+        "Dialog Check Folders: the result page (S08 F10)"
+        Check = Pool().get('banking.folder.check', type='wizard')
         session_id, _, _ = Check.create()
         wizard = Check(session_id)
         with Transaction().set_context(
-                active_model='sfirm.directory',
+                active_model='banking.folder',
                 active_id=directories[0].id,
                 active_ids=[d.id for d in directories]):
-            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+            with self.assertLogs(LOGGER, 'INFO'):
                 self.assertEqual(wizard.transition_start(), 'result')
             result = wizard.default_result(None)
         commit()
@@ -258,11 +263,11 @@ class AccountDeSfirmTestCase(
 
     def archive(self, directories, reason="Test archive", confirm=True):
         pool = Pool()
-        Archive = pool.get('sfirm.directory.archive', type='wizard')
+        Archive = pool.get('banking.folder.archive', type='wizard')
         session_id, _, _ = Archive.create()
         wizard = Archive(session_id)
         with Transaction().set_context(
-                active_model='sfirm.directory',
+                active_model='banking.folder',
                 active_id=directories[0].id,
                 active_ids=[d.id for d in directories]):
             wizard.start.reason = reason
@@ -281,14 +286,14 @@ class AccountDeSfirmTestCase(
                 ('/a\n/b', '2 roots'),
                 ('/a, /b', '2 roots'),
                 ]:
-            with self.subTest(value=value), sfirm_settings(roots=value):
+            with self.subTest(value=value), banking_settings(roots=value):
                 with self.assertRaises(UserError) as cm:
-                    sfirm_config.root()
+                    banking_config.root()
                 self.assertIn(message, str(cm.exception))
         for value in ['/mnt/FiBu_Banking', 'C:\\FiBu_Banking',
                 '\\\\Server\\FiBu_Banking']:
-            with self.subTest(value=value), sfirm_settings(roots=value):
-                self.assertEqual(sfirm_config.root(), value)
+            with self.subTest(value=value), banking_settings(roots=value):
+                self.assertEqual(banking_config.root(), value)
 
     @with_transaction()
     def test_config_exchange(self):
@@ -296,24 +301,24 @@ class AccountDeSfirmTestCase(
         for value, expected in [
                 (None, False), ('False', False), ('0', False),
                 ('True', True), ('yes', True)]:
-            with self.subTest(value=value), sfirm_settings(exchange=value):
-                self.assertEqual(sfirm_config.exchange_enabled(), expected)
-        with sfirm_settings(exchange='vielleicht'):
+            with self.subTest(value=value), banking_settings(exchange=value):
+                self.assertEqual(banking_config.exchange_enabled(), expected)
+        with banking_settings(exchange='vielleicht'):
             with self.assertRaises(UserError) as cm:
-                sfirm_config.exchange_enabled()
+                banking_config.exchange_enabled()
             self.assertIn('vielleicht', str(cm.exception))
 
         with tempfile.TemporaryDirectory() as root:
-            with sfirm_settings(roots=root, exchange=None):
+            with banking_settings(roots=root, exchange=None):
                 with self.assertRaises(UserError) as cm:
-                    sfirm_config.check_access()
+                    banking_config.check_access()
                 self.assertIn('switched off', str(cm.exception))
-            with sfirm_settings(roots=None, exchange='True'):
+            with banking_settings(roots=None, exchange='True'):
                 with self.assertRaises(UserError) as cm:
-                    sfirm_config.check_access()
+                    banking_config.check_access()
                 self.assertIn('not configured', str(cm.exception))
-            with sfirm_settings(roots=root, exchange='True'):
-                self.assertEqual(sfirm_config.check_access(), root)
+            with banking_settings(roots=root, exchange='True'):
+                self.assertEqual(banking_config.check_access(), root)
 
     @with_transaction()
     def test_config_display(self):
@@ -321,15 +326,15 @@ class AccountDeSfirmTestCase(
         company1, *_ = self.setup_companies()
         with set_company(company1):
             directory = self.create_directory([company1], 'Ges1')
-        with sfirm_settings(roots=None, exchange=None):
+        with banking_settings(roots=None, exchange=None):
             directory = directory.__class__(directory.id)
             self.assertEqual(directory.root, 'not configured')
             self.assertFalse(directory.exchange_enabled)
-        with sfirm_settings(roots='/mnt/FiBu_Banking', exchange='True'):
+        with banking_settings(roots='/mnt/FiBu_Banking', exchange='True'):
             directory = directory.__class__(directory.id)
             self.assertEqual(directory.root, '/mnt/FiBu_Banking')
             self.assertTrue(directory.exchange_enabled)
-        with sfirm_settings(exchange='vielleicht'):
+        with banking_settings(exchange='vielleicht'):
             directory = directory.__class__(directory.id)
             self.assertFalse(directory.exchange_enabled)
 
@@ -339,7 +344,7 @@ class AccountDeSfirmTestCase(
     def test_directory_defaults(self):
         "Defaults and conversion of backslashes"
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         company1, *_ = self.setup_companies()
         with set_company(company1):
             directory, = Directory.create([{
@@ -368,7 +373,7 @@ class AccountDeSfirmTestCase(
     def test_directory_rejected(self):
         "F-CONF-01, -02, -03, -05, -06, required fields and directions"
         def create(prefix='Ges1', companies=None, **values):
-            Directory = Pool().get('sfirm.directory')
+            Directory = Pool().get('banking.folder')
             company1, company2, account1, account2 = self.setup_companies()
             data = {
                 'company1': company1, 'company2': company2,
@@ -415,15 +420,15 @@ class AccountDeSfirmTestCase(
                 ("F-CONF-05 other equal",
                     {'first': {'companies': ['company2'], 'prefix': 'Ges2',
                             'camt_path': 'Ges1/IN_CAMT'}},
-                    'of the active exchange directory'),
+                    'of the active exchange folder'),
                 ("F-CONF-05 other nested",
                     {'first': {'companies': ['company2'], 'prefix': 'Ges2',
                             'pain_staging_path': 'Ges1/OUT_PAIN/tmp'}},
-                    'of the active exchange directory'),
+                    'of the active exchange folder'),
                 ("F-CONF-05 other parent folder",
                     {'first': {'companies': ['company2'], 'prefix': 'Ges2',
                             'camt_error_path': 'GES1'}},
-                    'of the active exchange directory'),
+                    'of the active exchange folder'),
                 ("F-CONF-02 second generic",
                     {'first': {'companies': ['company1'], 'prefix': 'Ges2'}},
                     'without bank accounts'),
@@ -437,7 +442,7 @@ class AccountDeSfirmTestCase(
                         'first': {'companies': ['company1'],
                             'prefix': 'Ges2',
                             'bank_accounts': ['account1']}},
-                    'is already in the active exchange directory'),
+                    'is already in the active exchange folder'),
                 ("F-CONF-06 bank account of other company (domain)",
                     {'bank_accounts': ['account2']},
                     'not valid according to its domain'),
@@ -456,7 +461,7 @@ class AccountDeSfirmTestCase(
                 values['first'] = dict(values['first'])
             if values.get('companies') == []:
                 def action(values=values):
-                    Directory = Pool().get('sfirm.directory')
+                    Directory = Pool().get('banking.folder')
                     self.setup_companies()
                     data = directory_values([], 'Ges1')
                     data['companies'] = []
@@ -472,7 +477,7 @@ class AccountDeSfirmTestCase(
     def test_variant_a(self):
         "Variant a: one directory per company with own folders"
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         company1, company2, account1, account2 = self.setup_companies()
         directory1 = self.create_directory([company1], 'Ges1')
         directory2 = self.create_directory([company2], 'Ges2')
@@ -506,12 +511,12 @@ class AccountDeSfirmTestCase(
                 [company2], 'Ges2', camt_path='Alle/IN_CAMT',
                 bank_accounts=[account2])
         self.assertRejected(
-            "same camt_path", action, 'of the active exchange directory')
+            "same camt_path", action, 'of the active exchange folder')
 
     def test_bank_account_company_removed(self):
         "F-CONF-06: removing the company of a bank account is rejected"
         def action():
-            Directory = Pool().get('sfirm.directory')
+            Directory = Pool().get('banking.folder')
             company1, company2, account1, account2 = self.setup_companies()
             directory = self.create_directory(
                 [company1, company2], 'Alle', bank_accounts=[account2])
@@ -523,7 +528,7 @@ class AccountDeSfirmTestCase(
         @with_transaction()
         def check():
             "the own check behind the domain (validate)"
-            Directory = Pool().get('sfirm.directory')
+            Directory = Pool().get('banking.folder')
             company1, company2, account1, account2 = self.setup_companies()
             directory = self.create_directory(
                 [company1], 'Ges1', bank_accounts=[account1])
@@ -542,7 +547,7 @@ class AccountDeSfirmTestCase(
     def test_company_access(self):
         "F-CONF-07: user of company 1 only cannot change directory of 1 and 2"
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         company1, company2, account1, _ = self.setup_companies()
         directory = self.create_directory([company1, company2], 'Alle')
         own = self.create_directory([company1], 'Ges1', bank_accounts=[
@@ -578,7 +583,7 @@ class AccountDeSfirmTestCase(
     def test_access_rights(self):
         "Rights: statement and payment only read, others nothing"
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         company1, *_ = self.setup_companies()
         directory = self.create_directory([company1], 'Ges1')
         for groups, read, write in [
@@ -602,15 +607,15 @@ class AccountDeSfirmTestCase(
                         Directory.write([Directory(directory.id)], {
                                 'camt_min_age': 60})
 
-    # T7 (S02), S08 T7: Check Directories with runs and result dialog
+    # T7 (S02), S08 T7: Check Folders with runs and result dialog
 
     @with_transaction()
     def test_check_directories(self):
         """F-CONF-08, -09: findings in the dialog and one run per directory;
         nothing created, written or deleted; no notification (S08 F10)"""
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
-        Run = pool.get('sfirm.run')
+        Directory = pool.get('banking.folder')
+        Run = pool.get('banking.run')
         company, = self.run_companies(1)
         prefix = unique('Chk')
         directory = self.create_directory([company], prefix)
@@ -620,7 +625,7 @@ class AccountDeSfirmTestCase(
         def check(root):
             del transaction.user_notifications[:]
             before = snapshot(root)
-            with sfirm_settings(roots=root, exchange='True'):
+            with banking_settings(roots=root, exchange='True'):
                 result = self.check_wizard([directory])
             self.assertEqual(snapshot(root), before)
             self.assertEqual(transaction.user_notifications, [])
@@ -629,19 +634,19 @@ class AccountDeSfirmTestCase(
 
         with tempfile.TemporaryDirectory() as root:
             # display mode: nothing is checked, no run (F9)
-            with sfirm_settings(roots=None, exchange='True'):
+            with banking_settings(roots=None, exchange='True'):
                 with self.assertRaises(UserError):
                     self.check_wizard([directory])
                 with self.assertRaises(UserError):
                     Directory.check_directories([directory])
-            with sfirm_settings(roots=root, exchange='False'):
+            with banking_settings(roots=root, exchange='False'):
                 with self.assertRaises(UserError) as cm:
                     self.check_wizard([directory])
                 self.assertIn('switched off', str(cm.exception))
             self.assertEqual(self.runs(directory), [])
 
             # the button opens the dialog
-            with sfirm_settings(roots=root, exchange='True'):
+            with banking_settings(roots=root, exchange='True'):
                 action = Directory.check_directories([directory])
             self.assertIsInstance(action, int)
 
@@ -761,9 +766,9 @@ class AccountDeSfirmTestCase(
             os.mkdir(os.path.join(root, prefix1))
             for name in FOLDERS.values():
                 os.mkdir(os.path.join(root, prefix1, name))
-            with sfirm_settings(roots=root, exchange='True'):
+            with banking_settings(roots=root, exchange='True'):
                 result = self.check_wizard([directory1, directory2])
-        run1, run2 = [Pool().get('sfirm.run')(r) for r in result['runs']]
+        run1, run2 = [Pool().get('banking.run')(r) for r in result['runs']]
         self.assertEqual(
             (run1.directory, run1.state), (directory1, 'done'))
         self.assertEqual(
@@ -784,7 +789,7 @@ class AccountDeSfirmTestCase(
     def test_delete_rejected(self):
         "D7: no delete, also not for the administrator"
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         company1, *_ = self.setup_companies()
         directory = self.create_directory([company1], 'Ges1')
         with self.assertRaises(AccessError) as cm:
@@ -801,9 +806,9 @@ class AccountDeSfirmTestCase(
         """F14: companies and bank accounts are removed through the
         directory only; the relations keep their history"""
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
-        DirectoryCompany = pool.get('sfirm.directory-company.company')
-        DirectoryBankAccount = pool.get('sfirm.directory-bank.account')
+        Directory = pool.get('banking.folder')
+        DirectoryCompany = pool.get('banking.folder-company.company')
+        DirectoryBankAccount = pool.get('banking.folder-bank.account')
         company1, company2, account1, account2 = self.setup_companies()
         directory = self.create_directory(
             [company1, company2], 'Alle', bank_accounts=[account1, account2])
@@ -847,7 +852,7 @@ class AccountDeSfirmTestCase(
     def test_archive_reactivate(self):
         "D7: archive with reason, free the folders, reactivate, history"
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         company1, company2, *_ = self.setup_companies()
         directory = self.create_directory([company1], 'Ges1')
         user = create_user('admin1', [company1], [ADMIN])
@@ -884,7 +889,7 @@ class AccountDeSfirmTestCase(
         # reactivate with occupied folder is rejected
         with self.assertRaises(UserError) as cm:
             Directory.reactivate([directory])
-        self.assertIn('of the active exchange directory', str(cm.exception))
+        self.assertIn('of the active exchange folder', str(cm.exception))
         self.archive([other])
 
         Directory.reactivate([directory])
@@ -912,15 +917,15 @@ class AccountDeSfirmTestCase(
     def test_no_pain_archive_path(self):
         "S02.2 (D9 (9)): pain_archive_path is removed"
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         View = pool.get('ir.ui.view')
         Translation = pool.get('ir.translation')
         self.assertNotIn('pain_archive_path', Directory._fields)
         self.assertNotIn('pain_archive_path', Directory.fields_get())
-        for view in View.search([('model', '=', 'sfirm.directory')]):
+        for view in View.search([('model', '=', 'banking.folder')]):
             self.assertNotIn('pain_archive_path', view.arch or '')
         self.assertFalse(Translation.search([
-                    ('module', '=', 'account_de_sfirm'),
+                    ('module', '=', 'account_banking_folder'),
                     ('name', 'like', '%pain_archive_path%'),
                     ]))
         po_file = os.path.join(
@@ -933,7 +938,7 @@ class AccountDeSfirmTestCase(
         """S02.2: the copy is archived with reason, folders free only after
         a change, active only with Reactivate"""
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         company1, *_ = self.setup_companies()
         user = create_user('admin1', [company1], [ADMIN])
         active = self.create_directory([company1], 'Ges1')
@@ -966,7 +971,7 @@ class AccountDeSfirmTestCase(
     def test_copy_reactivate(self):
         "S02.2: Reactivate of the copy (F-CONF-05), history of the copy"
         def setup():
-            Directory = Pool().get('sfirm.directory')
+            Directory = Pool().get('banking.folder')
             company1, *_ = self.setup_companies()
             original = self.create_directory([company1], 'Ges1')
             copy, = Directory.copy([original])
@@ -977,7 +982,7 @@ class AccountDeSfirmTestCase(
             Directory.reactivate([copy])
         self.assertRejected(
             "copy with the folders of the original", unchanged,
-            'of the active exchange directory')
+            'of the active exchange folder')
 
         @with_transaction()
         def changed():
@@ -1009,7 +1014,7 @@ class AccountDeSfirmTestCase(
             self.assertEqual(rows[-1], (True, None))
         changed()
 
-    # S08: run log sfirm.run
+    # S08: run log banking.run
 
     def run_directory(self):
         "A committed directory of a new company for the recorder"
@@ -1020,10 +1025,10 @@ class AccountDeSfirmTestCase(
 
     def record(self, *args, **kwargs):
         "Run.recording with logging captured"
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         stack = contextlib.ExitStack()
         stack.enter_context(
-            self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'))
+            self.assertLogs('trytond.modules.account_banking_folder', 'INFO'))
         stack.enter_context(Run.recording(*args, **kwargs))
         return stack
 
@@ -1031,13 +1036,12 @@ class AccountDeSfirmTestCase(
     def test_run_recorder(self):
         "S08 T2: run created, steps, counters, finish, trigger"
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         User = pool.get('res.user')
         company, directory = self.run_directory()
         with tempfile.TemporaryDirectory() as root, \
-                sfirm_settings(roots=root, exchange='True'):
-            with self.assertLogs(
-                    'trytond.modules.account_de_sfirm', 'INFO') as logs, \
+                banking_settings(roots=root, exchange='True'):
+            with self.assertLogs(LOGGER, 'INFO') as logs, \
                     Run.recording('camt', 'check_directories', 'list',
                         directory=directory) as recorder:
                 recorder.count(total=3, done=1)
@@ -1089,23 +1093,23 @@ class AccountDeSfirmTestCase(
             self.assertEqual(len(run.history.splitlines()), 2)
 
             # the scheduler sets _cron: Cron, started automatically
-            with Transaction().set_context(_cron='sfirm.run|test_cron'):
+            with Transaction().set_context(_cron='banking.run|test_cron'):
                 with self.record('pain', 'check_directories',
                         'cron_manual', directory=directory):
                     pass
             commit()
             run, = self.runs(directory, direction='pain')
             self.assertEqual(run.trigger, 'cron')
-            self.assertIn('cron sfirm.run|test_cron', run.trigger_text)
+            self.assertIn('cron banking.run|test_cron', run.trigger_text)
 
     @with_transaction()
     def test_run_rollback(self):
         "S08 T3: the run and its steps survive a rollback of the work"
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         company, directory = self.run_directory()
         with tempfile.TemporaryDirectory() as root, \
-                sfirm_settings(roots=root, exchange='True'):
-            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+                banking_settings(roots=root, exchange='True'):
+            with self.assertLogs(LOGGER, 'INFO'):
                 with Run.recording('camt', 'check_directories', 'list',
                         directory=directory) as recorder:
                     recorder.step('step 1')
@@ -1124,10 +1128,10 @@ class AccountDeSfirmTestCase(
     @with_transaction()
     def test_run_aborted(self):
         "S08 T4: unexpected error: Aborted, last step, error raised again"
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         company, directory = self.run_directory()
         with tempfile.TemporaryDirectory() as root, \
-                sfirm_settings(roots=root, exchange='True'):
+                banking_settings(roots=root, exchange='True'):
             with self.assertRaises(ZeroDivisionError):
                 with self.record('camt', 'check_directories', 'list',
                         directory=directory):
@@ -1147,7 +1151,7 @@ class AccountDeSfirmTestCase(
             with self.record('pain', 'check_directories', 'list',
                     directory=directory):
                 pass
-            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+            with self.assertLogs(LOGGER, 'INFO'):
                 with Run.recording('pain', 'check_directories', 'list',
                         directory=directory) as recorder:
                     recorder.refuse('already running')
@@ -1164,11 +1168,11 @@ class AccountDeSfirmTestCase(
         """S08 T5: no create, write, delete, copy from outside; no delete
         by root"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
-        RunCompany = pool.get('sfirm.run-company.company')
+        Run = pool.get('banking.run')
+        RunCompany = pool.get('banking.run-company.company')
         company, directory = self.run_directory()
         with tempfile.TemporaryDirectory() as root, \
-                sfirm_settings(roots=root, exchange='True'):
+                banking_settings(roots=root, exchange='True'):
             with self.record('camt', 'check_directories', 'list',
                     directory=directory):
                 pass
@@ -1218,7 +1222,7 @@ class AccountDeSfirmTestCase(
         """S08 T6: read only for accounting administration, statement and
         payment; record rule companies of the user or no company"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         company1, company2 = self.run_companies(2)
         now = datetime.datetime.now()
 
@@ -1266,8 +1270,8 @@ class AccountDeSfirmTestCase(
         """S08 T8: exchange off or invalid root: no run, message, no file
         touched, button invisible"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
-        Directory = pool.get('sfirm.directory')
+        Run = pool.get('banking.run')
+        Directory = pool.get('banking.folder')
         company, directory = self.run_directory()
         invisible = Directory._buttons['check_directories']['invisible']
 
@@ -1291,7 +1295,7 @@ class AccountDeSfirmTestCase(
                         '2 roots'),
                     ]:
                 with self.subTest(settings=settings), \
-                        sfirm_settings(**settings):
+                        banking_settings(**settings):
                     for action in [
                             lambda: Run.recording(
                                 'camt', 'check_directories', 'list',
@@ -1312,7 +1316,7 @@ class AccountDeSfirmTestCase(
             self.assertEqual(Run.search_count([]), count)
             self.assertEqual(snapshot(root), before)
 
-            with sfirm_settings(roots=root, exchange='True'):
+            with banking_settings(roots=root, exchange='True'):
                 record = Directory(directory.id)
                 self.assertTrue(record.exchange_enabled)
                 self.assertIsNone(record.exchange_notice)
@@ -1320,12 +1324,12 @@ class AccountDeSfirmTestCase(
 
     @with_transaction()
     def test_run_recovery(self):
-        """S08 T9 (F8), S08.1: runs of Check Directories left running for
+        """S08 T9 (F8), S08.1: runs of Check Folders left running for
         more than CHECK_RECOVERY_AGE are aborted by the next check, noted as
         recovery; younger runs, other directions and other directories stay;
         camt/pain with recover=False only after recover_runs()"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         company, directory = self.run_directory()
         other_company, other = self.run_directory()
         now = datetime.datetime.now()
@@ -1355,7 +1359,7 @@ class AccountDeSfirmTestCase(
         old_other = stale('directories', other)
         commit()
         with tempfile.TemporaryDirectory() as root, \
-                sfirm_settings(roots=root, exchange='True'):
+                banking_settings(roots=root, exchange='True'):
             result = self.check_wizard([directory])
         run, = [Run(r) for r in result['runs']]
         old, over, young, old_camt, old_other = Run.browse(
@@ -1384,8 +1388,8 @@ class AccountDeSfirmTestCase(
         # recover=False: the caller completes them after the lock (D6),
         # without delay (also the young camt run)
         with tempfile.TemporaryDirectory() as root, \
-                sfirm_settings(roots=root, exchange='True'):
-            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+                banking_settings(roots=root, exchange='True'):
+            with self.assertLogs(LOGGER, 'INFO'):
                 with Run.recording('camt', 'check_directories', 'list',
                         directory=directory, recover=False) as recorder:
                     commit()
@@ -1405,7 +1409,7 @@ class AccountDeSfirmTestCase(
     def new_run(self, directory, state, start, direction='directories',
             function='check_directories', companies=None):
         "A run created like the recorder (internal)"
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         if companies is None:
             companies = list(directory.companies) if directory else []
         with Transaction().set_user(0):
@@ -1425,16 +1429,16 @@ class AccountDeSfirmTestCase(
 
     def acknowledge(self, runs, note="Befund geprüft, Ordner angelegt"):
         "Dialog Acknowledge for the runs"
-        Acknowledge = Pool().get('sfirm.run.acknowledge', type='wizard')
+        Acknowledge = Pool().get('banking.run.acknowledge', type='wizard')
         session_id, _, _ = Acknowledge.create()
         wizard = Acknowledge(session_id)
         with Transaction().set_context(
-                active_model='sfirm.run', active_id=runs[0].id,
+                active_model='banking.run', active_id=runs[0].id,
                 active_ids=[r.id for r in runs]):
             defaults = wizard.default_start(None)
             self.assertEqual(defaults['runs'], [r.id for r in runs])
             wizard.start.note = note
-            with self.assertLogs('trytond.modules.account_de_sfirm', 'INFO'):
+            with self.assertLogs(LOGGER, 'INFO'):
                 self.assertEqual(wizard.transition_acknowledge(), 'end')
 
     @with_transaction()
@@ -1443,7 +1447,7 @@ class AccountDeSfirmTestCase(
         result unchanged; only runs with errors; note required; the fields
         not writable otherwise"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         User = pool.get('res.user')
         company, = self.run_companies(1)
         directory = self.create_directory([company], unique('Ack'))
@@ -1514,7 +1518,7 @@ class AccountDeSfirmTestCase(
         with Transaction().set_user(0):
             with self.assertRaises(AccessError):
                 Run.write([fresh], values)
-            ack = {'_sfirm_run_acknowledge': True}
+            ack = {'_banking_run_acknowledge': True}
             with Transaction().set_context(**ack):
                 # once only, and nothing else
                 with self.assertRaises(AccessError) as cm:
@@ -1534,7 +1538,7 @@ class AccountDeSfirmTestCase(
         """S08.2: administration acknowledges all runs, statement camt,
         payment pain; others refused"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         company, = self.run_companies(1)
         directory = self.create_directory([company], unique('Ack'))
         now = datetime.datetime.now()
@@ -1564,7 +1568,7 @@ class AccountDeSfirmTestCase(
         """S08.2: tab Open Errors – latest run of directory, direction and
         function with errors or aborted, not acknowledged"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         company1, company2 = self.run_companies(2)
         directory1 = self.create_directory([company1], unique('Open'))
         directory2 = self.create_directory([company2], unique('Open'))

@@ -1,18 +1,18 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <data>
     <xpath expr="/form/field[@name='state']" position="after">
-        <label name="sfirm_status"/>
-        <field name="sfirm_status" colspan="3"/>
-        <label name="sfirm_filename"/>
-        <field name="sfirm_filename"/>
-        <label name="sfirm_exported_at"/>
-        <field name="sfirm_exported_at"/>
-        <label name="sfirm_sha256"/>
-        <field name="sfirm_sha256" colspan="3"/>
-        <label name="sfirm_file"/>
-        <field name="sfirm_file"/>
+        <label name="banking_status"/>
+        <field name="banking_status" colspan="3"/>
+        <label name="banking_filename"/>
+        <field name="banking_filename"/>
+        <label name="banking_exported_at"/>
+        <field name="banking_exported_at"/>
+        <label name="banking_sha256"/>
+        <field name="banking_sha256" colspan="3"/>
+        <label name="banking_file"/>
+        <field name="banking_file"/>
     </xpath>
 </data>

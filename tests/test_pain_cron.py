@@ -1,9 +1,9 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
-"""Cron of the payment files and Run SFirm Exchange (working paper S05.1);
-mixed into AccountDeSfirmTestCase together with PainTestMixin. The cron of
-a test has the companies of the test as filter, so it processes only the
+"""Cron of the payment files and Run Banking Exchange (working paper S05.1);
+mixed into AccountBankingFolderTestCase together with PainTestMixin. The cron
+of a test has the companies of the test as filter, so it processes only the
 exchange directories of the test; folders only in temporary directories,
 invented test data only."""
 import datetime
@@ -12,26 +12,27 @@ import tempfile
 import unittest
 
 from trytond.exceptions import UserError
-from trytond.modules.account_de_sfirm.core import lock
-from trytond.modules.account_de_sfirm.pain import pain_file
-from trytond.modules.account_de_sfirm.tasks import exchange
-from trytond.modules.account_de_sfirm.tasks.cron import PAIN_METHOD
+from trytond.modules.account_banking_folder.core import lock
+from trytond.modules.account_banking_folder.pain import pain_file
+from trytond.modules.account_banking_folder.tasks import exchange
+from trytond.modules.account_banking_folder.tasks.cron import PAIN_METHOD
 from trytond.pool import Pool
 from trytond.tests.test_tryton import with_transaction
 from trytond.transaction import Transaction
 
-LOGGER = 'trytond.modules.account_de_sfirm'
+LOGGER = 'trytond.modules.account_banking_folder'
 PAYMENT = 'account_payment.group_payment'
 STATEMENT = 'account_statement.group_statement'
 ADMIN = 'account.group_account_admin'
-CRON_LABEL = "Process Payments for SFirm (pain)"
+CRON_LABEL = "Process Payments for the Banking Software (pain)"
 #: S05.3 (F16): hints of the notifications
-EXPORTED = "exported: 1 – please authorize and send them in SFirm"
+EXPORTED = (
+    "exported: 1 – please authorize and send them in the banking software")
 IMPORTED = "imported: 1 – please check and post the statements"
 
 
 class PainCronTestMixin:
-    "Tests of block S05.1 (cron of the payment files, Run SFirm Exchange)"
+    "Tests of block S05.1 (cron of the payment files, Run Banking Exchange)"
 
     def pain_cron(self, companies):
         "An inactive cron job of the method with the companies; committed"
@@ -64,7 +65,7 @@ class PainCronTestMixin:
     def set_entry(self, entry, values):
         "Change of the system (e.g. a date in the past); committed"
         from .test_module import commit
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         with Transaction().set_context(_check_access=False):
             PainFile.write([PainFile(entry.id)], values)
         commit()
@@ -78,8 +79,9 @@ class PainCronTestMixin:
         pool = Pool()
         ModelData = pool.get('ir.model.data')
         Cron = pool.get('ir.cron')
-        PainFile = pool.get('sfirm.pain.file')
-        cron = Cron(ModelData.get_id('account_de_sfirm', 'cron_process_pain'))
+        PainFile = pool.get('banking.payment.file')
+        cron = Cron(ModelData.get_id(
+                'account_banking_folder', 'cron_process_pain'))
         self.assertFalse(cron.active)
         self.assertEqual(cron.companies, ())
         self.assertEqual(
@@ -98,14 +100,14 @@ class PainCronTestMixin:
         self.assertEqual(
             (run.direction, run.trigger, run.state, run.summary),
             ('pain', 'cron_manual', 'done',
-                "No active exchange directory with payment export."))
+                "No active exchange folder with payment export."))
 
     @with_transaction()
     def test_pain_cron_process(self):
         """S05.1: once per tick also for a job with several companies;
         prepare and check; export only with Export Automatically"""
         from .test_module import commit
-        Directory = Pool().get('sfirm.directory')
+        Directory = Pool().get('banking.folder')
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root)
             directory = env['directory']
@@ -144,12 +146,12 @@ class PainCronTestMixin:
 
     @with_transaction()
     def test_pain_cron_pickup_archive(self):
-        """S05.1, D9 (8): pickup recognized when SFirm deleted the file;
-        warning once after the days; archive after the grace period (only
-        Picked up by SFirm); the file in OUT_PAIN is never touched"""
+        """S05.1, D9 (8): pickup recognized when the banking software
+        deleted the file; warning once after the days; archive after the
+        grace period (only Picked up); the file in OUT_PAIN is never touched"""
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(
-                root, pain_auto_export=True, pain_sfirm_deletes=True,
+                root, pain_auto_export=True, pain_software_deletes=True,
                 pain_pickup_days=1, pain_archive_days=2)
             directory = env['directory']
             cron = self.pain_cron([env['company']])
@@ -184,7 +186,7 @@ class PainCronTestMixin:
                 run = self.pain_runs(directory)[-1]
                 self.assertEqual(run.count_warning, 0)
 
-                # archive after the grace period, only Picked up by SFirm
+                # archive after the grace period, only Picked up
                 self.assertEqual(type(a)(a.id).state, 'collected')
                 self.set_entry(a, {'collected_at': past})
                 self.pain_tick(cron)
@@ -194,7 +196,7 @@ class PainCronTestMixin:
                     self.pain_runs(directory)[-1].history)
             self.assertEqual(os.listdir(out), [b.filename])
 
-        # without SFirm deletes: no pickup check by the cron
+        # without Banking Software Deletes: no pickup check by the cron
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root, pain_auto_export=True)
             cron = self.pain_cron([env['company']])
@@ -214,13 +216,13 @@ class PainCronTestMixin:
     def test_pain_cron_display_mode(self):
         """D10: display mode ends at once without run, one line in the
         log; the standard unchanged"""
-        PainFile = Pool().get('sfirm.pain.file')
+        PainFile = Pool().get('banking.payment.file')
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root)
             cron = self.pain_cron([env['company']])
             self.payable_group(env)
-            from .test_module import sfirm_settings
-            with sfirm_settings(roots=root, exchange='False'):
+            from .test_module import banking_settings
+            with banking_settings(roots=root, exchange='False'):
                 with self.assertLogs(LOGGER, 'INFO') as logs:
                     self.assertEqual(
                         PainFile.cron_process_pain([env['company'].id]), [])
@@ -255,7 +257,8 @@ class PainCronTestMixin:
                 self.assertEqual(len(notifications), 1)
                 self.assertEqual(notifications[0].label, CRON_LABEL)
                 self.assertIn('new: 1', notifications[0].description)
-                self.assertEqual(notifications[0].model, 'sfirm.pain.file')
+                self.assertEqual(
+                    notifications[0].model, 'banking.payment.file')
                 # nothing new: no notification
                 self.pain_tick(cron)
                 self.assertEqual(count(), 1)
@@ -280,11 +283,11 @@ class PainCronTestMixin:
 
     @with_transaction()
     def test_exchange_run(self):
-        """F8: Run SFirm Exchange does what both cron jobs do, one run per
+        """F8: Run Banking Exchange does what both cron jobs do, one run per
         direction and directory; each direction only with the rights"""
         from .test_module import as_user, commit, create_user, unique
         pool = Pool()
-        Wizard = pool.get('sfirm.exchange.run', type='wizard')
+        Wizard = pool.get('banking.exchange.run', type='wizard')
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root, camt_import=True)
             directory = env['directory']
@@ -358,8 +361,8 @@ class PainCronTestMixin:
                     self.pain_entries(directory)[0].state, 'ready')
                 self.assertEqual(self.out_pain(root, env), [])
             # display mode: refused before any run
-            from .test_module import sfirm_settings
-            with sfirm_settings(roots=root, exchange='False'):
+            from .test_module import banking_settings
+            with banking_settings(roots=root, exchange='False'):
                 with as_user(users['admin']):
                     with self.assertRaises(UserError):
                         start()
@@ -410,7 +413,7 @@ class PainCronTestMixin:
         pool = Pool()
         User = pool.get('res.user')
         Notification = pool.get('res.notification')
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         with tempfile.TemporaryDirectory() as root:
             env = self.pain_setup(root)
             directory = env['directory']
@@ -437,7 +440,8 @@ class PainCronTestMixin:
                 self.pain_tick(cron)
                 self.assertEqual(len(notifications()), 1)
 
-                # exported by the cron: info with the hint to SFirm
+                # exported by the cron: info with the hint to the banking
+                # software
                 Directory.write([directory], {'pain_auto_export': True})
                 commit()
                 self.pain_tick(cron)
@@ -485,7 +489,7 @@ class PainCronTestMixin:
         """S05.3 (F16): only counts other than 0, in a fixed order; "; "
         after the hint; links in the order errors, action needed, new,
         imported or exported"""
-        from trytond.modules.account_de_sfirm.camt import camt_file
+        from trytond.modules.account_banking_folder.camt import camt_file
         feedback = pain_file.Feedback('list')
         feedback.new = [1, 1]
         feedback.done = [2]
@@ -536,7 +540,7 @@ class PainCronTestMixin:
         pool = Pool()
         User = pool.get('res.user')
         Notification = pool.get('res.notification')
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         with tempfile.TemporaryDirectory() as root:
             directory, ((company, _, _, iban),) = self.camt_setup(
                 root, camt_auto_import=True)
@@ -599,8 +603,9 @@ class PainCronTestMixin:
         """S05.4: a run of the scheduler writes its texts in the language
         of the company of the directory (party language), otherwise in the
         default language; by hand in the language of the user"""
-        from trytond.modules.account_de_sfirm import __file__ as module_file
-        from trytond.modules.account_de_sfirm.core import process
+        from trytond.modules.account_banking_folder import \
+            __file__ as module_file
+        from trytond.modules.account_banking_folder.core import process
 
         from . import camt_data
         from .test_module import commit
@@ -611,7 +616,8 @@ class PainCronTestMixin:
         de, = Lang.search([('code', '=', 'de')])
         translatable = de.translatable
         Lang.write([de], {'translatable': True})
-        Translation.translation_import('de', 'account_de_sfirm', os.path.join(
+        Translation.translation_import(
+            'de', 'account_banking_folder', os.path.join(
                 os.path.dirname(module_file), 'locale', 'de.po'))
         commit()
         try:
@@ -665,18 +671,20 @@ class PainCronTestMixin:
         from . import camt_data
         from .test_module import commit, wizard_rpc
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
-        Run = pool.get('sfirm.run')
+        Directory = pool.get('banking.folder')
+        Run = pool.get('banking.run')
         Cfg = pool.get('ir.action.wizard')
         names = {w.wiz_name for w in Cfg.search([])
-            if w.wiz_name.startswith('sfirm.')}
+            if w.wiz_name.startswith('banking.')}
         self.assertEqual(names, {
-                'sfirm.directory.archive', 'sfirm.directory.check',
-                'sfirm.run.acknowledge', 'sfirm.camt.file.collect',
-                'sfirm.camt.file.discard', 'sfirm.camt.file.reprocess',
-                'sfirm.pain.file.collect', 'sfirm.pain.file.submit',
-                'sfirm.pain.file.discard', 'sfirm.pain.file.reprocess',
-                'sfirm.exchange.run'})
+                'banking.folder.archive', 'banking.folder.check',
+                'banking.run.acknowledge', 'banking.statement.file.collect',
+                'banking.statement.file.discard',
+                'banking.statement.file.reprocess',
+                'banking.payment.file.collect', 'banking.payment.file.submit',
+                'banking.payment.file.discard',
+                'banking.payment.file.reprocess',
+                'banking.exchange.run'})
         for name in names:
             Wizard = pool.get(name, type='wizard')
             for attr in ['create', 'delete', 'execute']:
@@ -691,11 +699,11 @@ class PainCronTestMixin:
                 os.makedirs(self.folder(root, directory, name))
             commit()
             with self.exchange(root):
-                # Check Directories from the list: result page
+                # Check Folders from the list: result page
                 with self.assertLogs(LOGGER, 'DEBUG'):
                     views, _, _ = wizard_rpc(
-                        'sfirm.directory.check', records=[directory],
-                        model='sfirm.directory')
+                        'banking.folder.check', records=[directory],
+                        model='banking.folder')
                 commit()
                 self.assertEqual(views[-1]['state'], 'result')
                 self.assertTrue(views[-1]['defaults']['result'])
@@ -705,19 +713,19 @@ class PainCronTestMixin:
                         [camt_data.statement(camt_data.new_iban())]))
                 with self.assertLogs(LOGGER, 'DEBUG'):
                     _, _, end = wizard_rpc(
-                        'sfirm.camt.file.collect', button='collect',
+                        'banking.statement.file.collect', button='collect',
                         values={'directory': directory.id})
                 commit()
                 self.assertIsNone(end)
                 entry, = self.entries(directory)
                 self.assertEqual(entry.state, 'error')
                 for name, state in [
-                        ('sfirm.camt.file.discard', 'discarded'),
-                        ('sfirm.camt.file.reprocess', 'error')]:
+                        ('banking.statement.file.discard', 'discarded'),
+                        ('banking.statement.file.reprocess', 'error')]:
                     with self.assertLogs(LOGGER, 'DEBUG'):
                         _, _, end = wizard_rpc(
                             name, button='apply', values={'reason': "Test"},
-                            records=[entry], model='sfirm.camt.file')
+                            records=[entry], model='banking.statement.file')
                     commit()
                     self.assertEqual(end, 'reload')
                     self.assertEqual(self.entries(directory)[0].state, state)
@@ -727,7 +735,7 @@ class PainCronTestMixin:
                 self.payable_group(env)
                 with self.assertLogs(LOGGER, 'DEBUG'):
                     wizard_rpc(
-                        'sfirm.pain.file.collect', button='collect',
+                        'banking.payment.file.collect', button='collect',
                         values={'directory': directory.id})
                 commit()
                 first, second = self.pain_entries(directory)
@@ -735,20 +743,20 @@ class PainCronTestMixin:
                     (first.state, second.state), ('ready', 'ready'))
                 with self.assertLogs(LOGGER, 'DEBUG'):
                     _, _, end = wizard_rpc(
-                        'sfirm.pain.file.submit', records=[first],
-                        model='sfirm.pain.file')
+                        'banking.payment.file.submit', records=[first],
+                        model='banking.payment.file')
                 commit()
                 self.assertEqual(end, 'reload')
                 first, _ = self.pain_entries(directory)
                 self.assertEqual(first.state, 'submitted')
                 self.assertEqual(self.out_pain(root, env), [first.filename])
                 for name, state in [
-                        ('sfirm.pain.file.discard', 'discarded'),
-                        ('sfirm.pain.file.reprocess', 'ready')]:
+                        ('banking.payment.file.discard', 'discarded'),
+                        ('banking.payment.file.reprocess', 'ready')]:
                     with self.assertLogs(LOGGER, 'DEBUG'):
                         wizard_rpc(
                             name, button='apply', values={'reason': "Test"},
-                            records=[second], model='sfirm.pain.file')
+                            records=[second], model='banking.payment.file')
                     commit()
                     self.assertEqual(
                         self.pain_entries(directory)[1].state, state)
@@ -758,17 +766,17 @@ class PainCronTestMixin:
                 commit()
                 with self.assertLogs(LOGGER, 'DEBUG'):
                     wizard_rpc(
-                        'sfirm.run.acknowledge', button='acknowledge',
+                        'banking.run.acknowledge', button='acknowledge',
                         values={'note': "geprüft"}, records=[run],
-                        model='sfirm.run')
+                        model='banking.run')
                 commit()
                 self.assertTrue(Run(run.id).acknowledged)
 
                 # Archive the directory
                 wizard_rpc(
-                    'sfirm.directory.archive', button='archive',
+                    'banking.folder.archive', button='archive',
                     values={'reason': "Test", 'confirm': True},
-                    records=[directory], model='sfirm.directory')
+                    records=[directory], model='banking.folder')
                 commit()
                 with Transaction().set_context(active_test=False):
                     self.assertFalse(Directory(directory.id).active)

@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <form>
     <label id="intro" colspan="4"
-        string="Process the exchange directories of your companies like the cron jobs: import only with Import Automatically, export only with Export Automatically. One run per exchange directory and direction."/>
+        string="Process the exchange folders of your companies like the cron jobs: import only with Import Automatically, export only with Export Automatically. One run per exchange folder and direction."/>
     <separator name="directions" colspan="4"/>
     <field name="directions" colspan="4" height="60"/>
 </form>

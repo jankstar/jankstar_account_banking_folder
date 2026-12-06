@@ -1,8 +1,8 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
-"""Statement files sfirm.camt.file (working paper S03 ch. 7, T3 to T10,
-T-W); mixed into AccountDeSfirmTestCase. The functions commit in
+"""Statement files banking.statement.file (working paper S03 ch. 7, T3 to T10,
+T-W); mixed into AccountBankingFolderTestCase. The functions commit in
 transactions of their own, so the tests commit their data first; folders
 only in temporary directories, invented test data only."""
 import contextlib
@@ -16,16 +16,16 @@ from unittest.mock import patch
 from trytond.exceptions import UserError
 from trytond.model.exceptions import AccessError, ValidationError
 from trytond.modules.account.tests import create_chart
-from trytond.modules.account_de_sfirm.camt import camt_file
-from trytond.modules.account_de_sfirm.core import files, lock
-from trytond.modules.account_de_sfirm.tests import camt_data
+from trytond.modules.account_banking_folder.camt import camt_file
+from trytond.modules.account_banking_folder.core import files, lock
+from trytond.modules.account_banking_folder.tests import camt_data
 from trytond.modules.company.tests import create_company
 from trytond.pool import Pool
 from trytond.pyson import PYSONDecoder, PYSONEncoder
 from trytond.tests.test_tryton import with_transaction
 from trytond.transaction import Transaction
 
-LOGGER = 'trytond.modules.account_de_sfirm'
+LOGGER = 'trytond.modules.account_banking_folder'
 STATEMENT = 'account_statement.group_statement'
 
 
@@ -87,7 +87,7 @@ class CamtTestMixin:
         from .test_module import unique
         result = []
         for i in range(companies):
-            company = self.camt_company("SFirm camt %s" % (i + 1))
+            company = self.camt_company("Banking camt %s" % (i + 1))
             journal, account, iban = self.statement_journal(company)
             result.append((company, journal, account, iban))
         prefix = unique('Camt')
@@ -104,7 +104,7 @@ class CamtTestMixin:
         return os.path.join(root, *getattr(directory, name).split('/'))
 
     def put(self, root, directory, name, data, age=120):
-        "A file of SFirm in IN_CAMT, older than the minimum age"
+        "A file of the banking software in IN_CAMT, older than the minimum age"
         path = os.path.join(self.folder(root, directory, 'camt_path'), name)
         with open(path, 'wb') as file_:
             file_.write(data)
@@ -118,13 +118,13 @@ class CamtTestMixin:
     @contextlib.contextmanager
     def exchange(self, root):
         "Exchange on with the root, no wait between the measurements"
-        from .test_module import sfirm_settings
-        with sfirm_settings(roots=root, exchange='True'), \
+        from .test_module import banking_settings
+        with banking_settings(roots=root, exchange='True'), \
                 patch.object(files, 'MEASURE_INTERVAL', 0):
             yield
 
     def entries(self, directory, **domain):
-        CamtFile = Pool().get('sfirm.camt.file')
+        CamtFile = Pool().get('banking.statement.file')
         clause = [('directory', '=', directory.id)]
         clause.extend((k, '=', v) for k, v in domain.items())
         return CamtFile.search(clause, order=[('id', 'ASC')])
@@ -132,7 +132,7 @@ class CamtTestMixin:
     def collect(self, directories):
         "Fetch Statement Files (F10, F13) with captured logging; committed"
         from .test_module import commit
-        CamtFile = Pool().get('sfirm.camt.file')
+        CamtFile = Pool().get('banking.statement.file')
         with self.assertLogs(LOGGER, 'DEBUG'):
             feedback = CamtFile.collect_new(directories)
         commit()
@@ -141,14 +141,14 @@ class CamtTestMixin:
     def call(self, function, records, **kwargs):
         "A function of the list with captured logging; committed"
         from .test_module import commit
-        CamtFile = Pool().get('sfirm.camt.file')
+        CamtFile = Pool().get('banking.statement.file')
         with self.assertLogs(LOGGER, 'DEBUG'):
             feedback = CamtFile.execute(function, records, **kwargs)
         commit()
         return feedback
 
     def run_of(self, feedback):
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         run_id, = feedback.runs[-1:]
         return Run(run_id)
 
@@ -159,7 +159,7 @@ class CamtTestMixin:
         "S03 4.4: defaults and checks of the new directory fields"
         from .test_module import unique
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         company, = self.run_companies(1)
         directory = self.create_directory([company], unique('Fields'))
         self.assertEqual(
@@ -227,7 +227,7 @@ class CamtTestMixin:
                 user = Transaction().user
                 self.assertEqual(len(Notification.search([
                                 ('user', '=', user),
-                                ('model', '=', 'sfirm.camt.file'),
+                                ('model', '=', 'banking.statement.file'),
                                 ('records', '=', '[%s]' % entry.id),
                                 ])), 1)
 
@@ -332,7 +332,7 @@ class CamtTestMixin:
         restriction, duplicate level 2 with a new MsgId, feature switched
         off, feature missing"""
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         with tempfile.TemporaryDirectory() as root:
             directory, companies = self.camt_setup(root, companies=2)
             (company1, _, _, iban1), (company2, _, _, iban2) = companies
@@ -392,9 +392,9 @@ class CamtTestMixin:
         "T5: F-CAMT-11, a statement of an account not in the directory"
         from .test_module import commit, unique
         pool = Pool()
-        Directory = pool.get('sfirm.directory')
+        Directory = pool.get('banking.folder')
         with tempfile.TemporaryDirectory() as root:
-            company = self.camt_company("SFirm camt restricted")
+            company = self.camt_company("Banking camt restricted")
             _, account1, iban1 = self.statement_journal(company)
             _, _, iban2 = self.statement_journal(company)
             directory, = Directory.create([{
@@ -461,7 +461,7 @@ class CamtTestMixin:
                 (statement.camt_message_id, statement.camt_sequence_number,
                     statement.camt_account_number, statement.camt_to_date),
                 ('M-1', '42', iban, datetime.date(2026, 11, 30)))
-            self.assertEqual(statement.sfirm_file, a)
+            self.assertEqual(statement.banking_file, a)
             self.assertEqual(statement.origin_file, data)
             self.assertEqual(len(statement.origins), 2)
             self.assertEqual(a.processing_state, 'open')
@@ -482,7 +482,7 @@ class CamtTestMixin:
             self.assertEqual((c.state, c.error_step), ('error', 'import'))
             self.assertIn('File no longer present', c.message)
             self.assertEqual(Statement.search([
-                        ('sfirm_file', 'in', [b.id, c.id])]), [])
+                        ('banking_file', 'in', [b.id, c.id])]), [])
             self.assertEqual(sorted(feedback.error), sorted([b.id, c.id]))
             self.assertIn('a.xml: moved to', self.run_of(feedback).history)
 
@@ -490,7 +490,7 @@ class CamtTestMixin:
             copy, = Statement.copy([statement])
             self.assertEqual(
                 (copy.camt_message_id, copy.camt_account_number,
-                    copy.sfirm_file), (None, None, None))
+                    copy.banking_file), (None, None, None))
 
     @with_transaction()
     def test_camt_proceed(self):
@@ -587,11 +587,11 @@ class CamtTestMixin:
                 self.assertEqual(
                     (a.state, a.reason), ('discarded', "Doppelt geliefert"))
                 Reprocess = Pool().get(
-                    'sfirm.camt.file.reprocess', type='wizard')
+                    'banking.statement.file.reprocess', type='wizard')
                 session_id, _, _ = Reprocess.create()
                 wizard = Reprocess(session_id)
                 with Transaction().set_context(
-                        active_model='sfirm.camt.file', active_id=a.id,
+                        active_model='banking.statement.file', active_id=a.id,
                         active_ids=[a.id]):
                     self.assertTrue(
                         wizard.default_start(None)['reason_required'])
@@ -627,7 +627,8 @@ class CamtTestMixin:
                 self.assertEqual((a.state, b.state), ('archived', 'archived'))
                 self.assertEqual(len(b.statements), 1)
 
-                # the journal exists now, SFirm delivers both files again
+                # the journal exists now, the banking software delivers both
+                # files again
                 self.statement_journal(company, unknown)
                 from .test_module import commit
                 commit()
@@ -653,11 +654,11 @@ class CamtTestMixin:
     def test_camt_collect_wizard_end(self):
         """Fetch Statement Files reloads the list only when started from it;
         from the menu nothing is reloaded"""
-        Collect = Pool().get('sfirm.camt.file.collect', type='wizard')
+        Collect = Pool().get('banking.statement.file.collect', type='wizard')
         session_id, _, _ = Collect.create()
         self.assertIsNone(Collect(session_id).end())
         with Transaction().set_context(
-                active_model='sfirm.camt.file', active_ids=[]):
+                active_model='banking.statement.file', active_ids=[]):
             session_id, _, _ = Collect.create()
             self.assertEqual(Collect(session_id).end(), 'reload')
 
@@ -671,20 +672,20 @@ class CamtTestMixin:
         ModelData = pool.get('ir.model.data')
         Menu = pool.get('ir.ui.menu')
         ActionWizard = pool.get('ir.action.wizard')
-        Run = pool.get('sfirm.run')
-        Collect = pool.get('sfirm.camt.file.collect', type='wizard')
-        Start = pool.get('sfirm.camt.file.collect.start')
+        Run = pool.get('banking.run')
+        Collect = pool.get('banking.statement.file.collect', type='wizard')
+        Start = pool.get('banking.statement.file.collect.start')
         name = "Fetch Statement Files"
         menu = Menu(ModelData.get_id(
-                'account_de_sfirm', 'menu_camt_file_collect'))
+                'account_banking_folder', 'menu_camt_file_collect'))
         self.assertEqual(menu.name, name + " (IN)")
         for xml_id in [
                 'wizard_camt_file_collect', 'wizard_camt_file_collect_menu']:
             action = ActionWizard(ModelData.get_id(
-                    'account_de_sfirm', xml_id))
+                    'account_banking_folder', xml_id))
             self.assertEqual(action.name, name + " (IN)")
-            self.assertEqual(action.wiz_name, 'sfirm.camt.file.collect')
-        self.assertEqual(Start.__string__, "Fetch SFirm Statement Files (IN)")
+            self.assertEqual(action.wiz_name, 'banking.statement.file.collect')
+        self.assertEqual(Start.__string__, "Fetch Statement Files (IN)")
         self.assertEqual(
             [b.string for b in Collect.start.buttons], ["Cancel", "Fetch"])
         self.assertEqual(
@@ -702,14 +703,14 @@ class CamtTestMixin:
                 'msgctxt "%s"\nmsgid "%s (IN)"\n'
                 'msgstr "Auszugsdateien abrufen (IN)"' % (ctx, name), po)
         self.assertIn(
-            'msgctxt "selection:sfirm.run,function:"\nmsgid "%s (IN)"\n'
+            'msgctxt "selection:banking.run,function:"\nmsgid "%s (IN)"\n'
             'msgstr "Auszugsdateien abrufen (IN)"' % name, po)
         self.assertIn(
             'msgid "Fetch"\nmsgstr "Abrufen"', po)
-        self.assertIn('msgstr "SFirm-Auszugsdateien abrufen (IN)"', po)
+        self.assertIn('msgstr "Auszugsdateien abrufen (IN)"', po)
         for old in [
                 'Collect New Files', 'Neue Dateien erfassen',
-                'Collect New SFirm', 'Neue SFirm-Auszugsdateien']:
+                'Neue Auszugsdateien']:
             self.assertNotIn(old, po)
 
     @with_transaction()
@@ -782,7 +783,7 @@ class CamtTestMixin:
         only read; nobody writes, deletes or copies"""
         from .test_module import ADMIN, as_user, create_user, unique
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
+        CamtFile = pool.get('banking.statement.file')
         with tempfile.TemporaryDirectory() as root:
             directory, companies = self.camt_setup(root, companies=2)
             (company1, _, _, iban1), (company2, _, _, _) = companies
@@ -824,7 +825,7 @@ class CamtTestMixin:
                     view = pool.get('account.statement').fields_view_get(
                         view_type='form')
                     self.assertIn('name', view['fields'])
-                    self.assertNotIn('sfirm_file', view['fields'])
+                    self.assertNotIn('banking_file', view['fields'])
                     self.assertIn('camt_account_number', view['fields'])
                 with as_user(user1):
                     view = CamtFile.fields_view_get(view_type='form')
@@ -834,7 +835,7 @@ class CamtTestMixin:
                     unique('payment'), [company1],
                     ['account_payment.group_payment'])
                 with as_user(payment):
-                    view = Pool().get('sfirm.run').fields_view_get(
+                    view = Pool().get('banking.run').fields_view_get(
                         view_type='form')
                     self.assertNotIn('camt_files', view['fields'])
                 for user in [user1, admin]:
@@ -866,10 +867,10 @@ class CamtTestMixin:
     def test_camt_display_mode(self):
         """T10: with exchange off no function runs, nothing is read, no
         run; buttons invisible"""
-        from .test_module import sfirm_settings, snapshot
+        from .test_module import banking_settings, snapshot
         pool = Pool()
-        CamtFile = pool.get('sfirm.camt.file')
-        Run = pool.get('sfirm.run')
+        CamtFile = pool.get('banking.statement.file')
+        Run = pool.get('banking.run')
         with tempfile.TemporaryDirectory() as root:
             directory, ((_, _, _, iban),) = self.camt_setup(root)
             self.put(root, directory, 'a.xml', camt_data.camt_xml(
@@ -880,7 +881,7 @@ class CamtTestMixin:
             before = snapshot(root)
             runs = Run.search_count([])
             for exchange in ['False', None]:
-                with sfirm_settings(roots=root, exchange=exchange):
+                with banking_settings(roots=root, exchange=exchange):
                     with self.subTest(exchange=exchange):
                         entry = CamtFile(entry.id)
                         self.assertFalse(entry.exchange_enabled)
@@ -990,12 +991,12 @@ class CamtTestMixin:
             self.assertIn('[Recovery] a.xml: moved to', run.history)
             self.assertEqual(c.state, 'ready')
             self.assertEqual(
-                len(Statement.search([('sfirm_file', '=', a.id)])), 1)
+                len(Statement.search([('banking_file', '=', a.id)])), 1)
             with open(os.path.join(archive, 'a.xml'), 'rb') as file_:
                 self.assertEqual(file_.read(), data_a)
             # a run of the next import does not import a twice
             with self.exchange(root):
                 self.call('import_', [a, c])
             self.assertEqual(
-                len(Statement.search([('sfirm_file', '=', a.id)])), 1)
+                len(Statement.search([('banking_file', '=', a.id)])), 1)
             self.assertEqual(self.entries(directory)[2].state, 'imported')

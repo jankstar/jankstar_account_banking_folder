@@ -1,24 +1,24 @@
 <?xml version="1.0"?>
-<!-- This file is part of the account_de_sfirm module for Tryton.
+<!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
 <tryton>
     <data>
-        <!-- Payment files sfirm.pain.file (working paper S05 ch. 4.4, 4.7) -->
+        <!-- Payment files banking.payment.file (working paper S05 ch. 4.4, 4.7) -->
         <record model="ir.ui.view" id="pain_file_view_form">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="type">form</field>
             <field name="name">pain/pain_file_form</field>
         </record>
         <record model="ir.ui.view" id="pain_file_view_list">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="type">tree</field>
             <field name="name">pain/pain_file_list</field>
         </record>
 
         <record model="ir.action.act_window" id="act_pain_file_form">
-            <field name="name">SFirm Payment Files (OUT)</field>
-            <field name="res_model">sfirm.pain.file</field>
+            <field name="name">Payment Files (OUT)</field>
+            <field name="res_model">banking.payment.file</field>
         </record>
         <record model="ir.action.act_window.view" id="act_pain_file_form_view1">
             <field name="sequence" eval="10"/>
@@ -74,14 +74,14 @@ copyright notices and license terms. -->
         <!-- F6: filter "Not Picked up" for every user -->
         <record model="ir.ui.view_search" id="pain_file_search_not_collected">
             <field name="name">Not Picked up</field>
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="domain" eval="[('not_collected', '=', True)]" pyson="1"/>
             <field name="user" eval="None"/>
         </record>
 
-        <!-- Financial > SFirm > SFirm Payment Files (F1) -->
+        <!-- Financial > Banking > Payment Files (F1) -->
         <menuitem
-            parent="menu_sfirm"
+            parent="menu_banking"
             action="act_pain_file_form"
             sequence="30"
             id="menu_pain_file_form"/>
@@ -89,14 +89,14 @@ copyright notices and license terms. -->
         <!-- Rights (F12): read for accounting administration and payment;
              no rights for accounting; written only by the system -->
         <record model="ir.model.access" id="access_pain_file">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="perm_read" eval="False"/>
             <field name="perm_write" eval="False"/>
             <field name="perm_create" eval="False"/>
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_pain_file_account_admin">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="group" ref="account.group_account_admin"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -104,7 +104,7 @@ copyright notices and license terms. -->
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_pain_file_payment">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="group" ref="account_payment.group_payment"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -113,14 +113,14 @@ copyright notices and license terms. -->
         </record>
         <!-- F12: relation run - payment file, protected like the run -->
         <record model="ir.model.access" id="access_run_pain_file">
-            <field name="model">sfirm.run-sfirm.pain.file</field>
+            <field name="model">banking.run-banking.payment.file</field>
             <field name="perm_read" eval="False"/>
             <field name="perm_write" eval="False"/>
             <field name="perm_create" eval="False"/>
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_run_pain_file_account_admin">
-            <field name="model">sfirm.run-sfirm.pain.file</field>
+            <field name="model">banking.run-banking.payment.file</field>
             <field name="group" ref="account.group_account_admin"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -128,7 +128,7 @@ copyright notices and license terms. -->
             <field name="perm_delete" eval="False"/>
         </record>
         <record model="ir.model.access" id="access_run_pain_file_payment">
-            <field name="model">sfirm.run-sfirm.pain.file</field>
+            <field name="model">banking.run-banking.payment.file</field>
             <field name="group" ref="account_payment.group_payment"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
@@ -138,7 +138,7 @@ copyright notices and license terms. -->
         <!-- Record rule: the company of the entry is a company of the user -->
         <record model="ir.rule.group" id="rule_group_pain_file_companies">
             <field name="name">User in companies</field>
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="global_p" eval="True"/>
         </record>
         <record model="ir.rule" id="rule_pain_file_companies">
@@ -150,7 +150,7 @@ copyright notices and license terms. -->
 
         <!-- Functions (4.2): payment and accounting administration -->
         <record model="ir.model.button" id="pain_file_check_button">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="name">check</field>
             <field name="string">Check</field>
         </record>
@@ -164,10 +164,10 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="pain_file_submit_button">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="name">submit</field>
             <field name="string">Export</field>
-            <field name="confirm">Export the selected payment files to SFirm? The SEPA messages are set to Done.</field>
+            <field name="confirm">Export the selected payment files to the banking software? The SEPA messages are set to Done.</field>
         </record>
         <record model="ir.model.button-res.group" id="pain_file_submit_button_group_account_admin">
             <field name="button" ref="pain_file_submit_button"/>
@@ -180,10 +180,10 @@ copyright notices and license terms. -->
 
         <!-- S11 (F3): Export despite an XSD deviation, with confirmation -->
         <record model="ir.model.button" id="pain_file_submit_xsd_button">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="name">submit_xsd</field>
             <field name="string">Export despite XSD Deviation</field>
-            <field name="confirm">Export the marked payment files to SFirm despite the XSD deviation? The files hold the unchanged SEPA messages, which are set to Done.</field>
+            <field name="confirm">Export the marked payment files to the banking software despite the XSD deviation? The files hold the unchanged SEPA messages, which are set to Done.</field>
         </record>
         <record model="ir.model.button-res.group" id="pain_file_submit_xsd_button_group_account_admin">
             <field name="button" ref="pain_file_submit_xsd_button"/>
@@ -195,7 +195,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="pain_file_check_pickup_button">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="name">check_pickup</field>
             <field name="string">Check Pickup</field>
         </record>
@@ -209,10 +209,10 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="pain_file_confirm_pickup_button">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="name">confirm_pickup</field>
             <field name="string">Confirm Pickup</field>
-            <field name="confirm">Confirm that SFirm has picked up the selected payment files?</field>
+            <field name="confirm">Confirm that the banking software has picked up the selected payment files?</field>
         </record>
         <record model="ir.model.button-res.group" id="pain_file_confirm_pickup_button_group_account_admin">
             <field name="button" ref="pain_file_confirm_pickup_button"/>
@@ -224,7 +224,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="pain_file_archive_button">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="name">archive</field>
             <field name="string">Archive</field>
             <field name="confirm">Archive the selected payment files?</field>
@@ -239,7 +239,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="pain_file_discard_button">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="name">discard</field>
             <field name="string">Discard</field>
         </record>
@@ -253,7 +253,7 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.model.button" id="pain_file_reprocess_button">
-            <field name="model">sfirm.pain.file</field>
+            <field name="model">banking.payment.file</field>
             <field name="name">reprocess</field>
             <field name="string">Reprocess</field>
         </record>
@@ -269,18 +269,18 @@ copyright notices and license terms. -->
         <!-- Wizards: Collect Payment Files (F8, action of the list and menu
              entry), Discard, Reprocess -->
         <record model="ir.ui.view" id="pain_file_collect_start_view_form">
-            <field name="model">sfirm.pain.file.collect.start</field>
+            <field name="model">banking.payment.file.collect.start</field>
             <field name="type">form</field>
             <field name="name">pain/pain_file_collect_start_form</field>
         </record>
         <record model="ir.action.wizard" id="wizard_pain_file_collect">
             <field name="name">Prepare Payment Files (OUT)</field>
-            <field name="wiz_name">sfirm.pain.file.collect</field>
-            <field name="model">sfirm.pain.file</field>
+            <field name="wiz_name">banking.payment.file.collect</field>
+            <field name="model">banking.payment.file</field>
         </record>
         <record model="ir.action.keyword" id="wizard_pain_file_collect_keyword1">
             <field name="keyword">form_action</field>
-            <field name="model">sfirm.pain.file,-1</field>
+            <field name="model">banking.payment.file,-1</field>
             <field name="action" ref="wizard_pain_file_collect"/>
         </record>
         <record model="ir.action-res.group" id="wizard_pain_file_collect_group_account_admin">
@@ -293,7 +293,7 @@ copyright notices and license terms. -->
         </record>
         <record model="ir.action.wizard" id="wizard_pain_file_collect_menu">
             <field name="name">Prepare Payment Files (OUT)</field>
-            <field name="wiz_name">sfirm.pain.file.collect</field>
+            <field name="wiz_name">banking.payment.file.collect</field>
         </record>
         <record model="ir.action-res.group" id="wizard_pain_file_collect_menu_group_account_admin">
             <field name="action" ref="wizard_pain_file_collect_menu"/>
@@ -304,7 +304,7 @@ copyright notices and license terms. -->
             <field name="group" ref="account_payment.group_payment"/>
         </record>
         <menuitem
-            parent="menu_sfirm"
+            parent="menu_banking"
             action="wizard_pain_file_collect_menu"
             sequence="40"
             id="menu_pain_file_collect"/>
@@ -323,12 +323,12 @@ copyright notices and license terms. -->
              the selection) -->
         <record model="ir.action.wizard" id="wizard_pain_file_submit">
             <field name="name">Export</field>
-            <field name="wiz_name">sfirm.pain.file.submit</field>
-            <field name="model">sfirm.pain.file</field>
+            <field name="wiz_name">banking.payment.file.submit</field>
+            <field name="model">banking.payment.file</field>
         </record>
         <record model="ir.action.keyword" id="wizard_pain_file_submit_keyword1">
             <field name="keyword">form_action</field>
-            <field name="model">sfirm.pain.file,-1</field>
+            <field name="model">banking.payment.file,-1</field>
             <field name="action" ref="wizard_pain_file_submit"/>
         </record>
         <record model="ir.action-res.group" id="wizard_pain_file_submit_group_account_admin">
@@ -341,14 +341,14 @@ copyright notices and license terms. -->
         </record>
 
         <record model="ir.ui.view" id="pain_file_reason_start_view_form">
-            <field name="model">sfirm.pain.file.reason.start</field>
+            <field name="model">banking.payment.file.reason.start</field>
             <field name="type">form</field>
             <field name="name">pain/pain_file_reason_start_form</field>
         </record>
         <record model="ir.action.wizard" id="wizard_pain_file_discard">
             <field name="name">Discard</field>
-            <field name="wiz_name">sfirm.pain.file.discard</field>
-            <field name="model">sfirm.pain.file</field>
+            <field name="wiz_name">banking.payment.file.discard</field>
+            <field name="model">banking.payment.file</field>
         </record>
         <record model="ir.action-res.group" id="wizard_pain_file_discard_group_account_admin">
             <field name="action" ref="wizard_pain_file_discard"/>
@@ -360,8 +360,8 @@ copyright notices and license terms. -->
         </record>
         <record model="ir.action.wizard" id="wizard_pain_file_reprocess">
             <field name="name">Reprocess</field>
-            <field name="wiz_name">sfirm.pain.file.reprocess</field>
-            <field name="model">sfirm.pain.file</field>
+            <field name="wiz_name">banking.payment.file.reprocess</field>
+            <field name="model">banking.payment.file</field>
         </record>
         <record model="ir.action-res.group" id="wizard_pain_file_reprocess_group_account_admin">
             <field name="action" ref="wizard_pain_file_reprocess"/>
@@ -374,12 +374,12 @@ copyright notices and license terms. -->
 
         <!-- The run shows its payment files in a tab -->
         <record model="ir.ui.view" id="run_view_form_pain">
-            <field name="model">sfirm.run</field>
+            <field name="model">banking.run</field>
             <field name="inherit" ref="run_view_form"/>
             <field name="name">pain/run_form</field>
         </record>
 
-        <!-- SEPA message and payment group (4.5): SFirm status -->
+        <!-- SEPA message and payment group (4.5): banking status -->
         <record model="ir.ui.view" id="message_view_form">
             <field name="model">account.payment.sepa.message</field>
             <field name="inherit" ref="account_payment_sepa.message_view_form"/>

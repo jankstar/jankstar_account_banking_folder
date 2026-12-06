@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """File functions and camt documents without database (working paper S03,
@@ -10,9 +10,9 @@ import time
 import unittest
 from unittest.mock import patch
 
-from trytond.modules.account_de_sfirm.camt import documents
-from trytond.modules.account_de_sfirm.core import files
-from trytond.modules.account_de_sfirm.tests import camt_data
+from trytond.modules.account_banking_folder.camt import documents
+from trytond.modules.account_banking_folder.core import files
+from trytond.modules.account_banking_folder.tests import camt_data
 
 try:
     import fcntl

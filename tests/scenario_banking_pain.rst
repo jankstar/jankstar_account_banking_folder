@@ -1,8 +1,8 @@
 =============================
-SFirm Payment Files Scenario
+Payment Files Scenario
 =============================
 
-Payment files (pain) for SFirm through the client (Proteus): prepare,
+Payment files (pain) for the banking software through the client (Proteus): prepare,
 export, the file in OUT_PAIN holds exactly the bytes of the SEPA message,
 the message is done, a second export is refused (working paper S06 4.4).
 Temporary root, invented bank, invented IBANs with valid check digits.
@@ -17,9 +17,9 @@ Imports::
     >>> from proteus import Model, Wizard
     >>> from trytond.modules.account.tests.tools import (
     ...     create_chart, create_fiscalyear, get_accounts)
-    >>> from trytond.modules.account_de_sfirm.tests import camt_data
-    >>> from trytond.modules.account_de_sfirm.tests.test_module import (
-    ...     sfirm_settings)
+    >>> from trytond.modules.account_banking_folder.tests import camt_data
+    >>> from trytond.modules.account_banking_folder.tests.test_module import (
+    ...     banking_settings)
     >>> from trytond.modules.company.tests.tools import create_company, get_company
     >>> from trytond.tests.tools import activate_modules
 
@@ -28,18 +28,18 @@ Imports::
 Activate modules::
 
     >>> config = activate_modules(
-    ...     'account_de_sfirm', create_company, create_chart, create_fiscalyear)
+    ...     'account_banking_folder', create_company, create_chart, create_fiscalyear)
 
     >>> Action = Model.get('ir.action.wizard')
     >>> Bank = Model.get('bank')
     >>> BankAccount = Model.get('bank.account')
-    >>> Directory = Model.get('sfirm.directory')
+    >>> Directory = Model.get('banking.folder')
     >>> Message = Model.get('account.payment.sepa.message')
-    >>> PainFile = Model.get('sfirm.pain.file')
+    >>> PainFile = Model.get('banking.payment.file')
     >>> Party = Model.get('party.party')
     >>> Payment = Model.get('account.payment')
     >>> PaymentJournal = Model.get('account.payment.journal')
-    >>> Run = Model.get('sfirm.run')
+    >>> Run = Model.get('banking.run')
 
     >>> company = get_company()
     >>> accounts = get_accounts()
@@ -50,9 +50,9 @@ folders)::
     >>> tmp = tempfile.TemporaryDirectory()
     >>> root = tmp.name
     >>> for folder in ['OUT_PAIN', 'pain_staging']:
-    ...     os.makedirs(os.path.join(root, 'sfirm', folder))
-    >>> out_pain = os.path.join(root, 'sfirm', 'OUT_PAIN')
-    >>> settings = sfirm_settings(roots=root, exchange='True')
+    ...     os.makedirs(os.path.join(root, 'banking', folder))
+    >>> out_pain = os.path.join(root, 'banking', 'OUT_PAIN')
+    >>> settings = banking_settings(roots=root, exchange='True')
     >>> settings.__enter__()
 
 Create supplier and bank accounts::
@@ -87,11 +87,11 @@ Create SEPA payment journal::
 
 Create exchange directory with the bank account of the journal::
 
-    >>> directory = Directory(name="SFirm")
+    >>> directory = Directory(name="Main")
     >>> directory.camt_import = False
     >>> directory.pain_export = True
-    >>> directory.pain_path = 'sfirm/OUT_PAIN'
-    >>> directory.pain_staging_path = 'sfirm/pain_staging'
+    >>> directory.pain_path = 'banking/OUT_PAIN'
+    >>> directory.pain_staging_path = 'banking/pain_staging'
     >>> directory.pain_export_since = dt.datetime.now() - dt.timedelta(days=1)
     >>> directory.bank_accounts.append(BankAccount(company_account.id))
     >>> directory.save()
@@ -116,10 +116,10 @@ Process a supplier payment in the standard::
 Prepare Payment Files (OUT) from the menu::
 
     >>> prepare_action, = Action.find([
-    ...         ('wiz_name', '=', 'sfirm.pain.file.collect'),
+    ...         ('wiz_name', '=', 'banking.payment.file.collect'),
     ...         ('model', '=', None)])
     >>> prepare = Wizard(
-    ...     'sfirm.pain.file.collect', action={'id': prepare_action.id})
+    ...     'banking.payment.file.collect', action={'id': prepare_action.id})
     >>> prepare.form.directory = directory
     >>> prepare.execute('collect')
     >>> entry, = PainFile.find([])
@@ -139,12 +139,12 @@ Export::
     True
     >>> os.listdir(out_pain) == [entry.filename]
     True
-    >>> os.listdir(os.path.join(root, 'sfirm', 'pain_staging'))
+    >>> os.listdir(os.path.join(root, 'banking', 'pain_staging'))
     []
     >>> message.reload()
     >>> message.state
     'done'
-    >>> message.sfirm_filename == entry.filename
+    >>> message.banking_filename == entry.filename
     True
     >>> with open(os.path.join(out_pain, entry.filename), 'rb') as file_:
     ...     file_.read() == message.message
@@ -157,7 +157,7 @@ the list::
     Traceback (most recent call last):
         ...
     AccessButtonError: ...
-    >>> Wizard('sfirm.pain.file.submit', [entry])
+    >>> Wizard('banking.payment.file.submit', [entry])
     Traceback (most recent call last):
         ...
     UserError: ...

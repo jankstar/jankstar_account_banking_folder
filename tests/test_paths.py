@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Path functions without database (working paper S02, T2); only in
@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 
-from trytond.modules.account_de_sfirm.core import paths
+from trytond.modules.account_banking_folder.core import paths
 
 
 class PathsTestCase(unittest.TestCase):

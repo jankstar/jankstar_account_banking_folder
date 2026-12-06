@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 # rebuild: 'python setup.py sdist bdist_wheel'
@@ -39,7 +39,7 @@ version = info.get('version', '0.0.1')
 major_version, minor_version, _ = version.split('.', 2)
 major_version = int(major_version)
 minor_version = int(minor_version)
-name = 'jankstar_account_de_sfirm'
+name = 'jankstar_account_banking_folder'
 
 requires = []
 for dep in info.get('depends', []):
@@ -55,26 +55,29 @@ for dep in info.get('extras_depend', []):
 
 setup(name=name,
     version=version,
-    description='SFirm file exchange (camt/pain) for Tryton',
+    description=(
+        'Exchange of bank files (camt/pain) with a banking software '
+        'through folders for Tryton'),
     long_description=read('README.rst'),
     author='jankstar',
     author_email='jankstar.berlin@gmail.com',
     url='www.jankstar.de',
     project_urls={
-        'Source': 'https://github.com/jankstar/jankstar_account_de_sfirm',
+        'Source':
+            'https://github.com/jankstar/jankstar_account_banking_folder',
         'Documentation':
-            'https://github.com/jankstar/jankstar_account_de_sfirm/tree/main/'
-            'doc',
+            'https://github.com/jankstar/jankstar_account_banking_folder/'
+            'tree/main/doc',
         },
-    keywords='Tryton SFirm bank statement camt SEPA pain',
-    package_dir={'trytond.modules.account_de_sfirm': '.'},
+    keywords='Tryton banking software folder bank statement camt SEPA pain',
+    package_dir={'trytond.modules.account_banking_folder': '.'},
     packages=(
-        ['trytond.modules.account_de_sfirm']
-        + ['trytond.modules.account_de_sfirm.%s' % p
+        ['trytond.modules.account_banking_folder']
+        + ['trytond.modules.account_banking_folder.%s' % p
             for p in find_packages()]
         ),
     package_data={
-        'trytond.modules.account_de_sfirm': (info.get('xml', [])
+        'trytond.modules.account_banking_folder': (info.get('xml', [])
             + ['tryton.cfg', 'view/*/*.xml', 'locale/*.po',
                 'tests/*.rst', 'tests/*.xml', 'tests/data/*']),
         },
@@ -107,6 +110,6 @@ setup(name=name,
     zip_safe=False,
     entry_points="""
     [trytond.modules]
-    account_de_sfirm = trytond.modules.account_de_sfirm
+    account_banking_folder = trytond.modules.account_banking_folder
     """,  # noqa: E501
     )

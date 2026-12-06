@@ -1,7 +1,7 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
-"""Server configuration, section [account_de_sfirm] of trytond.conf
+"""Server configuration, section [account_banking_folder] of trytond.conf
 (working paper S02 ch. 4.0, D5); read at run time"""
 import re
 
@@ -11,7 +11,7 @@ from trytond.i18n import gettext
 
 from . import paths
 
-SECTION = 'account_de_sfirm'
+SECTION = 'account_banking_folder'
 _SEPARATOR = re.compile(r'[\n,]')
 
 
@@ -35,15 +35,16 @@ def root():
     not absolute or when more than one is given (S02: exactly one)"""
     entries = roots()
     if not entries:
-        raise UserError(gettext('account_de_sfirm.msg_config_root_missing'))
+        raise UserError(
+            gettext('account_banking_folder.msg_config_root_missing'))
     if len(entries) > 1:
         raise UserError(gettext(
-                'account_de_sfirm.msg_config_root_multiple',
+                'account_banking_folder.msg_config_root_multiple',
                 count=len(entries)))
     entry, = entries
     if not paths.is_absolute_root(entry):
         raise UserError(gettext(
-                'account_de_sfirm.msg_config_root_relative', root=entry))
+                'account_banking_folder.msg_config_root_relative', root=entry))
     return entry
 
 
@@ -60,7 +61,8 @@ def exchange_enabled():
         return states[value.lower()]
     except KeyError:
         raise UserError(gettext(
-                'account_de_sfirm.msg_config_exchange_invalid', value=value))
+                'account_banking_folder.msg_config_exchange_invalid',
+                value=value))
 
 
 def check_access():
@@ -69,7 +71,7 @@ def check_access():
     result = root()
     if not exchange_enabled():
         raise UserError(gettext(
-                'account_de_sfirm.msg_config_exchange_disabled'))
+                'account_banking_folder.msg_config_exchange_disabled'))
     return result
 
 

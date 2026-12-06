@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Mutual exclusion of the runs (D6 (1)): advisory lock per exchange
@@ -16,7 +16,7 @@ from trytond.transaction import Transaction
 def lock_key(directory_id, direction):
     """Key of the advisory lock of a directory and a direction; same
     computation as str2bigint of trytond/ir/cron.py"""
-    text = 'sfirm.directory,%s,%s' % (int(directory_id), direction)
+    text = 'banking.folder,%s,%s' % (int(directory_id), direction)
     return int(hashlib.sha256(text.encode('utf-8')).hexdigest(), 16) % 10**8
 
 

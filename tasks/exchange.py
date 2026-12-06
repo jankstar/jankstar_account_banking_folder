@@ -1,7 +1,7 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
-"""Run SFirm Exchange (working paper S05 F8, S05.1): by hand exactly what
+"""Run Banking Exchange (working paper S05 F8, S05.1): by hand exactly what
 the two cron jobs do, one run per exchange directory and direction under
 its own lock; each direction only for the users allowed to operate it."""
 from trytond.exceptions import UserError
@@ -24,8 +24,8 @@ DIRECTION_GROUPS = {
     }
 #: model of the entries per direction
 DIRECTION_MODELS = {
-    'camt': 'sfirm.camt.file',
-    'pain': 'sfirm.pain.file',
+    'camt': 'banking.statement.file',
+    'pain': 'banking.payment.file',
     }
 
 
@@ -56,8 +56,8 @@ def user_companies():
 
 
 class ExchangeRunStart(ModelView):
-    __name__ = 'sfirm.exchange.run.start'
-    __string__ = "Run SFirm Exchange"
+    __name__ = 'banking.exchange.run.start'
+    __string__ = "Run Banking Exchange"
 
     directions = fields.Text("Directions", readonly=True)
 
@@ -66,11 +66,11 @@ class ExchangeRun(Wizard):
     """F8: statement files like the cron (import only with Import
     Automatically) and payment files like the cron (export only with Export
     Automatically), for the exchange directories of the user's companies"""
-    __name__ = 'sfirm.exchange.run'
+    __name__ = 'banking.exchange.run'
 
     start = StateView(
-        'sfirm.exchange.run.start',
-        'account_de_sfirm.exchange_run_start_view_form', [
+        'banking.exchange.run.start',
+        'account_banking_folder.exchange_run_start_view_form', [
             Button("Cancel", 'end', 'tryton-cancel'),
             Button("Run", 'run', 'tryton-ok', default=True),
             ])
@@ -78,14 +78,15 @@ class ExchangeRun(Wizard):
 
     def default_start(self, fields):
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         Run.check_exchange()
         directions = allowed_directions()
         if not directions:
-            raise UserError(gettext('account_de_sfirm.msg_exchange_rights'))
+            raise UserError(
+                gettext('account_banking_folder.msg_exchange_rights'))
         return {
             'directions': '\n'.join(
-                gettext('account_de_sfirm.msg_exchange_' + d)
+                gettext('account_banking_folder.msg_exchange_' + d)
                 for d in directions),
             }
 
@@ -98,7 +99,7 @@ class ExchangeRun(Wizard):
         """Per direction the processing of the cron for the directories
         (filtered by companies); returns {direction: feedbacks}"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         Run.check_exchange()
         result = {}
         for direction in directions:

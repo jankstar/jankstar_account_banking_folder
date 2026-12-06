@@ -1,4 +1,4 @@
-# This file is part of the account_de_sfirm module for Tryton.
+# This file is part of the account_banking_folder module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Common parts of the file functions of camt (S03) and pain (S05), taken
@@ -21,7 +21,7 @@ from trytond.transaction import Transaction, without_check_access
 
 from . import config, lock, paths, xsd
 
-logger = logging.getLogger('trytond.modules.account_de_sfirm')
+logger = logging.getLogger('trytond.modules.account_banking_folder')
 
 #: triggers of the cron (S03.1): no notification for a refused run (S03.2)
 CRON_TRIGGERS = {'cron', 'cron_manual'}
@@ -85,20 +85,20 @@ def xsd_findings():
         schemas = xsd.load(folder)
     except xsd.FolderError as exception:
         reason = gettext(
-            'account_de_sfirm.' + XSD_FOLDER_REASONS[exception.code])
+            'account_banking_folder.' + XSD_FOLDER_REASONS[exception.code])
         logger.warning(
-            "SFirm XSD folder %s cannot be used (%s): no XSD check",
+            "XSD folder %s cannot be used (%s): no XSD check",
             folder, exception.code)
         return None, [(gettext(
-                    'account_de_sfirm.msg_xsd_folder_unusable',
+                    'account_banking_folder.msg_xsd_folder_unusable',
                     folder=folder, reason=reason), 'warning')]
     lines = []
     for name, code, detail in schemas.failed:
-        logger.warning("SFirm XSD %s not loaded (%s): %s", name, code, detail)
+        logger.warning("XSD %s not loaded (%s): %s", name, code, detail)
         lines.append((gettext(
-                    'account_de_sfirm.msg_xsd_schema_failed', file=name,
+                    'account_banking_folder.msg_xsd_schema_failed', file=name,
                     reason=gettext(
-                        'account_de_sfirm.' + XSD_LOAD_REASONS[code],
+                        'account_banking_folder.' + XSD_LOAD_REASONS[code],
                         detail=detail[:200])), 'warning'))
     return schemas, lines
 
@@ -126,16 +126,16 @@ class SystemMixin:
         model = cls.__names__()['model']
         if mode == 'delete' and (external or not cls._delete_internal):
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_camt_delete', model=model))
+                    'account_banking_folder.msg_camt_delete', model=model))
         if mode in {'create', 'write'} and external:
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_camt_write', model=model))
+                    'account_banking_folder.msg_camt_write', model=model))
 
     @classmethod
     def copy(cls, records, default=None):
         if records:
             raise AccessError(gettext(
-                    'account_de_sfirm.msg_camt_copy',
+                    'account_banking_folder.msg_camt_copy',
                     model=cls.__names__()['model']))
         return super().copy(records, default=default)
 
@@ -189,8 +189,8 @@ class Feedback:
     _msg_part_action = None
     #: S05.3: parts followed by "; " instead of ", " (they end with a hint)
     _hint_parts = {
-        'account_de_sfirm.msg_notify_imported',
-        'account_de_sfirm.msg_notify_exported',
+        'account_banking_folder.msg_notify_imported',
+        'account_banking_folder.msg_notify_exported',
         }
 
     def __init__(self, trigger='list', directory=None):
@@ -210,7 +210,7 @@ class Feedback:
         self.action = []
         #: S05.3 (F16): entries done with a hint to the user (camt imported:
         #: check and post the statement; pain exported into OUT_PAIN:
-        #: authorize and send in SFirm)
+        #: authorize and send in the banking software)
         self.done = []
         #: S11 (4.6): entries checked with an XSD deviation (held for the
         #: decision of the user)
@@ -272,14 +272,14 @@ class Feedback:
         """S05.3 (F16): (ir.message id, count) of the text, in the order of
         the text; only counts other than 0 are shown"""
         return [
-            ('account_de_sfirm.msg_notify_new', self._count(self.new)),
+            ('account_banking_folder.msg_notify_new', self._count(self.new)),
             (self._msg_part_done, self._count(self.done)),
             (self._msg_part_action, self._count(self.action)),
-            ('account_de_sfirm.msg_notify_xsd', self._count(self.xsd)),
-            ('account_de_sfirm.msg_notify_duplicate',
+            ('account_banking_folder.msg_notify_xsd', self._count(self.xsd)),
+            ('account_banking_folder.msg_notify_duplicate',
                 self._count(self.duplicate)),
-            ('account_de_sfirm.msg_notify_error', error),
-            ('account_de_sfirm.msg_notify_refused', refused),
+            ('account_banking_folder.msg_notify_error', error),
+            ('account_banking_folder.msg_notify_refused', refused),
             ]
 
     @classmethod
@@ -413,9 +413,9 @@ class Processor:
     #: ir.message ids
     _msg_locked = None
     _msg_inactive = None
-    _msg_run_failed = 'account_de_sfirm.msg_camt_run_failed'
+    _msg_run_failed = 'account_banking_folder.msg_camt_run_failed'
     #: S06 (D13): summary of the run (camt "collected", pain "prepared")
-    _msg_summary = 'account_de_sfirm.msg_camt_summary'
+    _msg_summary = 'account_banking_folder.msg_camt_summary'
     #: S11 (4.4): step text of an entry held because of an XSD deviation
     _msg_xsd_held = None
     #: S11 (4.4): state of the main way reached by the check in which an
@@ -444,8 +444,8 @@ class Processor:
         """Run with lock (D6): Run.recording, lock, refuse when it is held,
         recovery of the runs and of the file actions (N-11), function"""
         pool = Pool()
-        Run = pool.get('sfirm.run')
-        Directory = pool.get('sfirm.directory')
+        Run = pool.get('banking.run')
+        Directory = pool.get('banking.folder')
         name = '%s_%s' % (cls.direction, function.rstrip('_'))
         root = Run.check_exchange()
         # the settings as stored, not those of an instance of the caller
@@ -530,27 +530,28 @@ class Processor:
         result = xsd.validate(schemas, data)
         if result.state == xsd.VALID:
             return XsdCheck(xsd.VALID, schema=result.schema, text=gettext(
-                    'account_de_sfirm.msg_xsd_valid', schema=result.schema))
+                    'account_banking_folder.msg_xsd_valid',
+                    schema=result.schema))
         if result.state == xsd.NOT_CHECKED:
             if result.namespace is None:
                 return XsdCheck(xsd.NOT_CHECKED)
             return XsdCheck(xsd.NOT_CHECKED, text=gettext(
-                    'account_de_sfirm.msg_xsd_no_schema',
+                    'account_banking_folder.msg_xsd_no_schema',
                     namespace=result.namespace or '-'))
         lines = [
-            gettext('account_de_sfirm.msg_xsd_line',
+            gettext('account_banking_folder.msg_xsd_line',
                 schema=name, line=line, message=message)
             for name, messages in result.errors
             for line, message in messages]
         details = lines[:xsd.MAX_RUN]
         if len(lines) > xsd.MAX_RUN:
             details.append(gettext(
-                    'account_de_sfirm.msg_xsd_more',
+                    'account_banking_folder.msg_xsd_more',
                     count=len(lines) - xsd.MAX_RUN))
         return XsdCheck(
             xsd.DEVIATION, message=xsd.truncate('\n'.join(lines)),
             text=gettext(
-                'account_de_sfirm.msg_xsd_deviation',
+                'account_banking_folder.msg_xsd_deviation',
                 count=len(result.errors), namespace=result.namespace),
             level='warning', details=details)
 
@@ -587,9 +588,9 @@ class Processor:
                 return None
             self._xsd_noted.add(entry.id)
             self.recorder.step(gettext(
-                    'account_de_sfirm.msg_camt_step', file=self._entry_name(
-                        entry),
-                    text=gettext('account_de_sfirm.msg_xsd_confirmed')),
+                    'account_banking_folder.msg_camt_step',
+                    file=self._entry_name(entry),
+                    text=gettext('account_banking_folder.msg_xsd_confirmed')),
                 'warning')
             return None
         return Outcome(skipped=True, text=gettext(self._msg_xsd_held))
@@ -661,10 +662,10 @@ class Processor:
                     self._link(entry_id)
         except Exception as exception:
             logger.exception(
-                "SFirm %s entry %s: step %s failed",
+                "%s entry %s: step %s failed",
                 self.direction, entry_id, step)
             text = gettext(
-                'account_de_sfirm.msg_camt_step_failed',
+                'account_banking_folder.msg_camt_step_failed',
                 error=message_text(exception))
             with self._transaction(), without_check_access(), \
                     Transaction().set_context(_log=True):
@@ -700,12 +701,13 @@ class Processor:
             self.results[entry_id] = {
                 'error': 'error', 'warning': 'warning'}.get(level, 'done')
         self.recorder.step(gettext(
-                'account_de_sfirm.msg_camt_step', file=name,
+                'account_banking_folder.msg_camt_step', file=name,
                 text=outcome.text or self._state_text(outcome.state)),
             level)
         for line in outcome.details:
             self.recorder.step(gettext(
-                    'account_de_sfirm.msg_camt_step', file=name, text=line))
+                    'account_banking_folder.msg_camt_step', file=name,
+                    text=line))
         if outcome.state == 'error':
             self.feedback.error.append(entry_id)
         elif outcome.state == 'duplicate':
@@ -726,7 +728,7 @@ class Processor:
         pool = Pool()
         Model = pool.get(self.model)
         return gettext(
-            'account_de_sfirm.msg_camt_state',
+            'account_banking_folder.msg_camt_state',
             state=dict(Model.fields_get(['state'])['state']['selection'])
             .get(state, state or '-'))
 
@@ -735,7 +737,7 @@ class Processor:
         if entry.state in self.function_states[function]:
             return None
         return Outcome(skipped=True, text=gettext(
-                'account_de_sfirm.msg_camt_skipped',
+                'account_banking_folder.msg_camt_skipped',
                 state=entry.state_string))
 
     def _filter(self, ids, state):
@@ -763,7 +765,7 @@ class ProcessMixin:
     @classmethod
     def check_exchange(cls):
         "Display mode (D10): message, no run"
-        Run = Pool().get('sfirm.run')
+        Run = Pool().get('banking.run')
         return Run.check_exchange()
 
     @classmethod
@@ -813,7 +815,7 @@ class ProcessMixin:
         subscribers per directory, by hand one to the user. Returns the
         feedback per directory."""
         pool = Pool()
-        Run = pool.get('sfirm.run')
+        Run = pool.get('banking.run')
         processor = cls._processor()
         Feedback = cls._feedback()
         cls.check_exchange()
@@ -837,7 +839,7 @@ class ProcessMixin:
             except Exception:
                 # the run is Aborted with the error (recorder)
                 logger.exception(
-                    "SFirm exchange directory %s: %s not processed",
+                    "exchange folder %s: %s not processed",
                     directory.id, processor.direction)
                 feedback.failed.append(directory.id)
             feedbacks.append(feedback)
@@ -856,7 +858,7 @@ class ProcessMixin:
             cls.check_exchange()
         except UserError as exception:
             logger.info(
-                "SFirm cron %s: display mode, nothing processed (%s)",
+                "Cron %s: display mode, nothing processed (%s)",
                 method, message_text(exception))
             return True
         return False
