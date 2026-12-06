@@ -71,3 +71,10 @@ def check_access():
         raise UserError(gettext(
                 'account_de_sfirm.msg_config_exchange_disabled'))
     return result
+
+
+def xsd_dir():
+    """S11 (F2): option xsd_dir, the folder of the XSD files for the
+    optional schema check; None when it is empty (no check). It is read
+    only and has nothing to do with the root and the exchange directories."""
+    return _value('xsd_dir')

@@ -261,16 +261,18 @@ class DocumentsTestCase(unittest.TestCase):
         self.assertEqual(cm.exception.code, documents.MALFORMED)
 
     def test_zip(self):
-        "F-CAMT-08: each XML member is a document of the file"
+        """S11 (F8, D18): a ZIP file is recognized by its first bytes and
+        not opened; analyse does not read ZIP members"""
         account = camt_data.iban(4711)
         data = camt_data.zip_file({
-                'b.xml': camt_data.camt_xml([camt_data.statement(account)]),
                 'a.xml': camt_data.camt_xml([camt_data.statement(account)]),
-                'readme.txt': b'x',
                 })
-        docs = documents.analyse_file(data, 'f.zip')
-        self.assertEqual([d['name'] for d in docs], ['a.xml', 'b.xml'])
+        self.assertTrue(documents.is_zip(data))
+        self.assertFalse(documents.is_zip(
+                camt_data.camt_xml([camt_data.statement(account)])))
+        self.assertFalse(documents.is_zip(b''))
+        self.assertFalse(hasattr(documents, 'split'))
+        self.assertFalse(hasattr(documents, 'zipfile'))
         with self.assertRaises(documents.DocumentError) as cm:
-            documents.analyse_file(
-                camt_data.zip_file({'readme.txt': b'x'}), 'f.zip')
-        self.assertEqual(cm.exception.code, documents.ZIP_EMPTY)
+            documents.analyse_file(data, 'f.zip')
+        self.assertEqual(cm.exception.code, documents.MALFORMED)

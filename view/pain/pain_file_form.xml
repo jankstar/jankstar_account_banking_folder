@@ -29,6 +29,14 @@ copyright notices and license terms. -->
     <field name="message_text" colspan="3" height="60"/>
     <label name="not_collected"/>
     <field name="not_collected"/>
+    <group id="xsd" string="XSD Check" colspan="4">
+        <label name="xsd_state"/>
+        <field name="xsd_state"/>
+        <label name="xsd_schema"/>
+        <field name="xsd_schema"/>
+        <label name="xsd_message"/>
+        <field name="xsd_message" colspan="3" height="60"/>
+    </group>
     <notebook colspan="4">
         <page string="File" id="file">
             <label name="family"/>
@@ -77,5 +85,6 @@ copyright notices and license terms. -->
         <button name="confirm_pickup" icon="tryton-ok"/>
         <button name="check_pickup" icon="tryton-search"/>
         <button name="submit" icon="tryton-forward"/>
+        <button name="submit_xsd" icon="tryton-forward"/>
     </group>
 </form>

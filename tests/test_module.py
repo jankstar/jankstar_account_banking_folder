@@ -23,6 +23,7 @@ from trytond.modules.account_de_sfirm.tests.test_pain import PainTestMixin
 from trytond.modules.account_de_sfirm.tests.test_pain_cron import (
     PainCronTestMixin)
 from trytond.modules.account_de_sfirm.tests.test_ui import UiTestMixin
+from trytond.modules.account_de_sfirm.tests.test_xsd import XsdTestMixin
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.pool import Pool
@@ -182,8 +183,8 @@ ADMIN = 'account.group_account_admin'
 
 
 class AccountDeSfirmTestCase(
-        UiTestMixin, PainCronTestMixin, PainTestMixin, CamtCronTestMixin,
-        CamtTestMixin, CompanyTestMixin, ModuleTestCase):
+        XsdTestMixin, UiTestMixin, PainCronTestMixin, PainTestMixin,
+        CamtCronTestMixin, CamtTestMixin, CompanyTestMixin, ModuleTestCase):
     "Test Account DE SFirm module"
     module = 'account_de_sfirm'
     extras = ['account_statement_rule']
@@ -664,9 +665,10 @@ class AccountDeSfirmTestCase(
             self.assertEqual(
                 run.summary, '5 folder(s), of them 5 with findings')
             lines = run.history.splitlines()
-            # start, one step per folder, end
-            self.assertEqual(len(lines), 7)
+            # start, one step per folder, the XSD folder (S11 F7), end
+            self.assertEqual(len(lines), 8)
             self.assertIn('Run started: Button', lines[0])
+            self.assertIn('no XSD check (option xsd_dir empty)', lines[-2])
             self.assertEqual(
                 sum('[Error]' in line and 'does not exist' in line
                     for line in lines), 5)
@@ -768,7 +770,9 @@ class AccountDeSfirmTestCase(
             (run2.directory, run2.state), (directory2, 'error'))
         self.assertEqual(set(run2.companies), {company2, company3})
         paragraphs = result['result'].split('\n\n')
-        self.assertEqual(len(paragraphs), 2)
+        # S11 (F7): the XSD folder once at the end
+        self.assertEqual(len(paragraphs), 3)
+        self.assertIn('no XSD check', paragraphs[2])
         self.assertIn('Directory %s": all folders are ready' % prefix1,
             paragraphs[0])
         self.assertIn('Directory %s": 5 folder(s) with findings' % prefix2,

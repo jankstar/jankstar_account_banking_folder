@@ -25,7 +25,8 @@ from trytond.wizard import Button, StateTransition, StateView, Wizard
 
 from ..core import config, files, paths, process
 from ..core.history import HistoryMixin
-from ..core.process import CRON_TRIGGERS, Outcome, SystemMixin  # noqa: F401
+from ..core.process import (  # noqa: F401
+    CRON_TRIGGERS, NO_XSD_DEVIATION, Outcome, SystemMixin, XsdMixin)
 from ..log.run import LockedMixin
 from . import documents
 
@@ -86,6 +87,8 @@ FUNCTIONS = [
     ('camt_proceed', "Continue"),
     ('camt_process', "Process Statement Files"),
     ]
+#: S11.1 (F11): Reprocess also from this state with an XSD deviation
+XSD_REPROCESS_STATE = 'checked'
 #: S03.1 (F9): cron method of the statement files
 CRON_METHOD = 'sfirm.camt.file|cron_process_camt'
 #: states each function works on (4.2)
@@ -108,8 +111,6 @@ DUPLICATE_FEATURES = [
 _DOCUMENT_ERRORS = {
     documents.MALFORMED: 'msg_camt_malformed',
     documents.UNKNOWN_FORMAT: 'msg_camt_unknown_format',
-    documents.ZIP_EMPTY: 'msg_camt_zip_empty',
-    documents.ZIP_INVALID: 'msg_camt_zip_invalid',
     }
 _NOT_READY = {
     files.EMPTY: 'msg_camt_not_ready_empty',
@@ -121,7 +122,7 @@ _NOT_READY = {
 
 
 class CamtFile(
-        SystemMixin, process.ProcessMixin, HistoryMixin, ModelSQL,
+        SystemMixin, process.ProcessMixin, XsdMixin, HistoryMixin, ModelSQL,
         ModelView):
     __name__ = 'sfirm.camt.file'
     __string__ = "SFirm Statement File"
@@ -203,6 +204,7 @@ class CamtFile(
                 Index(table, (table.state, Index.Equality())),
                 })
         enabled = Eval('exchange_enabled', False)
+        deviation = Eval('xsd_state') == 'deviation'
         cls._buttons.update({
                 'check': {
                     'invisible': (~Eval('state').in_(FUNCTION_STATES['check'])
@@ -212,14 +214,14 @@ class CamtFile(
                 'assign': {
                     'invisible': (
                         ~Eval('state').in_(FUNCTION_STATES['assign'])
-                        | ~enabled),
-                    'depends': ['state', 'exchange_enabled'],
+                        | ~enabled | deviation),
+                    'depends': ['state', 'exchange_enabled', 'xsd_state'],
                     },
                 'import_': {
                     'invisible': (
                         ~Eval('state').in_(FUNCTION_STATES['import_'])
-                        | ~enabled),
-                    'depends': ['state', 'exchange_enabled'],
+                        | ~enabled | deviation),
+                    'depends': ['state', 'exchange_enabled', 'xsd_state'],
                     },
                 'archive': {
                     'invisible': (
@@ -234,16 +236,24 @@ class CamtFile(
                     'depends': ['state', 'exchange_enabled'],
                     },
                 'reprocess': {
-                    'invisible': (
-                        ~Eval('state').in_(FUNCTION_STATES['reprocess'])
+                    'invisible': ((
+                            ~Eval('state').in_(FUNCTION_STATES['reprocess'])
+                            & ~((Eval('state') == XSD_REPROCESS_STATE)
+                                & deviation))
                         | ~enabled),
-                    'depends': ['state', 'exchange_enabled'],
+                    'depends': ['state', 'exchange_enabled', 'xsd_state'],
                     },
                 'proceed': {
                     'invisible': (
                         ~Eval('state').in_(FUNCTION_STATES['proceed'])
-                        | ~enabled),
-                    'depends': ['state', 'exchange_enabled'],
+                        | ~enabled | deviation),
+                    'depends': ['state', 'exchange_enabled', 'xsd_state'],
+                    },
+                'proceed_xsd': {
+                    'invisible': (
+                        ~Eval('state').in_(FUNCTION_STATES['proceed'])
+                        | ~enabled | ~deviation),
+                    'depends': ['state', 'exchange_enabled', 'xsd_state'],
                     },
                 })
 
@@ -258,7 +268,10 @@ class CamtFile(
         return super().view_attributes() + [
             ('/tree', 'visual',
                 If(Eval('state') == 'error', 'danger',
-                    If(Eval('state').in_(REVIEW_STATES), 'warning', ''))),
+                    If(Eval('state').in_(REVIEW_STATES)
+                        | ((Eval('state') == 'checked')
+                            & (Eval('xsd_state') == 'deviation')),
+                        'warning', ''))),
             ]
 
     def get_processing_state(self, name):
@@ -325,6 +338,13 @@ class CamtFile(
     def proceed(cls, records):
         "F7: each entry in one go up to Imported or the first error"
         cls.execute('proceed', records)
+
+    @classmethod
+    @ModelView.button
+    def proceed_xsd(cls, records):
+        """S11 (4.4): Continue despite the XSD deviation, confirmed by the
+        user"""
+        cls.execute('proceed', records, xsd_confirmed=True)
 
     @classmethod
     def _processor(cls):
@@ -446,6 +466,8 @@ class Processor(process.Processor):
     review_states = REVIEW_STATES
     _msg_locked = 'account_de_sfirm.msg_camt_locked'
     _msg_inactive = 'account_de_sfirm.msg_camt_directory_inactive'
+    _msg_xsd_held = 'account_de_sfirm.msg_camt_xsd_held'
+    xsd_hold_state = 'checked'
 
     def _source(self, entry):
         return paths.resolve(self.root, entry.source_path)
@@ -471,7 +493,8 @@ class Processor(process.Processor):
         automatically; archive imported entries after the grace period"""
         self.collect()
         if self.directory.camt_auto_import:
-            self.import_(self._read([('state', '=', 'ready')]))
+            self.import_(self._read([
+                        ('state', '=', 'ready'), NO_XSD_DEVIATION]))
         self.archive_due()
 
     def archive_due(self):
@@ -502,7 +525,9 @@ class Processor(process.Processor):
         "F10: Collect, then Check and Assign of the directory"
         self.collect_files()
         self.check(self._read([('state', '=', 'new')]))
-        self.assign(self._read([('state', '=', 'checked')]))
+        # S11 (4.4): an XSD deviation waits for the decision of the user
+        self.assign(self._read([
+                    ('state', '=', 'checked'), NO_XSD_DEVIATION]))
 
     def collect_files(self):
         """Files in IN_CAMT by pattern, not recursive, without hidden
@@ -595,6 +620,10 @@ class Processor(process.Processor):
         if len(data) != second[0]:
             return Outcome(skipped=True, not_ready=True, text=gettext(
                     'account_de_sfirm.' + _NOT_READY[files.CHANGING]))
+        if documents.is_zip(data):
+            # S11 (F8, D18): a ZIP file is not opened
+            return Outcome('error', gettext(
+                    'account_de_sfirm.msg_camt_zip'), 'error')
         try:
             docs = documents.analyse_file(data, entry.filename)
         except documents.DocumentError as exception:
@@ -603,12 +632,7 @@ class Processor(process.Processor):
                 return Outcome(skipped=True, not_ready=True, text=gettext(
                         'account_de_sfirm.msg_camt_not_ready_malformed'))
             return Outcome('error', self._document_error(exception), 'error')
-        formats = sorted({d['format'] for d in docs})
-        if len(formats) > 1:
-            return Outcome('error', gettext(
-                    'account_de_sfirm.msg_camt_mixed_formats',
-                    formats=', '.join(formats)), 'error')
-        file_format, = formats
+        file_format, = {d['format'] for d in docs}
         statements = [s for d in docs for s in d['statements']]
         values = {
             'sha256': files.sha256(data),
@@ -624,18 +648,19 @@ class Processor(process.Processor):
             'entry_count': sum(s['entries'] for s in statements),
             'checked_at': process.now(),
             }
+        # S11 (4.3): optional XSD check, the other rules take precedence
+        check = self.xsd_check(data)
         if not getattr(self.directory, FORMAT_FIELDS[file_format]):
-            return Outcome('ignored', gettext(
+            return self.xsd_outcome('ignored', check, values, gettext(
                     'account_de_sfirm.msg_camt_ignored',
-                    format=dict(FILE_FORMATS)[file_format]), 'info',
-                values=values)
+                    format=dict(FILE_FORMATS)[file_format]), 'info')
         duplicate = self._duplicate_file(entry, values['sha256'])
         if duplicate:
-            return Outcome('duplicate', gettext(
+            return self.xsd_outcome('duplicate', check, values, gettext(
                     'account_de_sfirm.msg_camt_duplicate_file',
                     other=duplicate.rec_name, id=duplicate.id,
-                    state=duplicate.state_string), 'warning', values=values)
-        return Outcome('checked', values=values)
+                    state=duplicate.state_string), 'warning')
+        return self.xsd_outcome('checked', check, values)
 
     def _document_error(self, exception):
         return gettext(
@@ -683,14 +708,14 @@ class Processor(process.Processor):
                     path=entry.source_path), 'error',
                 values={'error_step': 'check'})
         try:
-            return documents.split(data, entry.filename), \
+            return [(entry.filename, data)], \
                 documents.analyse_file(data, entry.filename)
         except documents.DocumentError as exception:
             return Outcome('error', self._document_error(exception),
                 'error', values={'error_step': 'check'})
 
     def _assign(self, entry):
-        skip = self._skip(entry, 'assign')
+        skip = self._skip(entry, 'assign') or self.xsd_held(entry)
         if skip:
             return skip
         data = self._read_file(entry)
@@ -835,7 +860,7 @@ class Processor(process.Processor):
         commit"""
         pool = Pool()
         Statement = pool.get('account.statement')
-        skip = self._skip(entry, 'import_')
+        skip = self._skip(entry, 'import_') or self.xsd_held(entry)
         if skip:
             return skip
         data = self._read_file(entry)
@@ -1074,7 +1099,7 @@ class Processor(process.Processor):
         self.assign(self._filter(ids, 'checked'))
 
     def _reprocess(self, entry, reason):
-        skip = self._skip(entry, 'reprocess')
+        skip = self._skip_reprocess(entry)
         if skip:
             return skip
         state = 'checked' if entry.error_step == 'assign' else 'new'
@@ -1085,8 +1110,10 @@ class Processor(process.Processor):
                 'account_de_sfirm.msg_camt_reprocess',
                 state=entry.state_string), values=values)
 
-    def proceed(self, ids):
-        "F7: Check, Assign, Import one after the other for these entries"
+    def proceed(self, ids, xsd_confirmed=False):
+        """F7: Check, Assign, Import one after the other for these entries;
+        S11: an entry with an XSD deviation only when the user confirmed"""
+        self.xsd_confirmed = xsd_confirmed
         self.check(self._filter(ids, 'new'))
         self.assign(self._filter(ids, 'checked'))
         self.import_(self._filter(ids, 'ready'))
@@ -1177,7 +1204,10 @@ class _ReasonWizard(Wizard):
 
     def _records(self):
         return [r for r in self.records
-            if r.state in FUNCTION_STATES[self._function]]
+            if r.state in FUNCTION_STATES[self._function]
+            or (self._function == 'reprocess'
+                and r.state == XSD_REPROCESS_STATE
+                and r.xsd_state == 'deviation')]
 
     def default_start(self, fields):
         pool = Pool()

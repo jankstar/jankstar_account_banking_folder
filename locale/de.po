@@ -2,6 +2,62 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
+msgctxt "field:sfirm.camt.file,xsd_message:"
+msgid "XSD Messages"
+msgstr "XSD-Meldungen"
+
+msgctxt "field:sfirm.camt.file,xsd_schema:"
+msgid "XSD Schema"
+msgstr "XSD-Schema"
+
+msgctxt "field:sfirm.camt.file,xsd_state:"
+msgid "XSD"
+msgstr "XSD"
+
+msgctxt "field:sfirm.pain.file,xsd_message:"
+msgid "XSD Messages"
+msgstr "XSD-Meldungen"
+
+msgctxt "field:sfirm.pain.file,xsd_schema:"
+msgid "XSD Schema"
+msgstr "XSD-Schema"
+
+msgctxt "field:sfirm.pain.file,xsd_state:"
+msgid "XSD"
+msgstr "XSD"
+
+msgctxt "help:sfirm.camt.file,xsd_message:"
+msgid "The first deviations per schema."
+msgstr "Die ersten Abweichungen je Schema."
+
+msgctxt "help:sfirm.camt.file,xsd_schema:"
+msgid "The XSD file the file is valid against."
+msgstr "Die XSD-Datei, gegen die die Datei gültig ist."
+
+msgctxt "help:sfirm.camt.file,xsd_state:"
+msgid ""
+"Result of the check against the XSD files of the option xsd_dir at the last "
+"check."
+msgstr ""
+"Ergebnis der Prüfung gegen die XSD-Dateien der Option xsd_dir beim letzten "
+"Prüfen."
+
+msgctxt "help:sfirm.pain.file,xsd_message:"
+msgid "The first deviations per schema."
+msgstr "Die ersten Abweichungen je Schema."
+
+msgctxt "help:sfirm.pain.file,xsd_schema:"
+msgid "The XSD file the file is valid against."
+msgstr "Die XSD-Datei, gegen die die Datei gültig ist."
+
+msgctxt "help:sfirm.pain.file,xsd_state:"
+msgid ""
+"Result of the check against the XSD files of the option xsd_dir at the last "
+"check."
+msgstr ""
+"Ergebnis der Prüfung gegen die XSD-Dateien der Option xsd_dir beim letzten "
+"Prüfen."
+
 msgctxt ""
 "model:ir.action.act_window.domain,name:act_pain_file_form_domain_archived"
 msgid "Archived"
@@ -1188,10 +1244,6 @@ msgctxt "model:ir.message,text:msg_camt_malformed"
 msgid "The document \"%(name)s\" is not well-formed XML: %(detail)s"
 msgstr "Das Dokument „%(name)s“ ist kein wohlgeformtes XML: %(detail)s"
 
-msgctxt "model:ir.message,text:msg_camt_mixed_formats"
-msgid "The documents of the file have different formats: %(formats)s"
-msgstr "Die Dokumente der Datei haben verschiedene Formate: %(formats)s"
-
 msgctxt "model:ir.message,text:msg_camt_move_failed"
 msgid ""
 "%(file)s: move to %(target)s failed (%(error)s); the next run tries again"
@@ -1349,13 +1401,19 @@ msgstr ""
 "Datensätze von „%(model)s“ schreibt nur das System; bitte die Funktionen der "
 "Liste verwenden."
 
-msgctxt "model:ir.message,text:msg_camt_zip_empty"
-msgid "The ZIP file \"%(name)s\" contains no XML document."
-msgstr "Die ZIP-Datei „%(name)s“ enthält kein XML-Dokument."
+msgctxt "model:ir.message,text:msg_camt_xsd_held"
+msgid ""
+"XSD deviation: not processed further; continue by hand with \"Continue "
+"despite XSD Deviation\""
+msgstr ""
+"XSD-Abweichung: nicht weiterverarbeitet; von Hand mit „Weiter trotz XSD-"
+"Abweichung“ fortsetzen"
 
-msgctxt "model:ir.message,text:msg_camt_zip_invalid"
-msgid "The ZIP file \"%(name)s\" cannot be read: %(detail)s"
-msgstr "Die ZIP-Datei „%(name)s“ kann nicht gelesen werden: %(detail)s"
+msgctxt "model:ir.message,text:msg_camt_zip"
+msgid "ZIP is not supported, please unpack it and put the XML files one by one"
+msgstr ""
+"ZIP wird nicht unterstützt, bitte entpacken und die XML-Dateien einzeln "
+"ablegen"
 
 #, python-format
 msgctxt "model:ir.message,text:msg_check_failed"
@@ -1410,6 +1468,23 @@ msgstr "Lauf %(run)s (SFirm-Läufe) mit allen Schritten"
 msgctxt "model:ir.message,text:msg_check_summary"
 msgid "%(count)s folder(s), of them %(failed)s with findings"
 msgstr "%(count)s Ordner, davon %(failed)s mit Befund"
+
+msgctxt "model:ir.message,text:msg_check_xsd_head"
+msgid "XSD check"
+msgstr "XSD-Prüfung"
+
+msgctxt "model:ir.message,text:msg_check_xsd_off"
+msgid "XSD folder: no XSD check (option xsd_dir empty)"
+msgstr "XSD-Ordner: keine XSD-Prüfung (Option xsd_dir leer)"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_check_xsd_ok"
+msgid ""
+"XSD folder \"%(folder)s\": readable, %(count)s schema(s), namespaces: "
+"%(namespaces)s"
+msgstr ""
+"XSD-Ordner „%(folder)s“: lesbar, %(count)s Schemas, Namensräume: "
+"%(namespaces)s"
 
 msgctxt "model:ir.message,text:msg_config_exchange_disabled"
 msgid ""
@@ -1598,6 +1673,11 @@ msgstr ""
 msgctxt "model:ir.message,text:msg_exchange_rights"
 msgid "You may not process statement files or payment files."
 msgstr "Sie dürfen weder Auszugsdateien noch Zahlungsdateien verarbeiten."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_notify_xsd"
+msgid "XSD deviation: %(count)s"
+msgstr "XSD-Abweichung: %(count)s"
 
 msgctxt "model:ir.message,text:msg_pain_access"
 msgid "You can only process payment files of your companies."
@@ -1920,6 +2000,14 @@ msgstr ""
 "der Namensraum „%(detail)s“ gehört nicht zu den Familien pain.001 oder "
 "pain.008"
 
+msgctxt "model:ir.message,text:msg_pain_xsd_held"
+msgid ""
+"XSD deviation: not exported; export by hand with \"Export despite XSD "
+"Deviation\""
+msgstr ""
+"XSD-Abweichung: nicht exportiert; von Hand mit „Exportieren trotz XSD-"
+"Abweichung“ exportieren"
+
 #, python-format
 msgctxt "model:ir.message,text:msg_path_absolute"
 msgid ""
@@ -2088,6 +2176,92 @@ msgctxt "model:ir.message,text:msg_run_write_fields"
 msgid "The fields \"%(fields)s\" of \"%(model)s\" cannot be changed."
 msgstr "Die Felder „%(fields)s“ von „%(model)s“ können nicht geändert werden."
 
+msgctxt "model:ir.message,text:msg_xsd_confirmed"
+msgid "continued despite the XSD deviation (confirmed by the user)"
+msgstr "trotz XSD-Abweichung fortgesetzt (vom Benutzer bestätigt)"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_deviation"
+msgid ""
+"XSD deviation: valid against none of the %(count)s schema(s) of the namespace"
+" \"%(namespace)s\""
+msgstr ""
+"XSD-Abweichung: gegen keines der %(count)s Schemas zum Namensraum "
+"„%(namespace)s“ gültig"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_folder_unusable"
+msgid ""
+"The XSD folder \"%(folder)s\" (option xsd_dir) cannot be used (%(reason)s); "
+"no XSD check."
+msgstr ""
+"Der XSD-Ordner „%(folder)s“ (Option xsd_dir) ist nicht verwendbar "
+"(%(reason)s); keine XSD-Prüfung."
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_line"
+msgid "%(schema)s, line %(line)s: %(message)s"
+msgstr "%(schema)s, Zeile %(line)s: %(message)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_more"
+msgid "… %(count)s further message(s)"
+msgstr "… %(count)s weitere Meldung(en)"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_no_schema"
+msgid "without XSD check (no schema for the namespace \"%(namespace)s\")"
+msgstr "ohne XSD-Prüfung (kein Schema zum Namensraum „%(namespace)s“)"
+
+msgctxt "model:ir.message,text:msg_xsd_reason_dtd"
+msgid "DTD and entities are not allowed"
+msgstr "DTD und Entities sind nicht erlaubt"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_reason_invalid"
+msgid "not a valid XML schema (%(detail)s)"
+msgstr "kein gültiges XML-Schema (%(detail)s)"
+
+msgctxt "model:ir.message,text:msg_xsd_reason_missing"
+msgid "it does not exist"
+msgstr "existiert nicht"
+
+msgctxt "model:ir.message,text:msg_xsd_reason_not_absolute"
+msgid "not an absolute path"
+msgstr "kein absoluter Pfad"
+
+msgctxt "model:ir.message,text:msg_xsd_reason_not_folder"
+msgid "not a folder"
+msgstr "kein Ordner"
+
+msgctxt "model:ir.message,text:msg_xsd_reason_not_schema"
+msgid "not an XML schema"
+msgstr "kein XML-Schema"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_reason_outside"
+msgid "include or import from outside the XSD folder refused (%(detail)s)"
+msgstr "Include oder Import außerhalb des XSD-Ordners abgewiesen (%(detail)s)"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_reason_syntax"
+msgid "not well-formed XML (%(detail)s)"
+msgstr "kein wohlgeformtes XML (%(detail)s)"
+
+msgctxt "model:ir.message,text:msg_xsd_reason_unreadable"
+msgid "not readable"
+msgstr "nicht lesbar"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_schema_failed"
+msgid "XSD \"%(file)s\" not loaded and ignored: %(reason)s"
+msgstr "XSD „%(file)s“ nicht geladen und ignoriert: %(reason)s"
+
+#, python-format
+msgctxt "model:ir.message,text:msg_xsd_valid"
+msgid "XSD: valid according to \"%(schema)s\""
+msgstr "XSD: gültig nach „%(schema)s“"
+
 msgctxt "model:ir.model.button,confirm:camt_file_archive_button"
 msgid ""
 "Archive the selected statement files? Problem files are moved to the archive "
@@ -2095,6 +2269,14 @@ msgid ""
 msgstr ""
 "Die markierten Auszugsdateien archivieren? Problemdateien werden in den "
 "Archiv- bzw. Fehlerordner verschoben."
+
+msgctxt "model:ir.model.button,confirm:camt_file_proceed_xsd_button"
+msgid ""
+"Continue the marked statement files despite the XSD deviation? They are "
+"assigned and imported."
+msgstr ""
+"Die markierten Auszugsdateien trotz XSD-Abweichung weiterverarbeiten? Sie "
+"werden zugeordnet und importiert."
 
 msgctxt "model:ir.model.button,confirm:pain_file_archive_button"
 msgid "Archive the selected payment files?"
@@ -2111,6 +2293,15 @@ msgid ""
 msgstr ""
 "Die markierten Zahlungsdateien an SFirm exportieren? Die SEPA-Nachrichten "
 "werden auf „Erledigt“ gesetzt."
+
+msgctxt "model:ir.model.button,confirm:pain_file_submit_xsd_button"
+msgid ""
+"Export the marked payment files to SFirm despite the XSD deviation? The files"
+" hold the unchanged SEPA messages, which are set to Done."
+msgstr ""
+"Die markierten Zahlungsdateien trotz XSD-Abweichung an SFirm exportieren? Die"
+" Dateien enthalten die unveränderten SEPA-Nachrichten, die auf „Erledigt“ "
+"gesetzt werden."
 
 msgctxt "model:ir.model.button,string:camt_file_archive_button"
 msgid "Archive"
@@ -2135,6 +2326,10 @@ msgstr "Importieren"
 msgctxt "model:ir.model.button,string:camt_file_proceed_button"
 msgid "Continue"
 msgstr "Weiter"
+
+msgctxt "model:ir.model.button,string:camt_file_proceed_xsd_button"
+msgid "Continue despite XSD Deviation"
+msgstr "Weiter trotz XSD-Abweichung"
 
 msgctxt "model:ir.model.button,string:camt_file_reprocess_button"
 msgid "Reprocess"
@@ -2179,6 +2374,10 @@ msgstr "Erneut verarbeiten"
 msgctxt "model:ir.model.button,string:pain_file_submit_button"
 msgid "Export"
 msgstr "Exportieren"
+
+msgctxt "model:ir.model.button,string:pain_file_submit_xsd_button"
+msgid "Export despite XSD Deviation"
+msgstr "Exportieren trotz XSD-Abweichung"
 
 msgctxt "model:ir.model.button,string:run_acknowledge_button"
 msgid "Acknowledge"
@@ -2388,6 +2587,18 @@ msgctxt "selection:sfirm.camt.file,state:"
 msgid "Ready to Import"
 msgstr "Bereit zum Import"
 
+msgctxt "selection:sfirm.camt.file,xsd_state:"
+msgid "Deviation"
+msgstr "Abweichung"
+
+msgctxt "selection:sfirm.camt.file,xsd_state:"
+msgid "Not Checked"
+msgstr "Nicht geprüft"
+
+msgctxt "selection:sfirm.camt.file,xsd_state:"
+msgid "Valid"
+msgstr "Gültig"
+
 msgctxt "selection:sfirm.pain.file,family:"
 msgid "pain.001"
 msgstr "pain.001"
@@ -2435,6 +2646,18 @@ msgstr "Bereit zum Export"
 msgctxt "selection:sfirm.pain.file,state:"
 msgid "Exported"
 msgstr "Exportiert"
+
+msgctxt "selection:sfirm.pain.file,xsd_state:"
+msgid "Deviation"
+msgstr "Abweichung"
+
+msgctxt "selection:sfirm.pain.file,xsd_state:"
+msgid "Not Checked"
+msgstr "Nicht geprüft"
+
+msgctxt "selection:sfirm.pain.file,xsd_state:"
+msgid "Valid"
+msgstr "Gültig"
 
 msgctxt "selection:sfirm.run,direction:"
 msgid "Directories"
@@ -2543,100 +2766,6 @@ msgstr "Cron manuell"
 msgctxt "selection:sfirm.run,trigger:"
 msgid "List"
 msgstr "Liste"
-
-msgctxt "view:account.payment.sepa.message:"
-msgid "Exported to SFirm at"
-msgstr "An SFirm exportiert um"
-
-msgctxt "view:account.payment.sepa.message:"
-msgid "Exported to SFirm on"
-msgstr "An SFirm exportiert am"
-
-msgctxt "view:sfirm.camt.file:"
-msgid "Collected at"
-msgstr "Erfasst um"
-
-msgctxt "view:sfirm.camt.file:"
-msgid "Collected on"
-msgstr "Erfasst am"
-
-msgctxt "view:sfirm.camt.file:"
-msgid "Dates"
-msgstr "Zeitpunkte"
-
-msgctxt "view:sfirm.camt.file:"
-msgid "File"
-msgstr "Datei"
-
-msgctxt "view:sfirm.camt.file:"
-msgid "Imported at"
-msgstr "Importiert um"
-
-msgctxt "view:sfirm.camt.file:"
-msgid "Imported on"
-msgstr "Importiert am"
-
-msgctxt "view:sfirm.directory:"
-msgid "Archive"
-msgstr "Archiv"
-
-msgctxt "view:sfirm.directory:"
-msgid "Duplicate Check"
-msgstr "Duplikatprüfung"
-
-msgctxt "view:sfirm.directory:"
-msgid "Formats"
-msgstr "Formate"
-
-msgctxt "view:sfirm.directory:"
-msgid "Payments (pain)"
-msgstr "Zahlungen (pain)"
-
-msgctxt "view:sfirm.directory:"
-msgid "Statements (camt)"
-msgstr "Kontoauszüge (camt)"
-
-msgctxt "view:sfirm.exchange.run.start:"
-msgid ""
-"Process the exchange directories of your companies like the cron jobs: import"
-" only with Import Automatically, export only with Export Automatically. One "
-"run per exchange directory and direction."
-msgstr ""
-"Verarbeitet die Austauschverzeichnisse Ihrer Unternehmen wie die Cron-Jobs: "
-"importieren nur bei „Automatisch importieren“, exportieren nur bei "
-"„Automatisch exportieren“. Ein Lauf je Austauschverzeichnis und Richtung."
-
-msgctxt "view:sfirm.pain.file:"
-msgid "Dates"
-msgstr "Zeitpunkte"
-
-msgctxt "view:sfirm.pain.file:"
-msgid "File"
-msgstr "Datei"
-
-msgctxt "view:sfirm.pain.file:"
-msgid "Exported at"
-msgstr "Exportiert um"
-
-msgctxt "view:sfirm.pain.file:"
-msgid "Exported on"
-msgstr "Exportiert am"
-
-msgctxt "view:sfirm.run:"
-msgid "Acknowledgment"
-msgstr "Quittung"
-
-msgctxt "view:sfirm.run:"
-msgid "Counters"
-msgstr "Zähler"
-
-msgctxt "view:sfirm.run:"
-msgid "Date"
-msgstr "Datum"
-
-msgctxt "view:sfirm.run:"
-msgid "Time"
-msgstr "Uhrzeit"
 
 msgctxt "wizard_button:sfirm.camt.file.collect,start,collect:"
 msgid "Fetch"

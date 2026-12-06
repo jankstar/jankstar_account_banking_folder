@@ -14,11 +14,12 @@ from collections import OrderedDict
 
 from trytond.exceptions import UserError
 from trytond.i18n import gettext
+from trytond.model import fields
 from trytond.model.exceptions import AccessError
 from trytond.pool import Pool
 from trytond.transaction import Transaction, without_check_access
 
-from . import lock, paths
+from . import config, lock, paths, xsd
 
 logger = logging.getLogger('trytond.modules.account_de_sfirm')
 
@@ -56,6 +57,61 @@ def message_text(exception):
     return getattr(exception, 'message', None) or str(exception)
 
 
+#: S11: reasons of an unusable XSD folder and of an XSD not loaded
+XSD_FOLDER_REASONS = {
+    xsd.NOT_ABSOLUTE: 'msg_xsd_reason_not_absolute',
+    xsd.MISSING: 'msg_xsd_reason_missing',
+    xsd.NOT_FOLDER: 'msg_xsd_reason_not_folder',
+    xsd.UNREADABLE: 'msg_xsd_reason_unreadable',
+    }
+XSD_LOAD_REASONS = {
+    xsd.SYNTAX: 'msg_xsd_reason_syntax',
+    xsd.NOT_SCHEMA: 'msg_xsd_reason_not_schema',
+    xsd.DTD: 'msg_xsd_reason_dtd',
+    xsd.OUTSIDE: 'msg_xsd_reason_outside',
+    xsd.INVALID: 'msg_xsd_reason_invalid',
+    }
+
+
+def xsd_findings():
+    """S11: (schemas or None, [(text, level)]) of the option xsd_dir: the
+    folder cannot be used (warning, also in the log, F2), the XSD files not
+    loaded (warning) and, with schemas, None as text of the folder; nothing
+    without option"""
+    folder = config.xsd_dir()
+    if folder is None:
+        return None, []
+    try:
+        schemas = xsd.load(folder)
+    except xsd.FolderError as exception:
+        reason = gettext(
+            'account_de_sfirm.' + XSD_FOLDER_REASONS[exception.code])
+        logger.warning(
+            "SFirm XSD folder %s cannot be used (%s): no XSD check",
+            folder, exception.code)
+        return None, [(gettext(
+                    'account_de_sfirm.msg_xsd_folder_unusable',
+                    folder=folder, reason=reason), 'warning')]
+    lines = []
+    for name, code, detail in schemas.failed:
+        logger.warning("SFirm XSD %s not loaded (%s): %s", name, code, detail)
+        lines.append((gettext(
+                    'account_de_sfirm.msg_xsd_schema_failed', file=name,
+                    reason=gettext(
+                        'account_de_sfirm.' + XSD_LOAD_REASONS[code],
+                        detail=detail[:200])), 'warning'))
+    return schemas, lines
+
+
+def load_schemas(recorder):
+    """S11 (4.2): schemas of the option xsd_dir for a run, warnings as
+    steps of the run (once per run); None without check"""
+    schemas, lines = xsd_findings()
+    for text, level in lines:
+        recorder.step(text, level)
+    return schemas
+
+
 class SystemMixin:
     """Written only by the system (D7): no create, write or delete from
     outside, never deleted, no copy"""
@@ -82,6 +138,37 @@ class SystemMixin:
                     'account_de_sfirm.msg_camt_copy',
                     model=cls.__names__()['model']))
         return super().copy(records, default=default)
+
+
+#: S11 (4.5): XSD check of an entry
+XSD_STATES = [
+    (xsd.NOT_CHECKED, "Not Checked"),
+    (xsd.VALID, "Valid"),
+    (xsd.DEVIATION, "Deviation"),
+    ]
+#: S11 (4.4): domain of the entries without XSD deviation (also those
+#: created before S11 with an empty field)
+NO_XSD_DEVIATION = ('xsd_state', 'in', [None, xsd.NOT_CHECKED, xsd.VALID])
+
+
+class XsdMixin:
+    """S11 (4.5, F5): result of the optional XSD check at the entry, only
+    written by the system; a mark, not a state"""
+    __slots__ = ()
+    xsd_state = fields.Selection(
+        XSD_STATES, "XSD", readonly=True, sort=False,
+        help="Result of the check against the XSD files of the option "
+        "xsd_dir at the last check.")
+    xsd_schema = fields.Char(
+        "XSD Schema", readonly=True,
+        help="The XSD file the file is valid against.")
+    xsd_message = fields.Text(
+        "XSD Messages", readonly=True,
+        help="The first deviations per schema.")
+
+    @classmethod
+    def default_xsd_state(cls):
+        return xsd.NOT_CHECKED
 
 
 class Feedback:
@@ -125,11 +212,14 @@ class Feedback:
         #: check and post the statement; pain exported into OUT_PAIN:
         #: authorize and send in SFirm)
         self.done = []
+        #: S11 (4.6): entries checked with an XSD deviation (held for the
+        #: decision of the user)
+        self.xsd = []
 
     #: lists merged by merge()
     _lists = [
         'new', 'duplicate', 'error', 'refused', 'failed', 'runs', 'action',
-        'done']
+        'done', 'xsd']
 
     @classmethod
     def to_subscribers(cls, trigger):
@@ -152,11 +242,12 @@ class Feedback:
         "Lists that ask for a notification besides refused runs"
         return [
             self.new, self.duplicate, self.error, self.failed, self.action,
-            self.done]
+            self.done, self.xsd]
 
     def _attention(self):
-        "S05.3: further entries that need the user (after the duplicates)"
-        return []
+        """S05.3: further entries that need the user (after the
+        duplicates); S11: XSD deviations"""
+        return self.xsd
 
     def _ids(self):
         """S05.3 (F16): entries of the notification in the order errors,
@@ -170,7 +261,8 @@ class Feedback:
         return len(OrderedDict.fromkeys(self.error)) + len(self.failed)
 
     def _warning(self, error, refused):
-        return bool(error or self.duplicate or refused or self.action)
+        return bool(
+            error or self.duplicate or refused or self.action or self.xsd)
 
     @staticmethod
     def _count(entries):
@@ -183,6 +275,7 @@ class Feedback:
             ('account_de_sfirm.msg_notify_new', self._count(self.new)),
             (self._msg_part_done, self._count(self.done)),
             (self._msg_part_action, self._count(self.action)),
+            ('account_de_sfirm.msg_notify_xsd', self._count(self.xsd)),
             ('account_de_sfirm.msg_notify_duplicate',
                 self._count(self.duplicate)),
             ('account_de_sfirm.msg_notify_error', error),
@@ -255,7 +348,7 @@ class Outcome:
     values, step text and level, file action after the commit"""
 
     def __init__(self, state=None, text=None, level='info', values=None,
-            move=False, skipped=False, not_ready=False):
+            move=False, skipped=False, not_ready=False, details=None):
         self.state = state
         self.text = text
         self.level = level
@@ -265,6 +358,30 @@ class Outcome:
         #: skipped because the entry is not ready; the reason is kept in the
         #: message of the entry
         self.not_ready = not_ready
+        #: S11: further lines of the run after the step (info)
+        self.details = details or []
+
+
+class XsdCheck:
+    """S11: result of the XSD check of one entry: values of the entry
+    (xsd_state, xsd_schema, xsd_message), text and level of the note in the
+    run, detail lines (F6)"""
+
+    def __init__(self, state, schema=None, message=None, text=None,
+            level='info', details=None):
+        self.state = state
+        self.values = {
+            'xsd_state': state,
+            'xsd_schema': schema,
+            'xsd_message': message,
+            }
+        self.text = text
+        self.level = level
+        self.details = details or []
+
+    @property
+    def deviation(self):
+        return self.state == xsd.DEVIATION
 
 
 class Processor:
@@ -299,6 +416,11 @@ class Processor:
     _msg_run_failed = 'account_de_sfirm.msg_camt_run_failed'
     #: S06 (D13): summary of the run (camt "collected", pain "prepared")
     _msg_summary = 'account_de_sfirm.msg_camt_summary'
+    #: S11 (4.4): step text of an entry held because of an XSD deviation
+    _msg_xsd_held = None
+    #: S11 (4.4): state of the main way reached by the check in which an
+    #: XSD deviation holds the entry (camt Checked, pain Ready to Export)
+    xsd_hold_state = None
 
     def __init__(self, directory, root, recorder, feedback):
         self.directory = directory
@@ -309,6 +431,12 @@ class Processor:
         #: done, not_ready, warning, error
         self.results = OrderedDict()
         self.collected = 0
+        #: S11: schemas of the run (loaded at the first check), False when
+        #: there is no XSD check
+        self._schemas = None
+        #: S11 (4.4): the user confirmed to go on despite an XSD deviation
+        self.xsd_confirmed = False
+        self._xsd_noted = set()
 
     @classmethod
     def run(cls, directory, function, trigger, feedback, ids=None,
@@ -381,6 +509,90 @@ class Processor:
 
     def recover(self):
         "Complete the file actions of earlier runs (N-11 (5))"
+
+    # XSD check (S11, D17)
+
+    def schemas(self):
+        """The schemas of the option xsd_dir, loaded once per run (4.2);
+        None without option or when the folder cannot be used (warning in
+        the run and in the log, F2); an XSD that cannot be loaded is noted
+        once per run and ignored"""
+        if self._schemas is None:
+            self._schemas = load_schemas(self.recorder) or False
+        return self._schemas or None
+
+    def xsd_check(self, data):
+        """XsdCheck of the data (X1-X3, F1, F4, F6); not checked without
+        schemas"""
+        schemas = self.schemas()
+        if schemas is None:
+            return XsdCheck(xsd.NOT_CHECKED)
+        result = xsd.validate(schemas, data)
+        if result.state == xsd.VALID:
+            return XsdCheck(xsd.VALID, schema=result.schema, text=gettext(
+                    'account_de_sfirm.msg_xsd_valid', schema=result.schema))
+        if result.state == xsd.NOT_CHECKED:
+            if result.namespace is None:
+                return XsdCheck(xsd.NOT_CHECKED)
+            return XsdCheck(xsd.NOT_CHECKED, text=gettext(
+                    'account_de_sfirm.msg_xsd_no_schema',
+                    namespace=result.namespace or '-'))
+        lines = [
+            gettext('account_de_sfirm.msg_xsd_line',
+                schema=name, line=line, message=message)
+            for name, messages in result.errors
+            for line, message in messages]
+        details = lines[:xsd.MAX_RUN]
+        if len(lines) > xsd.MAX_RUN:
+            details.append(gettext(
+                    'account_de_sfirm.msg_xsd_more',
+                    count=len(lines) - xsd.MAX_RUN))
+        return XsdCheck(
+            xsd.DEVIATION, message=xsd.truncate('\n'.join(lines)),
+            text=gettext(
+                'account_de_sfirm.msg_xsd_deviation',
+                count=len(result.errors), namespace=result.namespace),
+            level='warning', details=details)
+
+    def xsd_outcome(self, state, check, values, text=None, level='info'):
+        """Outcome of a check with the XSD result: the deviation is the text
+        of the step (and the message of the entry) when the entry reaches
+        the state of the main way, otherwise a detail line"""
+        values = dict(values, **check.values)
+        details = []
+        if check.deviation and state == self.xsd_hold_state:
+            if text:
+                details.append(text)
+            text, level = check.text, check.level
+        elif check.text:
+            details.append(check.text)
+        return Outcome(state, text, level, values=values,
+            details=details + check.details)
+
+    def _skip_reprocess(self, entry):
+        """S11.1 (F11): Reprocess also from the state held by an XSD
+        deviation (camt Checked, pain Ready to Export)"""
+        if (entry.state == self.xsd_hold_state
+                and entry.xsd_state == xsd.DEVIATION):
+            return None
+        return self._skip(entry, 'reprocess')
+
+    def xsd_held(self, entry):
+        """S11 (4.4): Outcome when the entry has an XSD deviation and the
+        user did not confirm to go on; None otherwise"""
+        if entry.xsd_state != xsd.DEVIATION:
+            return None
+        if self.xsd_confirmed:
+            if entry.id in self._xsd_noted:
+                return None
+            self._xsd_noted.add(entry.id)
+            self.recorder.step(gettext(
+                    'account_de_sfirm.msg_camt_step', file=self._entry_name(
+                        entry),
+                    text=gettext('account_de_sfirm.msg_xsd_confirmed')),
+                'warning')
+            return None
+        return Outcome(skipped=True, text=gettext(self._msg_xsd_held))
 
     # Transactions (N-11 (1))
 
@@ -491,10 +703,18 @@ class Processor:
                 'account_de_sfirm.msg_camt_step', file=name,
                 text=outcome.text or self._state_text(outcome.state)),
             level)
+        for line in outcome.details:
+            self.recorder.step(gettext(
+                    'account_de_sfirm.msg_camt_step', file=name, text=line))
         if outcome.state == 'error':
             self.feedback.error.append(entry_id)
         elif outcome.state == 'duplicate':
             self.feedback.duplicate.append(entry_id)
+        elif (outcome.state and outcome.state == self.xsd_hold_state
+                and outcome.values.get('xsd_state') == xsd.DEVIATION):
+            # S11 (4.6): held for the decision of the user (once, when the
+            # check finds it)
+            self.feedback.xsd.append(entry_id)
         elif (outcome.state and outcome.state == self.action_state
                 and not getattr(self.directory, self.auto_field)):
             # S05.3 (F16): the user must act (once, when it is reached)

@@ -259,14 +259,8 @@ copyright notices and license terms. -->
         <record model="ir.message" id="msg_camt_unknown_format">
             <field name="text">The document "%(name)s" is no camt.052, camt.053 or camt.054 (namespace "%(detail)s").</field>
         </record>
-        <record model="ir.message" id="msg_camt_zip_empty">
-            <field name="text">The ZIP file "%(name)s" contains no XML document.</field>
-        </record>
-        <record model="ir.message" id="msg_camt_zip_invalid">
-            <field name="text">The ZIP file "%(name)s" cannot be read: %(detail)s</field>
-        </record>
-        <record model="ir.message" id="msg_camt_mixed_formats">
-            <field name="text">The documents of the file have different formats: %(formats)s</field>
+        <record model="ir.message" id="msg_camt_zip">
+            <field name="text">ZIP is not supported, please unpack it and put the XML files one by one</field>
         </record>
         <record model="ir.message" id="msg_camt_ignored">
             <field name="text">format %(format)s not activated at the exchange directory</field>
@@ -536,6 +530,76 @@ copyright notices and license terms. -->
         </record>
         <record model="ir.message" id="msg_pain_notify_directory">
             <field name="text">%(directory)s: %(parts)s</field>
+        </record>
+        <!-- S11: optional XSD check (D17) -->
+        <record model="ir.message" id="msg_xsd_folder_unusable">
+            <field name="text">The XSD folder "%(folder)s" (option xsd_dir) cannot be used (%(reason)s); no XSD check.</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_not_absolute">
+            <field name="text">not an absolute path</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_missing">
+            <field name="text">it does not exist</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_not_folder">
+            <field name="text">not a folder</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_unreadable">
+            <field name="text">not readable</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_schema_failed">
+            <field name="text">XSD "%(file)s" not loaded and ignored: %(reason)s</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_syntax">
+            <field name="text">not well-formed XML (%(detail)s)</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_not_schema">
+            <field name="text">not an XML schema</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_dtd">
+            <field name="text">DTD and entities are not allowed</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_outside">
+            <field name="text">include or import from outside the XSD folder refused (%(detail)s)</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_reason_invalid">
+            <field name="text">not a valid XML schema (%(detail)s)</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_no_schema">
+            <field name="text">without XSD check (no schema for the namespace "%(namespace)s")</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_valid">
+            <field name="text">XSD: valid according to "%(schema)s"</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_deviation">
+            <field name="text">XSD deviation: valid against none of the %(count)s schema(s) of the namespace "%(namespace)s"</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_line">
+            <field name="text">%(schema)s, line %(line)s: %(message)s</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_more">
+            <field name="text">… %(count)s further message(s)</field>
+        </record>
+        <record model="ir.message" id="msg_camt_xsd_held">
+            <field name="text">XSD deviation: not processed further; continue by hand with "Continue despite XSD Deviation"</field>
+        </record>
+        <record model="ir.message" id="msg_pain_xsd_held">
+            <field name="text">XSD deviation: not exported; export by hand with "Export despite XSD Deviation"</field>
+        </record>
+        <record model="ir.message" id="msg_xsd_confirmed">
+            <field name="text">continued despite the XSD deviation (confirmed by the user)</field>
+        </record>
+        <record model="ir.message" id="msg_notify_xsd">
+            <field name="text">XSD deviation: %(count)s</field>
+        </record>
+        <record model="ir.message" id="msg_check_xsd_head">
+            <field name="text">XSD check</field>
+        </record>
+        <record model="ir.message" id="msg_check_xsd_off">
+            <field name="text">XSD folder: no XSD check (option xsd_dir empty)</field>
+        </record>
+        <record model="ir.message" id="msg_check_xsd_ok">
+            <field name="text">XSD folder "%(folder)s": readable, %(count)s schema(s), namespaces: %(namespaces)s</field>
         </record>
     </data>
 </tryton>

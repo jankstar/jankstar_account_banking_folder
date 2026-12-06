@@ -49,7 +49,7 @@ copyright notices and license terms. -->
         <record model="ir.action.act_window.domain" id="act_pain_file_form_domain_review">
             <field name="name">To Review</field>
             <field name="sequence" eval="30"/>
-            <field name="domain" eval="['OR', ('state', 'in', ['error', 'duplicate', 'discarded']), ('not_collected', '=', True)]" pyson="1"/>
+            <field name="domain" eval="['OR', ('state', 'in', ['error', 'duplicate', 'discarded']), ('not_collected', '=', True), [('state', '=', 'ready'), ('xsd_state', '=', 'deviation')]]" pyson="1"/>
             <field name="count" eval="True"/>
             <field name="act_window" ref="act_pain_file_form"/>
         </record>
@@ -175,6 +175,22 @@ copyright notices and license terms. -->
         </record>
         <record model="ir.model.button-res.group" id="pain_file_submit_button_group_payment">
             <field name="button" ref="pain_file_submit_button"/>
+            <field name="group" ref="account_payment.group_payment"/>
+        </record>
+
+        <!-- S11 (F3): Export despite an XSD deviation, with confirmation -->
+        <record model="ir.model.button" id="pain_file_submit_xsd_button">
+            <field name="model">sfirm.pain.file</field>
+            <field name="name">submit_xsd</field>
+            <field name="string">Export despite XSD Deviation</field>
+            <field name="confirm">Export the marked payment files to SFirm despite the XSD deviation? The files hold the unchanged SEPA messages, which are set to Done.</field>
+        </record>
+        <record model="ir.model.button-res.group" id="pain_file_submit_xsd_button_group_account_admin">
+            <field name="button" ref="pain_file_submit_xsd_button"/>
+            <field name="group" ref="account.group_account_admin"/>
+        </record>
+        <record model="ir.model.button-res.group" id="pain_file_submit_xsd_button_group_payment">
+            <field name="button" ref="pain_file_submit_xsd_button"/>
             <field name="group" ref="account_payment.group_payment"/>
         </record>
 

@@ -12,6 +12,7 @@ copyright notices and license terms. -->
     <field name="payment_count"/>
     <field name="total_amount"/>
     <field name="state"/>
+    <field name="xsd_state" optional="0"/>
     <field name="filename" expand="1"/>
     <field name="exported_at" widget="date" string="Exported on"/>
     <field name="exported_at" widget="time" string="Exported at"/>
@@ -22,6 +23,7 @@ copyright notices and license terms. -->
     <field name="currency" tree_invisible="1"/>
     <button name="check" multiple="1"/>
     <button name="submit" multiple="1"/>
+    <button name="submit_xsd" multiple="1"/>
     <button name="check_pickup" multiple="1"/>
     <button name="confirm_pickup" multiple="1"/>
     <button name="archive" multiple="1"/>

@@ -13,7 +13,7 @@ from trytond.pyson import Bool, Eval
 from trytond.transaction import Transaction, without_check_access
 from trytond.wizard import Button, StateTransition, StateView, Wizard
 
-from ..core import config, paths
+from ..core import config, paths, process
 from ..core.history import HistoryMixin
 from ..log.run import CHECK_RECOVERY_AGE
 
@@ -628,6 +628,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         pool = Pool()
         Run = pool.get('sfirm.run')
         root = Run.check_exchange()
+        xsd_lines = cls.xsd_check_lines()
         result = []
         for directory in directories:
             # S08.1: no lock; recovery only of runs older than the delay
@@ -643,11 +644,32 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
                     recorder.step(
                         directory._check_line(name, path, finding),
                         'error' if finding else 'info')
+                # S11 (F7): the XSD folder, only read
+                for text, level in xsd_lines:
+                    recorder.step(text, level)
                 recorder.finish(gettext(
                         'account_de_sfirm.msg_check_summary',
                         count=len(findings), failed=failed))
             result.append((directory, recorder.run_id, findings))
         return result
+
+    @classmethod
+    def xsd_check_lines(cls):
+        """S11 (F7): [(text, level)] about the folder of the option xsd_dir:
+        readable, number of schemas, namespaces, XSD files not loaded;
+        nothing is locked or written"""
+        folder = config.xsd_dir()
+        if folder is None:
+            return [(gettext('account_de_sfirm.msg_check_xsd_off'), 'info')]
+        schemas, lines = process.xsd_findings()
+        if schemas is not None:
+            lines.insert(0, (gettext(
+                        'account_de_sfirm.msg_check_xsd_ok',
+                        folder=folder, count=schemas.count,
+                        namespaces=', '.join(
+                            n or '-' for n in schemas.namespaces) or '-'),
+                    'info'))
+        return lines
 
     def _check_line(self, name, path, finding):
         return gettext('account_de_sfirm.msg_check_line',
@@ -891,6 +913,10 @@ class DirectoryCheck(Wizard):
             logger.info(
                 "check of exchange directory %s: %s folder(s) with findings "
                 "(run %s)", directory.id, len(failed), run_id)
+        # S11 (F7): the XSD folder once for all directories
+        lines = [gettext('account_de_sfirm.msg_check_xsd_head')]
+        lines.extend('- ' + t for t, _ in Directory.xsd_check_lines())
+        paragraphs.append('\n'.join(lines))
         self.result.result = '\n\n'.join(paragraphs)
         self.result.runs = runs
         return 'result'

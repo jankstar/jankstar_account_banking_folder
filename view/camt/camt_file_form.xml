@@ -17,6 +17,14 @@ copyright notices and license terms. -->
     <field name="processing_state"/>
     <label name="error_step"/>
     <field name="error_step"/>
+    <group id="xsd" string="XSD Check" colspan="4">
+        <label name="xsd_state"/>
+        <field name="xsd_state"/>
+        <label name="xsd_schema"/>
+        <field name="xsd_schema"/>
+        <label name="xsd_message"/>
+        <field name="xsd_message" colspan="3" height="60"/>
+    </group>
     <notebook colspan="4">
         <page name="statements">
             <field name="statements" colspan="4"
@@ -74,5 +82,6 @@ copyright notices and license terms. -->
         <button name="assign" icon="tryton-forward"/>
         <button name="import_" icon="tryton-import"/>
         <button name="proceed" icon="tryton-launch"/>
+        <button name="proceed_xsd" icon="tryton-launch"/>
     </group>
 </form>

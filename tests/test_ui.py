@@ -57,11 +57,11 @@ BUTTONS = {
     ('sfirm.run', 'acknowledge'): OPERATE,
     }
 BUTTONS.update({('sfirm.camt.file', name): CAMT for name in [
-            'check', 'assign', 'import_', 'proceed', 'archive', 'discard',
-            'reprocess']})
-BUTTONS.update({('sfirm.pain.file', name): PAIN for name in [
-            'check', 'submit', 'check_pickup', 'confirm_pickup', 'archive',
+            'check', 'assign', 'import_', 'proceed', 'proceed_xsd', 'archive',
             'discard', 'reprocess']})
+BUTTONS.update({('sfirm.pain.file', name): PAIN for name in [
+            'check', 'submit', 'submit_xsd', 'check_pickup', 'confirm_pickup',
+            'archive', 'discard', 'reprocess']})
 #: wizards: (name, model of a call from the list or xml id of the menu
 #: action) -> users; the client sends the action of a menu entry
 WIZARDS = {

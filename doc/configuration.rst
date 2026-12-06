@@ -18,6 +18,8 @@ change.
    roots = /mnt/FiBu_Banking
    # file exchange on (default: off)
    exchange = True
+   # optional: folder of XSD files for the schema check (default: empty)
+   xsd_dir = /opt/tryton/xsd
 
 The exchange directories in the database (*Financial › Configuration ›
 SFirm › SFirm Directories*) hold only folders relative to this root, e.g.
@@ -77,9 +79,64 @@ on the payment journal (*Payable Flavor* / *Receivable Flavor*); bank
 statements are read only by the standard wizard *Import Statement*.
 The module is format neutral: it checks only the message family (pain.001
 credit transfer, pain.008 direct debit; camt.052, camt.053, camt.054) of any
-version, not the content against a schema.
+version; against a schema only with the option ``xsd_dir`` (see below).
 Which versions SFirm and the bank accept is up to the user;
 pain.001.001.09 and pain.008.001.08 are provided by Tryton 8.2 and later.
+
+ZIP files are not processed (as in the standard, because of ZIP bombs): a
+statement file that begins with the bytes ``PK`` becomes *Error* "ZIP is not
+supported, please unpack it and put the XML files one by one" without being
+opened; *Archive* by hand moves it into the error folder.
+
+.. _config-account_de_sfirm.xsd_dir:
+
+``xsd_dir``
+===========
+
+Optional folder with XSD files for a schema check of camt and pain files,
+as an absolute path of the Tryton server. It is only read and has nothing
+to do with ``roots`` and the exchange directories (it may lie elsewhere;
+SFirm does not use it). Empty (the default) means no XSD check: the module
+behaves as without this option.
+
+The module reads all ``*.xsd`` of the folder (not recursive) at the first
+check of a run, takes the ``targetNamespace`` of each file (the file name
+is only shown) and loads it with a safe parser: no network, no entities, no
+DTD; ``xs:include`` and ``xs:import`` only from the same folder. An XSD that
+cannot be loaded is reported once per run as a warning and ignored. A
+folder that is missing or not readable gives a warning in the run and in
+the server log, and no check.
+
+There may be several schemas per namespace, e.g. the ISO schema and the DK
+schemas ``*_GBIC_4`` and ``*_GBIC_5``: a file is valid when it passes at
+least one of them. Which schemas count is decided by the content of the
+folder.
+
+*Check* (statement files) and *Check* / *Prepare Payment Files (OUT)*
+(payment files) then set the mark *XSD* at the entry:
+
+* *Not Checked*: no schema for the namespace of the file (a note in the run,
+  no notification) or no option;
+* *Valid*: with the name of the schema (field *XSD Schema*);
+* *Deviation*: valid against none of the schemas; the first 5 messages per
+  schema with their line in *XSD Messages* (at most 2000 characters) and up
+  to 20 in the run; a warning in the run and the notification ``XSD
+  deviation: N``.
+
+A deviation is not a state: a statement file stays *Checked*, a payment
+file *Ready to Export*, both are listed in the tab *To Review* (yellow).
+Nothing goes on automatically (cron, *Fetch Statement Files (IN)*, *Run
+SFirm Exchange*, also with *Import Automatically* or *Export
+Automatically*); *Assign*, *Import*, *Continue* and *Export* hold such
+entries. The user decides: *Continue despite XSD Deviation* (statement
+files: assign and import) or *Export despite XSD Deviation* (payment files),
+each with a confirmation, or *Discard*. After the XSD files have been
+replaced, *Reprocess* (also from *Checked* or *Ready to Export* with a
+deviation, without reason) checks against the current content of the
+folder and goes on by the usual rules. The file is never changed (D12).
+
+*Check Directories* also reports the folder: readable, number of schemas,
+namespaces and the XSD files not loaded; it writes nothing.
 
 Folders
 =======

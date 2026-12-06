@@ -2,15 +2,14 @@
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 """Documents of a camt file (working paper S03 ch. 4.2 Check, Assign):
-well-formed, format from the namespace, ZIP members, and the elements the
+well-formed, format from the namespace, and the elements the
 duplicate check and the assignment need. The statements themselves are
 parsed only by the standard wizard account.statement.import; the paths
 below are those of account_statement_sepa (parse_camt, camt_statement,
-camt_account_number). No Tryton imports."""
+camt_account_number). A ZIP file is not opened (S11 F8, D18). No Tryton
+imports."""
 import datetime
-import io
 import re
-import zipfile
 
 from lxml import etree
 
@@ -29,8 +28,6 @@ STATEMENTS = ('./ns:BkToCstmrStmt/ns:Stmt | '
 
 MALFORMED = 'malformed'
 UNKNOWN_FORMAT = 'unknown_format'
-ZIP_EMPTY = 'zip_empty'
-ZIP_INVALID = 'zip_invalid'
 
 
 class DocumentError(ValueError):
@@ -46,24 +43,10 @@ def _parser():
         resolve_entities=False, no_network=True, huge_tree=False)
 
 
-def split(data, filename):
-    """[(name, bytes)]: the file itself or the XML members of a ZIP file
-    (F-CAMT-08)"""
-    if not data.startswith(b'PK'):
-        return [(filename, data)]
-    try:
-        archive = zipfile.ZipFile(io.BytesIO(data))
-        members = sorted(
-            i.filename for i in archive.infolist()
-            if not i.is_dir()
-            and i.filename.casefold().endswith('.xml')
-            and not i.filename.rsplit('/', 1)[-1].startswith('.'))
-        result = [(m, archive.read(m)) for m in members]
-    except (zipfile.BadZipFile, OSError, RuntimeError) as exception:
-        raise DocumentError(ZIP_INVALID, filename, str(exception))
-    if not result:
-        raise DocumentError(ZIP_EMPTY, filename)
-    return result
+def is_zip(data):
+    """S11 (F8): a ZIP file (it begins with the bytes "PK"); it is not
+    opened"""
+    return bool(data) and data[:2] == b'PK'
 
 
 def _text(element, path):
@@ -123,5 +106,5 @@ def analyse(name, data):
 
 
 def analyse_file(data, filename):
-    "analyse() for each document of the file (ZIP: each XML member)"
-    return [analyse(n, d) for n, d in split(data, filename)]
+    "analyse() of the file as the only document (S11 F8: no ZIP)"
+    return [analyse(filename, data)]

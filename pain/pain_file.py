@@ -28,7 +28,7 @@ from trytond.wizard import Button, StateTransition, StateView, Wizard
 
 from ..core import config, files, process
 from ..core.history import HistoryMixin
-from ..core.process import Outcome, SystemMixin
+from ..core.process import NO_XSD_DEVIATION, Outcome, SystemMixin, XsdMixin
 from ..log.run import LockedMixin
 from . import documents
 
@@ -90,6 +90,8 @@ BUTTON_FUNCTIONS = {
 #: context key of the module's own Done of the SEPA message (D9 (7)); keys
 #: with "_" are removed from the context of a client call
 SUBMIT_CONTEXT = '_sfirm_pain_submit'
+#: S11.1 (F11): Reprocess also from this state with an XSD deviation
+XSD_REPROCESS_STATE = 'ready'
 #: S05.1: cron of the payment files
 CRON_METHOD = 'sfirm.pain.file|cron_process_pain'
 _DOCUMENT_ERRORS = {
@@ -128,7 +130,7 @@ def responsible_directory(message):
 
 
 class PainFile(
-        SystemMixin, process.ProcessMixin, HistoryMixin, ModelSQL,
+        SystemMixin, process.ProcessMixin, XsdMixin, HistoryMixin, ModelSQL,
         ModelView):
     __name__ = 'sfirm.pain.file'
     __string__ = "SFirm Payment File"
@@ -216,6 +218,7 @@ class PainFile(
                 Index(table, (table.filename, Index.Equality())),
                 })
         enabled = Eval('exchange_enabled', False)
+        deviation = Eval('xsd_state') == 'deviation'
 
         def invisible(function, extra=None):
             states = ~Eval('state').in_(FUNCTION_STATES[function]) | ~enabled
@@ -229,8 +232,12 @@ class PainFile(
                     'depends': depends,
                     },
                 'submit': {
-                    'invisible': invisible('submit'),
-                    'depends': depends,
+                    'invisible': invisible('submit', deviation),
+                    'depends': depends + ['xsd_state'],
+                    },
+                'submit_xsd': {
+                    'invisible': invisible('submit', ~deviation),
+                    'depends': depends + ['xsd_state'],
                     },
                 'check_pickup': {
                     'invisible': invisible(
@@ -251,8 +258,11 @@ class PainFile(
                     'depends': depends,
                     },
                 'reprocess': {
-                    'invisible': invisible('reprocess'),
-                    'depends': depends,
+                    'invisible': (
+                        invisible('reprocess')
+                        & ~((Eval('state') == XSD_REPROCESS_STATE)
+                            & deviation & enabled)),
+                    'depends': depends + ['xsd_state'],
                     },
                 })
 
@@ -295,7 +305,10 @@ class PainFile(
             ('/tree', 'visual',
                 If(Eval('state') == 'error', 'danger',
                     If(Eval('state').in_(REVIEW_STATES)
-                        | Eval('not_collected', False), 'warning', ''))),
+                        | Eval('not_collected', False)
+                        | ((Eval('state') == 'ready')
+                            & (Eval('xsd_state') == 'deviation')),
+                        'warning', ''))),
             ]
 
     @classmethod
@@ -333,6 +346,13 @@ class PainFile(
     def submit(cls, records):
         "Ready to Export -> Exported / Error"
         cls.execute('submit', records)
+
+    @classmethod
+    @ModelView.button
+    def submit_xsd(cls, records):
+        """S11 (F3): Export despite the XSD deviation, confirmed by the
+        user; the file holds the bytes of the message (D12)"""
+        cls.execute('submit', records, xsd_confirmed=True)
 
     @classmethod
     @ModelView.button
@@ -459,7 +479,7 @@ class Feedback(process.Feedback):
         return super()._news() + [self.not_collected]
 
     def _attention(self):
-        return self.not_collected
+        return self.not_collected + self.xsd
 
     def _warning(self, error, refused):
         return super()._warning(error, refused) or bool(self.not_collected)
@@ -536,6 +556,8 @@ class Processor(process.Processor):
     review_states = REVIEW_STATES
     _msg_locked = 'account_de_sfirm.msg_pain_locked'
     _msg_inactive = 'account_de_sfirm.msg_pain_directory_inactive'
+    _msg_xsd_held = 'account_de_sfirm.msg_pain_xsd_held'
+    xsd_hold_state = 'ready'
     #: S06 (D13): pain entries are prepared, not collected
     _msg_summary = 'account_de_sfirm.msg_pain_summary'
 
@@ -658,6 +680,9 @@ class Processor(process.Processor):
                 'checked_at': process.now(),
                 'not_collected': False,
                 })
+        # S11 (4.3): optional XSD check of the bytes of the message
+        check = self.xsd_check(data)
+        values.update(check.values)
         # P6 (D4): the directory is determined again
         directory = responsible_directory(message)
         if directory is None:
@@ -679,8 +704,10 @@ class Processor(process.Processor):
         duplicate = self._duplicate(entry, values)
         if duplicate:
             duplicate.values.update(values)
+            if check.text:
+                duplicate.details = [check.text] + check.details
             return duplicate
-        return Outcome('ready', text, values=values)
+        return self.xsd_outcome('ready', check, values, text)
 
     def _waiting(self, entry):
         """P1 (F5): the message is still Waiting; done by hand without
@@ -781,7 +808,10 @@ class Processor(process.Processor):
 
     # Submit (Ready to Submit -> Submitted / Error)
 
-    def submit(self, ids):
+    def submit(self, ids, xsd_confirmed=False):
+        """S11 (F3): an entry with an XSD deviation only when the user
+        confirmed"""
+        self.xsd_confirmed = xsd_confirmed
         for entry_id in ids:
             self.step(entry_id, 'submit', self._submit)
 
@@ -793,7 +823,7 @@ class Processor(process.Processor):
         after the commit"""
         pool = Pool()
         Message = pool.get('account.payment.sepa.message')
-        skip = self._skip(entry, 'submit')
+        skip = self._skip(entry, 'submit') or self.xsd_held(entry)
         if skip:
             return skip
         message = entry.message
@@ -1011,7 +1041,9 @@ class Processor(process.Processor):
         directory = self.directory
         self.collect()
         if directory.pain_auto_export:
-            self.submit(self._read([('state', '=', 'ready')]))
+            # S11 (F3): not with an XSD deviation
+            self.submit(self._read([
+                        ('state', '=', 'ready'), NO_XSD_DEVIATION]))
         if directory.pain_sfirm_deletes:
             self.pickup(self._read([
                         ('state', '=', 'submitted'),
@@ -1145,7 +1177,7 @@ class Processor(process.Processor):
         self.check(self._filter(ids, 'new'))
 
     def _reprocess(self, entry, reason):
-        skip = self._skip(entry, 'reprocess')
+        skip = self._skip_reprocess(entry)
         if skip:
             return skip
         values = {'message_text': None}
@@ -1257,7 +1289,10 @@ class _ReasonWizard(Wizard):
 
     def _records(self):
         return [r for r in self.records
-            if r.state in FUNCTION_STATES[self._function]]
+            if r.state in FUNCTION_STATES[self._function]
+            or (self._function == 'reprocess'
+                and r.state == XSD_REPROCESS_STATE
+                and r.xsd_state == 'deviation')]
 
     def default_start(self, fields):
         PainFile = Pool().get('sfirm.pain.file')

@@ -25,6 +25,11 @@ chosen on the payment journal; the module is format neutral (it checks only
 the message family pain.001 / pain.008 and camt.052 / camt.053 / camt.054,
 any version). Which versions SFirm and the bank accept is up to the user
 (pain.001.001.09 / pain.008.001.08 are provided by Tryton 8.2 and later).
+Optionally the administrator provides XSD files (ISO 20022 or the DK
+schemas ``*_GBIC_*``) in a folder (option ``xsd_dir``); camt and pain files
+are then checked against them, only reading: a deviation is a warning and
+holds the automatic processing until the user decides.
+ZIP files are not processed: unpack them and put the XML files one by one.
 
 Status
 ******
@@ -79,6 +84,9 @@ Available:
 * Notifications of the cron jobs under the titles *SFirm Statement Files
   (IN)* and *SFirm Payment Files (OUT)*, runs in the language of the
   company's party (see ``doc/configuration.rst``).
+* Optional XSD check (option ``xsd_dir``): mark *XSD* at the statement and
+  payment files, deviations in the tab *To Review*, *Continue despite XSD
+  Deviation* and *Export despite XSD Deviation* by hand.
 * Rights only through the groups of the standard: *Account
   Administration*, *Statement* (statement files) and *Payment* (payment
   files).

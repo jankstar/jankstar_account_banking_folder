@@ -48,7 +48,7 @@ copyright notices and license terms. -->
         <record model="ir.action.act_window.domain" id="act_camt_file_form_domain_review">
             <field name="name">To Review</field>
             <field name="sequence" eval="30"/>
-            <field name="domain" eval="[('state', 'in', ['ignored', 'duplicate', 'error', 'discarded'])]" pyson="1"/>
+            <field name="domain" eval="['OR', ('state', 'in', ['ignored', 'duplicate', 'error', 'discarded']), [('state', '=', 'checked'), ('xsd_state', '=', 'deviation')]]" pyson="1"/>
             <field name="count" eval="True"/>
             <field name="act_window" ref="act_camt_file_form"/>
         </record>
@@ -265,6 +265,22 @@ copyright notices and license terms. -->
         </record>
         <record model="ir.model.button-res.group" id="camt_file_proceed_button_group_statement">
             <field name="button" ref="camt_file_proceed_button"/>
+            <field name="group" ref="account_statement.group_statement"/>
+        </record>
+
+        <!-- S11 (4.4): Continue despite an XSD deviation, with confirmation -->
+        <record model="ir.model.button" id="camt_file_proceed_xsd_button">
+            <field name="model">sfirm.camt.file</field>
+            <field name="name">proceed_xsd</field>
+            <field name="string">Continue despite XSD Deviation</field>
+            <field name="confirm">Continue the marked statement files despite the XSD deviation? They are assigned and imported.</field>
+        </record>
+        <record model="ir.model.button-res.group" id="camt_file_proceed_xsd_button_group_account_admin">
+            <field name="button" ref="camt_file_proceed_xsd_button"/>
+            <field name="group" ref="account.group_account_admin"/>
+        </record>
+        <record model="ir.model.button-res.group" id="camt_file_proceed_xsd_button_group_statement">
+            <field name="button" ref="camt_file_proceed_xsd_button"/>
             <field name="group" ref="account_statement.group_statement"/>
         </record>
 

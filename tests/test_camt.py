@@ -493,18 +493,16 @@ class CamtTestMixin:
                     copy.sfirm_file), (None, None, None))
 
     @with_transaction()
-    def test_camt_proceed_zip(self):
-        """F7: Continue takes a new entry up to Imported; a ZIP file with
-        two documents gives the statements of both"""
+    def test_camt_proceed(self):
+        """F7: Continue takes a new entry up to Imported; a file with two
+        statements gives both"""
         with tempfile.TemporaryDirectory() as root:
             directory, ((_, _, _, iban),) = self.camt_setup(
-                root, camt_pattern='*.xml *.zip', camt_min_age=60)
-            path = self.put(root, directory, 'a.zip', camt_data.zip_file({
-                        'one.xml': camt_data.camt_xml(
-                            [camt_data.statement(iban, 'Z-1')]),
-                        'two.xml': camt_data.camt_xml(
-                            [camt_data.statement(iban, 'Z-2')]),
-                        }), age=0)
+                root, camt_min_age=60)
+            path = self.put(root, directory, 'a.xml', camt_data.camt_xml([
+                        camt_data.statement(iban, 'Z-1'),
+                        camt_data.statement(iban, 'Z-2', sequence='2'),
+                        ]), age=0)
             with self.exchange(root):
                 self.collect([directory])
                 entry, = self.entries(directory)
@@ -521,6 +519,43 @@ class CamtTestMixin:
             self.assertEqual(
                 sorted(s.name for s in entry.statements), ['Z-1', 'Z-2'])
             self.assertEqual(entry.statement_count, 2)
+
+    @with_transaction()
+    def test_camt_zip(self):
+        """S11 T10 (F8, D18): a file beginning with "PK" becomes Error
+        without being opened, nothing is imported; Archive by hand moves it
+        into the error folder"""
+        import zipfile
+        with tempfile.TemporaryDirectory() as root:
+            directory, ((_, _, _, iban),) = self.camt_setup(
+                root, camt_pattern='*.xml *.zip')
+            data = camt_data.zip_file({
+                    'one.xml': camt_data.camt_xml(
+                        [camt_data.statement(iban, 'Z-1')]),
+                    })
+            self.put(root, directory, 'a.zip', data)
+            with self.exchange(root), patch.object(
+                    zipfile, 'ZipFile', side_effect=AssertionError(
+                        "ZIP opened")):
+                self.collect([directory])
+                entry, = self.entries(directory)
+                self.assertEqual(entry.state, 'error')
+                self.assertEqual(
+                    entry.message, "ZIP is not supported, please unpack it "
+                    "and put the XML files one by one")
+                self.assertEqual(entry.error_step, 'check')
+                self.assertEqual(list(entry.statements), [])
+                self.call('proceed', [entry])
+                entry, = self.entries(directory)
+                self.assertEqual(entry.state, 'error')
+                self.call('archive', [entry])
+            entry, = self.entries(directory)
+            self.assertEqual(entry.state, 'archived')
+            self.assertEqual(self.listing(root, directory, 'camt_path'), [])
+            self.assertEqual(
+                self.listing(root, directory, 'camt_error_path'), ['a.zip'])
+            with open(os.path.join(root, entry.target_path), 'rb') as file_:
+                self.assertEqual(file_.read(), data)
 
     @with_transaction()
     def test_camt_reprocess_discard(self):
