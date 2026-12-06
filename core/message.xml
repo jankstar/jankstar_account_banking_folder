@@ -338,7 +338,7 @@ copyright notices and license terms. -->
             <field name="text">Enter a reason.</field>
         </record>
         <record model="ir.message" id="msg_camt_notify_label">
-            <field name="text">SFirm statement files</field>
+            <field name="text">SFirm Statement Files (IN)</field>
         </record>
         <record model="ir.message" id="msg_camt_notify">
             <field name="text">%(parts)s</field>
@@ -388,7 +388,7 @@ copyright notices and license terms. -->
             <field name="text">imported: %(count)s – please check and post the statements</field>
         </record>
         <record model="ir.message" id="msg_notify_exported">
-            <field name="text">exported: %(count)s – please authorise and send them in SFirm</field>
+            <field name="text">exported: %(count)s – please authorize and send them in SFirm</field>
         </record>
         <record model="ir.message" id="msg_notify_to_import">
             <field name="text">to import: %(count)s</field>
@@ -410,6 +410,9 @@ copyright notices and license terms. -->
         </record>
         <record model="ir.message" id="msg_pain_no_directory">
             <field name="text">No active exchange directory with payment export.</field>
+        </record>
+        <record model="ir.message" id="msg_pain_summary">
+            <field name="text">%(collected)s prepared, %(done)s done, %(not_ready)s not ready, %(warning)s with warning, %(error)s with error</field>
         </record>
         <record model="ir.message" id="msg_pain_collected">
             <field name="text">%(file)s: prepared</field>
@@ -526,7 +529,7 @@ copyright notices and license terms. -->
             <field name="text">%(state)s: %(filename)s (%(date)s)</field>
         </record>
         <record model="ir.message" id="msg_pain_notify_label">
-            <field name="text">SFirm payment files</field>
+            <field name="text">SFirm Payment Files (OUT)</field>
         </record>
         <record model="ir.message" id="msg_pain_notify">
             <field name="text">%(parts)s</field>

@@ -3,7 +3,7 @@
 # copyright notices and license terms.
 """Common parts of the file functions of camt (S03) and pain (S05), taken
 out of camt/camt_file.py (working paper S05 F10) without change of
-behaviour: entries written only by the system (SystemMixin), the result of
+behavior: entries written only by the system (SystemMixin), the result of
 one step (Outcome), the feedback to the user (Feedback, D10), one run per
 exchange directory and direction under the advisory lock with one
 transaction per entry and step (Processor, D6, N-11) and the functions of
@@ -123,7 +123,7 @@ class Feedback:
         self.action = []
         #: S05.3 (F16): entries done with a hint to the user (camt imported:
         #: check and post the statement; pain exported into OUT_PAIN:
-        #: authorise and send in SFirm)
+        #: authorize and send in SFirm)
         self.done = []
 
     #: lists merged by merge()
@@ -297,6 +297,8 @@ class Processor:
     _msg_locked = None
     _msg_inactive = None
     _msg_run_failed = 'account_de_sfirm.msg_camt_run_failed'
+    #: S06 (D13): summary of the run (camt "collected", pain "prepared")
+    _msg_summary = 'account_de_sfirm.msg_camt_summary'
 
     def __init__(self, directory, root, recorder, feedback):
         self.directory = directory
@@ -371,7 +373,7 @@ class Processor:
         done = results.count('done')
         self.recorder.count(total=len(results), done=done)
         return gettext(
-            'account_de_sfirm.msg_camt_summary',
+            self._msg_summary,
             collected=self.collected, done=done,
             not_ready=results.count('not_ready'),
             warning=results.count('warning'),

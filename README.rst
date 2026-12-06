@@ -20,7 +20,7 @@ The module is a file transport layer only: bank statements are parsed by
 ``account_statement_rule`` (optional).
 
 The module only transports files: it never creates or changes camt or pain
-files. Payment files are created by ``account_payment_sepa`` in the flavour
+files. Payment files are created by ``account_payment_sepa`` in the flavor
 chosen on the payment journal; the module is format neutral (it checks only
 the message family pain.001 / pain.008 and camt.052 / camt.053 / camt.054,
 any version). Which versions SFirm and the bank accept is up to the user
@@ -29,7 +29,8 @@ any version). Which versions SFirm and the bank accept is up to the user
 Status
 ******
 
-In development, not yet usable for the file exchange.
+Complete for the acceptance with SFirm (block S07); not yet tested on a
+real share.
 
 Available:
 
@@ -75,6 +76,12 @@ Available:
   picked up entries after the grace period.
 * Menu entry *Run SFirm Exchange*: by hand what both cron jobs do, each
   direction only for the users allowed to operate it.
+* Notifications of the cron jobs under the titles *SFirm Statement Files
+  (IN)* and *SFirm Payment Files (OUT)*, runs in the language of the
+  company's party (see ``doc/configuration.rst``).
+* Rights only through the groups of the standard: *Account
+  Administration*, *Statement* (statement files) and *Payment* (payment
+  files).
 
 Dependencies
 ************
@@ -101,6 +108,8 @@ network and in temporary directories only:
 To run them against PostgreSQL, set ``TRYTOND_DATABASE_URI`` to the
 server and ``DB_NAME=test`` (the test database ``test`` is dropped and
 created again); the tests about locking run only there.
+The scenarios ``tests/scenario_sfirm_camt.rst`` and
+``tests/scenario_sfirm_pain.rst`` go the way of the client (Proteus).
 
 License
 *******

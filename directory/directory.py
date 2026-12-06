@@ -113,15 +113,15 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         "File Pattern", states=_CAMT_STATES,
         help="Patterns of the statement files, separated by spaces.")
     camt_052 = fields.Boolean(
-        "camt.052 (Intraday)", states={
+        "Intraday (camt.052)", states={
             'invisible': ~Eval('camt_import'),
             })
     camt_053 = fields.Boolean(
-        "camt.053 (Statement)", states={
+        "Statement (camt.053)", states={
             'invisible': ~Eval('camt_import'),
             })
     camt_054 = fields.Boolean(
-        "camt.054 (Debit/Credit Notification)", states={
+        "Debit/Credit Notification (camt.054)", states={
             'invisible': ~Eval('camt_import'),
             })
     camt_min_age = fields.Integer(
@@ -180,7 +180,7 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             'invisible': ~Eval('pain_export'),
             },
         help="SFirm removes a payment file from the payment folder after "
-        "its import; then the pickup is recognised automatically. "
+        "its import; then the pickup is recognized automatically. "
         "Otherwise it is confirmed by hand.")
     pain_pickup_days = fields.Integer(
         "Days until Pickup Warning", states={

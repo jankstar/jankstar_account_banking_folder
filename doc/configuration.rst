@@ -72,7 +72,7 @@ Formats
 
 The module only transports files: it never creates or changes camt or pain
 files and moves or writes them byte for byte; it only chooses file names.
-Payment files are created by ``account_payment_sepa`` in the flavour chosen
+Payment files are created by ``account_payment_sepa`` in the flavor chosen
 on the payment journal (*Payable Flavor* / *Receivable Flavor*); bank
 statements are read only by the standard wizard *Import Statement*.
 The module is format neutral: it checks only the message family (pain.001
@@ -207,7 +207,7 @@ under the lock of the directory:
 
 * first the restart: runs left *Running* become *Aborted*, file moves left
   unfinished are completed;
-* *Fetch Statement Files*: collect, check and assign;
+* *Fetch Statement Files (IN)*: collect, check and assign;
 * *Import* of the entries *Ready to Import*, only when *Import
   Automatically* is set at the exchange directory;
 * *Archive* of the imported entries after *Days until Archiving* (only the
@@ -258,8 +258,11 @@ language of each recipient.
 
 Each event is notified once, in the run in which the entry reaches its
 state: an entry that stays *Ready to Import* is not notified again. The
-text shows only the counts other than 0, e.g. ``Statements: new: 1,
-imported: 1 – please check and post the statements; to import: 1``. The
+text shows only the counts other than 0, e.g. ``new: 1, imported: 1 –
+please check and post the statements; to import: 1``, under the title
+*SFirm Statement Files (IN)* or *SFirm Payment Files (OUT)* (the names of
+the lists), preceded by the name of the exchange directory for the cron
+jobs. The
 linked entries come in the order errors, action needed, new, imported or
 exported. The icon is a warning when the user must act (to import, to
 export, not picked up, duplicates, errors, refused runs), otherwise an
@@ -295,10 +298,10 @@ the lock of the directory and pain:
 
 Notifications (subscription *Process Payments for SFirm (pain)*), once per
 event as for the statement files: on new entries, on files exported into
-``OUT_PAIN`` (``exported: 1 – please authorise and send them in SFirm``,
-always, because the user transfers them with SFirm), on entries *Ready to Export* when the directory
-does not export automatically, on duplicates, errors or files not picked
-up, otherwise none.
+``OUT_PAIN`` (``exported: 1 – please authorize and send them in SFirm``,
+always, because the user transfers them with SFirm), on entries *Ready to
+Export* when the directory does not export automatically, on duplicates,
+errors or files not picked up, otherwise none.
 
 Run SFirm Exchange
 ==================
@@ -314,3 +317,26 @@ administration and statement, payment files for accounting administration
 and payment. The user is notified as described for the cron jobs (new,
 exported, to import or export, duplicates, errors, not picked up) and on
 refused runs.
+
+Rights
+======
+
+The module has no groups of its own; it uses those of the standard:
+
+* *Account Administration*: everything, the only group that maintains the
+  exchange directories (*Financial › Configuration › SFirm*), checks,
+  archives and reactivates them;
+* *Statement*: reads the exchange directories and the runs, operates the
+  statement files (*SFirm Statement Files (IN)*, *Fetch Statement Files
+  (IN)*) and acknowledges the runs of the statements;
+* *Payment*: reads the exchange directories and the runs, operates the
+  payment files (*SFirm Payment Files (OUT)*, *Prepare Payment Files
+  (OUT)*) and acknowledges the runs of the payments.
+
+Statement users do not see the payment files, payment users not the
+statement files (neither the list, nor the menu entry, nor the tab of the
+run). *Accounting* alone grants nothing of the module. Nobody, also not the
+administrator, deletes an exchange directory, a run or a statement or
+payment file. The menu *Financial* of the standard is shown only to the
+groups *Accounting* and *Account Administration*: give statement and
+payment users also *Accounting* or another way into the menu.

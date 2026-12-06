@@ -192,7 +192,7 @@ class Run(LockedMixin, ModelSQL, ModelView):
     acknowledged_at = fields.DateTime("Acknowledged at", readonly=True)
     acknowledged_by = fields.Many2One(
         'res.user', "Acknowledged by", readonly=True, ondelete='RESTRICT')
-    acknowledge_note = fields.Text("Acknowledgement Note", readonly=True)
+    acknowledge_note = fields.Text("Acknowledgment Note", readonly=True)
     acknowledged = fields.Function(
         fields.Boolean("Acknowledged"),
         'get_acknowledged', searcher='search_acknowledged')

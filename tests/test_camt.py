@@ -649,7 +649,7 @@ class CamtTestMixin:
                     'account_de_sfirm', xml_id))
             self.assertEqual(action.name, name + " (IN)")
             self.assertEqual(action.wiz_name, 'sfirm.camt.file.collect')
-        self.assertEqual(Start.__string__, "Fetch SFirm Statement Files")
+        self.assertEqual(Start.__string__, "Fetch SFirm Statement Files (IN)")
         self.assertEqual(
             [b.string for b in Collect.start.buttons], ["Cancel", "Fetch"])
         self.assertEqual(
@@ -671,7 +671,7 @@ class CamtTestMixin:
             'msgstr "Auszugsdateien abrufen (IN)"' % name, po)
         self.assertIn(
             'msgid "Fetch"\nmsgstr "Abrufen"', po)
-        self.assertIn('msgstr "SFirm-Auszugsdateien abrufen"', po)
+        self.assertIn('msgstr "SFirm-Auszugsdateien abrufen (IN)"', po)
         for old in [
                 'Collect New Files', 'Neue Dateien erfassen',
                 'Collect New SFirm', 'Neue SFirm-Auszugsdateien']:

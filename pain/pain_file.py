@@ -444,7 +444,7 @@ class Feedback(process.Feedback):
     _msg_notify = 'account_de_sfirm.msg_pain_notify'
     _msg_notify_label = 'account_de_sfirm.msg_pain_notify_label'
     _msg_notify_directory = 'account_de_sfirm.msg_pain_notify_directory'
-    #: S05.3 (F16): exported into OUT_PAIN (authorise and send in SFirm),
+    #: S05.3 (F16): exported into OUT_PAIN (authorize and send in SFirm),
     #: Ready to Export without Export Automatically
     _msg_part_done = 'account_de_sfirm.msg_notify_exported'
     _msg_part_action = 'account_de_sfirm.msg_notify_to_export'
@@ -536,6 +536,8 @@ class Processor(process.Processor):
     review_states = REVIEW_STATES
     _msg_locked = 'account_de_sfirm.msg_pain_locked'
     _msg_inactive = 'account_de_sfirm.msg_pain_directory_inactive'
+    #: S06 (D13): pain entries are prepared, not collected
+    _msg_summary = 'account_de_sfirm.msg_pain_summary'
 
     def _entry_name(self, entry):
         return entry.rec_name

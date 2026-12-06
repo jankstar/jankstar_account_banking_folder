@@ -292,6 +292,16 @@ copyright notices and license terms. -->
             action="wizard_pain_file_collect_menu"
             sequence="40"
             id="menu_pain_file_collect"/>
+        <!-- S06 (F8): the menu entry only for the groups that may prepare
+             (the wizard action alone does not hide it) -->
+        <record model="ir.ui.menu-res.group" id="menu_pain_file_collect_group_account_admin">
+            <field name="menu" ref="menu_pain_file_collect"/>
+            <field name="group" ref="account.group_account_admin"/>
+        </record>
+        <record model="ir.ui.menu-res.group" id="menu_pain_file_collect_group_payment">
+            <field name="menu" ref="menu_pain_file_collect"/>
+            <field name="group" ref="account_payment.group_payment"/>
+        </record>
 
         <!-- F8: Submit as action of the list (the entries Ready to Submit of
              the selection) -->

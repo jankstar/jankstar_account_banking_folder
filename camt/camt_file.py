@@ -1094,7 +1094,7 @@ class Processor(process.Processor):
 
 class CamtFileCollectStart(ModelView):
     __name__ = 'sfirm.camt.file.collect.start'
-    __string__ = "Fetch SFirm Statement Files"
+    __string__ = "Fetch SFirm Statement Files (IN)"
 
     directory = fields.Many2One(
         'sfirm.directory', "Exchange Directory",

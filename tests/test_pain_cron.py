@@ -26,7 +26,7 @@ STATEMENT = 'account_statement.group_statement'
 ADMIN = 'account.group_account_admin'
 CRON_LABEL = "Process Payments for SFirm (pain)"
 #: S05.3 (F16): hints of the notifications
-EXPORTED = "exported: 1 – please authorise and send them in SFirm"
+EXPORTED = "exported: 1 – please authorize and send them in SFirm"
 IMPORTED = "imported: 1 – please check and post the statements"
 
 
@@ -144,7 +144,7 @@ class PainCronTestMixin:
 
     @with_transaction()
     def test_pain_cron_pickup_archive(self):
-        """S05.1, D9 (8): pickup recognised when SFirm deleted the file;
+        """S05.1, D9 (8): pickup recognized when SFirm deleted the file;
         warning once after the days; archive after the grace period (only
         Picked up by SFirm); the file in OUT_PAIN is never touched"""
         with tempfile.TemporaryDirectory() as root:

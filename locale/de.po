@@ -219,16 +219,16 @@ msgid "Bank Accounts"
 msgstr "Bankkonten"
 
 msgctxt "field:sfirm.directory,camt_052:"
-msgid "camt.052 (Intraday)"
-msgstr "camt.052 (Vormerkposten)"
+msgid "Intraday (camt.052)"
+msgstr "Vormerkposten (camt.052)"
 
 msgctxt "field:sfirm.directory,camt_053:"
-msgid "camt.053 (Statement)"
-msgstr "camt.053 (Kontoauszug)"
+msgid "Statement (camt.053)"
+msgstr "Kontoauszug (camt.053)"
 
 msgctxt "field:sfirm.directory,camt_054:"
-msgid "camt.054 (Debit/Credit Notification)"
-msgstr "camt.054 (Sammlerauflösung)"
+msgid "Debit/Credit Notification (camt.054)"
+msgstr "Sammlerauflösung (camt.054)"
 
 msgctxt "field:sfirm.directory,camt_apply_rules:"
 msgid "Apply Statement Rules"
@@ -515,7 +515,7 @@ msgid "Reason Required"
 msgstr "Begründung erforderlich"
 
 msgctxt "field:sfirm.run,acknowledge_note:"
-msgid "Acknowledgement Note"
+msgid "Acknowledgment Note"
 msgstr "Bemerkung zur Quittung"
 
 msgctxt "field:sfirm.run,acknowledged:"
@@ -827,7 +827,7 @@ msgstr ""
 msgctxt "help:sfirm.directory,pain_sfirm_deletes:"
 msgid ""
 "SFirm removes a payment file from the payment folder after its import; then "
-"the pickup is recognised automatically. Otherwise it is confirmed by hand."
+"the pickup is recognized automatically. Otherwise it is confirmed by hand."
 msgstr ""
 "SFirm entfernt eine Zahlungsdatei nach dem Import aus dem Zahlungsordner; "
 "dann wird die Abholung automatisch erkannt. Sonst wird sie von Hand "
@@ -1260,8 +1260,8 @@ msgid "%(directory)s: %(parts)s"
 msgstr "%(directory)s: %(parts)s"
 
 msgctxt "model:ir.message,text:msg_camt_notify_label"
-msgid "SFirm statement files"
-msgstr "SFirm-Auszugsdateien"
+msgid "SFirm Statement Files (IN)"
+msgstr "SFirm-Auszugsdateien (IN)"
 
 msgctxt "model:ir.message,text:msg_camt_original_kept"
 msgid ""
@@ -1608,6 +1608,15 @@ msgid "the message has changed since the check"
 msgstr "Nachricht seit der Prüfung geändert"
 
 #, python-format
+msgctxt "model:ir.message,text:msg_pain_summary"
+msgid ""
+"%(collected)s prepared, %(done)s done, %(not_ready)s not ready, %(warning)s "
+"with warning, %(error)s with error"
+msgstr ""
+"%(collected)s bereitgestellt, %(done)s erledigt, %(not_ready)s nicht bereit, "
+"%(warning)s mit Warnung, %(error)s mit Fehler"
+
+#, python-format
 msgctxt "model:ir.message,text:msg_pain_collected"
 msgid "%(file)s: prepared"
 msgstr "%(file)s: bereitgestellt"
@@ -1733,7 +1742,7 @@ msgstr "importiert: %(count)s – bitte Kontoauszug prüfen und buchen"
 
 #, python-format
 msgctxt "model:ir.message,text:msg_notify_exported"
-msgid "exported: %(count)s – please authorise and send them in SFirm"
+msgid "exported: %(count)s – please authorize and send them in SFirm"
 msgstr "exportiert: %(count)s – bitte in SFirm autorisieren und senden"
 
 #, python-format
@@ -1795,7 +1804,7 @@ msgstr ""
 
 msgctxt "model:ir.message,text:msg_pain_none_ready"
 msgid "None of the selected payment files is ready to export."
-msgstr "Keine der ausgewählten Zahlungsdateien ist bereit zum Export."
+msgstr "Keine der markierten Zahlungsdateien ist bereit zum Export."
 
 msgctxt "model:ir.message,text:msg_pain_not_moved"
 msgid "the file is not yet in the payment folder"
@@ -1822,8 +1831,8 @@ msgid "%(directory)s: %(parts)s"
 msgstr "%(directory)s: %(parts)s"
 
 msgctxt "model:ir.message,text:msg_pain_notify_label"
-msgid "SFirm payment files"
-msgstr "SFirm-Zahlungsdateien"
+msgid "SFirm Payment Files (OUT)"
+msgstr "SFirm-Zahlungsdateien (OUT)"
 
 msgctxt "model:ir.message,text:msg_pain_picked_up"
 msgid "picked up by SFirm"
@@ -2089,19 +2098,18 @@ msgstr ""
 
 msgctxt "model:ir.model.button,confirm:pain_file_archive_button"
 msgid "Archive the selected payment files?"
-msgstr "Die ausgewählten Zahlungsdateien archivieren?"
+msgstr "Die markierten Zahlungsdateien archivieren?"
 
 msgctxt "model:ir.model.button,confirm:pain_file_confirm_pickup_button"
 msgid "Confirm that SFirm has picked up the selected payment files?"
-msgstr ""
-"Bestätigen, dass SFirm die ausgewählten Zahlungsdateien übernommen hat?"
+msgstr "Bestätigen, dass SFirm die markierten Zahlungsdateien übernommen hat?"
 
 msgctxt "model:ir.model.button,confirm:pain_file_submit_button"
 msgid ""
 "Export the selected payment files to SFirm? The SEPA messages are set to "
 "Done."
 msgstr ""
-"Die ausgewählten Zahlungsdateien an SFirm exportieren? Die SEPA-Nachrichten "
+"Die markierten Zahlungsdateien an SFirm exportieren? Die SEPA-Nachrichten "
 "werden auf „Erledigt“ gesetzt."
 
 msgctxt "model:ir.model.button,string:camt_file_archive_button"
@@ -2178,7 +2186,7 @@ msgstr "Quittieren"
 
 msgctxt "model:ir.rule.group,name:rule_group_camt_file_companies"
 msgid "User in companies"
-msgstr "Benutzer in Unternehmen"
+msgstr "Benutzer im Unternehmen"
 
 msgctxt "model:ir.rule.group,name:rule_group_directory_companies"
 msgid "User in companies"
@@ -2186,7 +2194,7 @@ msgstr "Benutzer im Unternehmen"
 
 msgctxt "model:ir.rule.group,name:rule_group_pain_file_companies"
 msgid "User in companies"
-msgstr "Benutzer in Unternehmen"
+msgstr "Benutzer im Unternehmen"
 
 msgctxt "model:ir.rule.group,name:rule_group_run_companies"
 msgid "User in companies"
@@ -2237,8 +2245,8 @@ msgid "SFirm Statement File - Company"
 msgstr "SFirm-Auszugsdatei - Unternehmen"
 
 msgctxt "model:sfirm.camt.file.collect.start,string:"
-msgid "Fetch SFirm Statement Files"
-msgstr "SFirm-Auszugsdateien abrufen"
+msgid "Fetch SFirm Statement Files (IN)"
+msgstr "SFirm-Auszugsdateien abrufen (IN)"
 
 msgctxt "model:sfirm.camt.file.reason.start,string:"
 msgid "SFirm Statement File Reason"
@@ -2278,7 +2286,7 @@ msgstr "SFirm-Zahlungsdateien bereitstellen (OUT)"
 
 msgctxt "model:sfirm.pain.file.reason.start,string:"
 msgid "SFirm Payment File Reason"
-msgstr "SFirm-Zahlungsdatei Begründung"
+msgstr "Begründung SFirm-Zahlungsdatei"
 
 msgctxt "model:sfirm.run,string:"
 msgid "SFirm Run"
@@ -2615,7 +2623,7 @@ msgid "Exported on"
 msgstr "Exportiert am"
 
 msgctxt "view:sfirm.run:"
-msgid "Acknowledgement"
+msgid "Acknowledgment"
 msgstr "Quittung"
 
 msgctxt "view:sfirm.run:"

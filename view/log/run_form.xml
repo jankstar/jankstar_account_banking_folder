@@ -42,7 +42,7 @@ copyright notices and license terms. -->
         <page name="companies">
             <field name="companies" colspan="4"/>
         </page>
-        <page string="Acknowledgement" id="acknowledgement">
+        <page string="Acknowledgment" id="acknowledgement">
             <label name="acknowledged_at"/>
             <field name="acknowledged_at"/>
             <label name="acknowledged_by"/>
