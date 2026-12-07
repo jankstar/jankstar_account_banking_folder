@@ -203,7 +203,8 @@ When the administrator has provided XSD files, *Check* also checks the file
 against the schemas of its namespace.
 The column *XSD* (German *XSD*) shows *Not Checked* (German *Nicht
 geprüft*), *Valid* (German *Gültig*) or *Deviation* (German *Abweichung*);
-the form shows the schema and the messages in the group *XSD Check*.
+the form shows the schema and the messages in the group *XSD Check*
+(German *XSD-Prüfung*).
 The messages of the schema check come from the XML library and are in
 English.
 

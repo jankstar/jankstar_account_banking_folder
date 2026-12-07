@@ -53,6 +53,9 @@ def get_info():
 
 info = get_info()
 latex_engine = 'xelatex'
+latex_documents = [(
+        'index', 'account_banking_folder.tex', info['description'],
+        info['author'], 'manual')]
 latex_elements = {
     'fontenc': r'''\usepackage{fontspec}''',
     'fontpkg': r'''
@@ -74,6 +77,7 @@ exclude_patterns = ['**/*.inc.rst']
 extensions = [
     'sphinx_copybutton',
     'sphinx.ext.intersphinx',
+    'sphinxcontrib.rsvgconverter',
     ]
 intersphinx_mapping = {
     'trytond': (trytond_url.format(series=version), None),

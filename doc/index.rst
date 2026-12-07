@@ -20,8 +20,7 @@ IN and OUT are seen from Tryton, like the names of the folders.
 The banking software speaks the other way round: it *exports* the statements
 and *reads* the payment files.
 
-What the module does not do
-===========================
+.. rubric:: What the module does not do
 
 The module only transports files.
 It never creates or changes a bank file, neither a statement nor a payment
@@ -39,8 +38,7 @@ file:
 The module does not set up the banking software and does not receive status
 reports of the bank (pain.002).
 
-How to read this documentation
-==============================
+.. rubric:: How to read this documentation
 
 Each page addresses one role.
 Names of menu entries, buttons and states are written as in the English

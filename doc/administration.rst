@@ -306,8 +306,8 @@ pain.001.003.03, pain.008.001.02, pain.008.001.04 or pain.008.003.02.
 Banking software
 ================
 
-The banking software is set up by the banking side, see its
-documentation; this documentation only gives hints.
+The banking software is set up on its own side; this documentation only
+gives general hints.
 
 * Statements: let the banking software export the statements after
   fetching them unencrypted into the folder that is ``IN_CAMT`` for

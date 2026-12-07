@@ -2869,3 +2869,105 @@ msgstr "Quittieren"
 msgctxt "wizard_button:banking.run.acknowledge,start,end:"
 msgid "Cancel"
 msgstr "Abbrechen"
+
+msgctxt "view:account.payment.sepa.message:"
+msgid "Exported on"
+msgstr "Exportiert am"
+
+msgctxt "view:account.payment.sepa.message:"
+msgid "Exported at"
+msgstr "Exportiert um"
+
+msgctxt "view:banking.exchange.run.start:"
+msgid ""
+"Process the exchange folders of your companies like the cron jobs: import "
+"only with Import Automatically, export only with Export Automatically. One "
+"run per exchange folder and direction."
+msgstr ""
+"Verarbeitet die Austauschverzeichnisse Ihrer Unternehmen wie die Cron-Jobs: "
+"Import nur mit „Automatisch importieren“, Export nur mit „Automatisch "
+"exportieren“. Ein Lauf je Austauschverzeichnis und Richtung."
+
+msgctxt "view:banking.folder:"
+msgid "Archive"
+msgstr "Archiv"
+
+msgctxt "view:banking.folder:"
+msgid "Duplicate Check"
+msgstr "Duplikatprüfung"
+
+msgctxt "view:banking.folder:"
+msgid "Formats"
+msgstr "Formate"
+
+msgctxt "view:banking.folder:"
+msgid "Payments (pain)"
+msgstr "Zahlungen (pain)"
+
+msgctxt "view:banking.folder:"
+msgid "Statements (camt)"
+msgstr "Kontoauszüge (camt)"
+
+msgctxt "view:banking.payment.file:"
+msgid "Dates"
+msgstr "Zeitpunkte"
+
+msgctxt "view:banking.payment.file:"
+msgid "Exported on"
+msgstr "Exportiert am"
+
+msgctxt "view:banking.payment.file:"
+msgid "Exported at"
+msgstr "Exportiert um"
+
+msgctxt "view:banking.payment.file:"
+msgid "File"
+msgstr "Datei"
+
+msgctxt "view:banking.payment.file:"
+msgid "XSD Check"
+msgstr "XSD-Prüfung"
+
+msgctxt "view:banking.run:"
+msgid "Acknowledgment"
+msgstr "Quittung"
+
+msgctxt "view:banking.run:"
+msgid "Counters"
+msgstr "Zähler"
+
+msgctxt "view:banking.run:"
+msgid "Date"
+msgstr "Datum"
+
+msgctxt "view:banking.run:"
+msgid "Time"
+msgstr "Uhrzeit"
+
+msgctxt "view:banking.statement.file:"
+msgid "Collected on"
+msgstr "Erfasst am"
+
+msgctxt "view:banking.statement.file:"
+msgid "Collected at"
+msgstr "Erfasst um"
+
+msgctxt "view:banking.statement.file:"
+msgid "Dates"
+msgstr "Zeitpunkte"
+
+msgctxt "view:banking.statement.file:"
+msgid "File"
+msgstr "Datei"
+
+msgctxt "view:banking.statement.file:"
+msgid "Imported on"
+msgstr "Importiert am"
+
+msgctxt "view:banking.statement.file:"
+msgid "Imported at"
+msgstr "Importiert um"
+
+msgctxt "view:banking.statement.file:"
+msgid "XSD Check"
+msgstr "XSD-Prüfung"

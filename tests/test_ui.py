@@ -302,6 +302,34 @@ class UiTestMixin:
             if (e.msgctxt, e.msgid) not in keys)
         self.assertEqual(missing, [])
 
+    @with_transaction()
+    def test_view_terms(self):
+        """S09.1 (F10): every label of the forms and lists of the module
+        (tabs, groups, column titles, help texts) is translated in de.po,
+        and de.po holds no label that the views no longer have; the
+        view strings are exported only after "Set Translations"
+        (ir.translation.set, set_view), as in the standard"""
+        pool = Pool()
+        Translation = pool.get('ir.translation')
+        TranslationSet = pool.get('ir.translation.set', type='wizard')
+        session_id, _, _ = TranslationSet.create()
+        TranslationSet(session_id).set_view()
+        exported = {
+            (e.msgctxt, e.msgid) for e in polib.pofile(
+                Translation.translation_export(
+                    'en', 'account_banking_folder').decode('utf-8'))
+            if e.msgctxt.startswith('view:')}
+        self.assertTrue(exported)
+        po = {
+            (e.msgctxt, e.msgid): e.msgstr for e in polib.pofile(po_path())
+            if e.msgctxt.startswith('view:')}
+        self.assertEqual(sorted(exported - set(po)), [])
+        self.assertEqual(sorted(set(po) - exported), [])
+        for key, msgstr in po.items():
+            with self.subTest(view=key):
+                self.assertTrue(msgstr)
+                self.assertNotEqual(msgstr, key[1])
+
     def test_doc_terms(self):
         """S09 (T2, 4.3): the documentation in doc/ and the README hold no
         forbidden term (D13), no British

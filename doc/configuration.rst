@@ -204,8 +204,8 @@ Statement files
 ===============
 
 Every file in ``IN_CAMT`` gets an entry in *Financial › Banking ›
-Statement Files (IN)* and goes through these states: *New* → *Checked* →
-*Ready to Import* → *Imported* → *Archived*; besides *Ignored* (format not
+Statement Files (IN)* and goes through the states *New*, *Checked*,
+*Ready to Import*, *Imported* and *Archived*; besides *Ignored* (format not
 activated), *Duplicate*, *Error* and *Discarded* (tab *To Review*).
 Each step is a function of the list, for one or several selected entries:
 

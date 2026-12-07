@@ -280,5 +280,4 @@ Banking software
 
 The banking software reads the file from ``OUT_PAIN`` when it scans this
 folder; each file becomes a new order that must be authorized and sent in
-the banking software.
-See the documentation of the banking software.
+the banking software; Tryton sends nothing to the bank.
