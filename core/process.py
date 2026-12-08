@@ -11,8 +11,9 @@ the list (ProcessMixin)."""
 import datetime
 import logging
 from collections import OrderedDict
+from contextlib import contextmanager
 
-from trytond.exceptions import UserError
+from trytond.exceptions import UserError, UserWarning
 from trytond.i18n import gettext
 from trytond.model import fields
 from trytond.model.exceptions import AccessError
@@ -55,6 +56,50 @@ def run_language(directory):
 
 def message_text(exception):
     return getattr(exception, 'message', None) or str(exception)
+
+
+class StandardCallError(Exception):
+    """S13: a function of the Tryton standard called by the module failed;
+    function is the ir.message of its label, kind the name of the
+    exception class for a programming error of the standard (F3), None for
+    a refusal to the user (UserError, UserWarning, validation errors)"""
+
+    def __init__(self, function, message, kind=None):
+        super().__init__(function, message, kind)
+        self.function = function
+        self.message = message
+        self.kind = kind
+
+    def text(self):
+        "The message of the step, in the current language"
+        error = self.message
+        if self.kind:
+            error = '%s: %s' % (self.kind, error)
+        return gettext(
+            'account_banking_folder.msg_standard_failed',
+            function=gettext('account_banking_folder.' + self.function),
+            error=error)
+
+
+@contextmanager
+def standard_call(function):
+    """S13: frame of a call of the Tryton standard; function is the id of
+    the ir.message with its label (msg_standard_*). A refusal of the
+    standard keeps its text, any other exception gets its kind and a
+    traceback in the server log (F3). The exception is raised again as
+    StandardCallError, so the step is rolled back as before."""
+    try:
+        yield
+    except StandardCallError:
+        raise
+    except (UserError, UserWarning) as exception:
+        raise StandardCallError(
+            function, message_text(exception)) from exception
+    except Exception as exception:
+        logger.exception("error in the Tryton standard (%s)", function)
+        raise StandardCallError(
+            function, message_text(exception),
+            type(exception).__name__) from exception
 
 
 #: S11: reasons of an unusable XSD folder and of an XSD not loaded
@@ -660,6 +705,15 @@ class Processor:
                     if values:
                         Model.write([entry], values)
                     self._link(entry_id)
+        except StandardCallError as exception:
+            # S13: the error comes from the Tryton standard; the traceback
+            # of a programming error is already in the log
+            text = exception.text()
+            logger.warning(
+                "%s entry %s: step %s: %s",
+                self.direction, entry_id, step, text)
+            name = self._step_error(entry_id, step, text)
+            outcome = Outcome('error', text, 'error')
         except Exception as exception:
             logger.exception(
                 "%s entry %s: step %s failed",
@@ -667,20 +721,28 @@ class Processor:
             text = gettext(
                 'account_banking_folder.msg_camt_step_failed',
                 error=message_text(exception))
-            with self._transaction(), without_check_access(), \
-                    Transaction().set_context(_log=True):
-                entry = Model(entry_id)
-                name = self._entry_name(entry)
-                values = {'state': 'error', message: text}
-                if self.error_step_field:
-                    values[self.error_step_field] = step
-                Model.write([entry], values)
-                self._link(entry_id)
+            name = self._step_error(entry_id, step, text)
             outcome = Outcome('error', text, 'error')
         self.report(entry_id, name, outcome)
         if outcome.move:
             self.move(entry_id)
         return outcome
+
+    def _step_error(self, entry_id, step, text):
+        """The failed step (rolled back) as Error of the entry, in a new
+        transaction (N-03); returns the name of the entry"""
+        pool = Pool()
+        Model = pool.get(self.model)
+        with self._transaction(), without_check_access(), \
+                Transaction().set_context(_log=True):
+            entry = Model(entry_id)
+            name = self._entry_name(entry)
+            values = {'state': 'error', self.message_field: text}
+            if self.error_step_field:
+                values[self.error_step_field] = step
+            Model.write([entry], values)
+            self._link(entry_id)
+        return name
 
     def move(self, entry_id, recovery=False):
         "File action after the commit"

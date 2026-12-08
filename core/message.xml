@@ -223,6 +223,19 @@ copyright notices and license terms. -->
         <record model="ir.message" id="msg_camt_step_failed">
             <field name="text">unexpected error: %(error)s</field>
         </record>
+        <!-- S13: errors of the Tryton standard called by the module -->
+        <record model="ir.message" id="msg_standard_failed">
+            <field name="text">Error in the Tryton standard (%(function)s): %(error)s</field>
+        </record>
+        <record model="ir.message" id="msg_standard_import_statement">
+            <field name="text">Import Statement</field>
+        </record>
+        <record model="ir.message" id="msg_standard_apply_rules">
+            <field name="text">Apply Statement Rules</field>
+        </record>
+        <record model="ir.message" id="msg_standard_do_message">
+            <field name="text">Do SEPA Message</field>
+        </record>
         <record model="ir.message" id="msg_camt_collected">
             <field name="text">%(file)s: collected</field>
         </record>

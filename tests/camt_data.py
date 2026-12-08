@@ -33,9 +33,11 @@ def new_iban():
 
 
 def statement(account, stmt_id=None, sequence='1',
-        to_date=datetime.date(2026, 11, 30), entries=2, currency='EUR'):
-    "Values of one statement of camt_xml"
+        to_date=datetime.date(2026, 11, 30), entries=2, currency='EUR',
+        balance=True):
+    "Values of one statement of camt_xml; balance False leaves out <Bal>"
     return {
+        'balance': balance,
         'iban': account,
         'id': stmt_id or 'STMT-%s' % uuid.uuid4().hex[:10],
         'sequence': sequence,
@@ -97,14 +99,15 @@ def camt_xml(statements, message_id=None, kind='053', version='08'):
             '<Acct><Id><IBAN>%s</IBAN></Id><Ccy>%s</Ccy></Acct>'
             % (values['iban'], values['currency']))
         end = 100 + sum(10 * n for n in range(1, values['entries'] + 1))
-        parts.append(
-            '<Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>'
-            '<Amt Ccy="EUR">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>'
-            '<Dt><Dt>%(date)s</Dt></Dt></Bal>'
-            '<Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>'
-            '<Amt Ccy="EUR">%(end)s.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>'
-            '<Dt><Dt>%(date)s</Dt></Dt></Bal>'
-            % {'date': date.isoformat(), 'end': end})
+        if values.get('balance', True):
+            parts.append(
+                '<Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>'
+                '<Amt Ccy="EUR">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>'
+                '<Dt><Dt>%(date)s</Dt></Dt></Bal>'
+                '<Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>'
+                '<Amt Ccy="EUR">%(end)s.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>'
+                '<Dt><Dt>%(date)s</Dt></Dt></Bal>'
+                % {'date': date.isoformat(), 'end': end})
         for number in range(1, values['entries'] + 1):
             parts.append(_entry(number, date))
         parts.append('</%s>' % element)

@@ -1383,6 +1383,22 @@ msgctxt "model:ir.message,text:msg_camt_step_failed"
 msgid "unexpected error: %(error)s"
 msgstr "unerwarteter Fehler: %(error)s"
 
+msgctxt "model:ir.message,text:msg_standard_failed"
+msgid "Error in the Tryton standard (%(function)s): %(error)s"
+msgstr "Fehler im Tryton-Standard (%(function)s): %(error)s"
+
+msgctxt "model:ir.message,text:msg_standard_import_statement"
+msgid "Import Statement"
+msgstr "Kontoauszug importieren"
+
+msgctxt "model:ir.message,text:msg_standard_apply_rules"
+msgid "Apply Statement Rules"
+msgstr "Kontoauszugsregeln anwenden"
+
+msgctxt "model:ir.message,text:msg_standard_do_message"
+msgid "Do SEPA Message"
+msgstr "SEPA-Nachricht erledigen"
+
 msgctxt "model:ir.message,text:msg_camt_summary"
 msgid ""
 "%(collected)s collected, %(done)s done, %(not_ready)s not ready, %(warning)s"

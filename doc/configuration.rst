@@ -278,6 +278,10 @@ under the lock of the exchange folder:
   *Discarded*) are never archived automatically.
 
 An error in one exchange folder or one entry does not stop the others.
+An error of a function of the Tryton standard called by the module
+(*Import Statement*, *Apply Statement Rules*, *Do SEPA Message*) gives the
+entry the message "Error in the Tryton standard (<function>): …", any
+other error "unexpected error: …" (see :doc:`troubleshooting`).
 Without any such exchange folder the cron writes one run without
 exchange folder.
 The trigger of the run is *Cron, started automatically* for the scheduler and

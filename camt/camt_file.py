@@ -899,7 +899,8 @@ class Processor(process.Processor):
             statements.extend(created)
         if (statements and getattr(self.directory, 'camt_apply_rules', False)
                 and hasattr(Statement, 'apply_rules')):
-            Statement.apply_rules(statements)
+            with process.standard_call('msg_standard_apply_rules'):
+                Statement.apply_rules(statements)
         values = self._company_values(entry, company)
         values.update(self._target_values(entry, 'camt_archive_path'))
         values['imported_at'] = process.now()
@@ -920,7 +921,9 @@ class Processor(process.Processor):
                 wizard.start.company = company
                 wizard.start.file_ = content
                 wizard.start.file_format = file_format
-                _, data = wizard.do_import_({'views': []})
+                # S13: an error of the wizard is an error of the standard
+                with process.standard_call('msg_standard_import_statement'):
+                    _, data = wizard.do_import_({'views': []})
             finally:
                 ImportStatement.delete(session_id)
         return Statement.browse(data['res_id'])

@@ -870,7 +870,8 @@ class Processor(process.Processor):
                 'banking_exported_at': now,
                 'banking_sha256': checksum,
                 })
-        with Transaction().set_context(**{SUBMIT_CONTEXT: True}):
+        with Transaction().set_context(**{SUBMIT_CONTEXT: True}), \
+                process.standard_call('msg_standard_do_message'):
             Message.do([message])
         return Outcome('submitted', gettext(
                 'account_banking_folder.msg_pain_submitted',

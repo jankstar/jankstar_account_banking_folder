@@ -25,6 +25,8 @@ from trytond.modules.account_banking_folder.tests.test_pain import (
     PainTestMixin)
 from trytond.modules.account_banking_folder.tests.test_pain_cron import (
     PainCronTestMixin)
+from trytond.modules.account_banking_folder.tests.test_standard import (
+    StandardTestMixin)
 from trytond.modules.account_banking_folder.tests.test_ui import UiTestMixin
 from trytond.modules.account_banking_folder.tests.test_xsd import XsdTestMixin
 from trytond.modules.company.tests import (
@@ -188,8 +190,9 @@ ADMIN = 'account.group_account_admin'
 
 
 class AccountBankingFolderTestCase(
-        XsdTestMixin, UiTestMixin, PainCronTestMixin, PainTestMixin,
-        CamtCronTestMixin, CamtTestMixin, CompanyTestMixin, ModuleTestCase):
+        StandardTestMixin, XsdTestMixin, UiTestMixin, PainCronTestMixin,
+        PainTestMixin, CamtCronTestMixin, CamtTestMixin, CompanyTestMixin,
+        ModuleTestCase):
     "Test Account Banking Folder module"
     module = 'account_banking_folder'
     extras = ['account_statement_rule']

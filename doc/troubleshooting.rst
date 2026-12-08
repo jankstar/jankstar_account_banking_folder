@@ -7,9 +7,11 @@ statement or payment file and into the steps of the run (*Financial ›
 Banking › Banking Runs*).
 The texts below are the English messages; parts in angle brackets are
 filled in.
-A message that is not listed here and starts with "unexpected error:"
-comes from the standard (e.g. the import of the statement); read the rest of
-the text.
+A message that starts with "Error in the Tryton standard" comes from a
+function of the Tryton standard that the module called, see `Errors of the
+Tryton standard`_.
+A message that starts with "unexpected error:" is an error of the module
+itself; report it with the server log.
 
 Exchange switched off or root invalid
 =====================================
@@ -132,12 +134,6 @@ Statement files
    The file in ``IN_CAMT`` was changed or removed after the check.
    *Reprocess*; when it is gone, *Archive* the entry.
 
-"unexpected error: A value is required for field "End Balance" in record "<statement>" of "Statement"."
-   The statement journal validates by *Balance* but the file has no closing
-   balance (``CLBD``) for the statement.
-   Ask for a complete statement, or change the validation of the statement
-   journal; then *Reprocess*.
-
 "XSD deviation: not processed further; continue by hand with "Continue despite XSD Deviation""
    See *XSD deviation* in :doc:`statements`.
 
@@ -191,6 +187,41 @@ Duplicates ("the message has already been exported as …", "the payment group h
 
 "XSD deviation: not exported; export by hand with "Export despite XSD Deviation""
    See *XSD deviation* in :doc:`payments`.
+
+Errors of the Tryton standard
+=============================
+
+The module calls three functions of the Tryton standard:
+
+* *Import Statement* (German *Kontoauszug importieren*) – the standard
+  wizard that reads the camt file and creates the statements;
+* *Apply Statement Rules* (German *Kontoauszugsregeln anwenden*) – the
+  rules of the module *Account Statement Rule* after the import;
+* *Do SEPA Message* (German *SEPA-Nachricht erledigen*) – sets the SEPA
+  message to *Done* when it is exported.
+
+When such a function refuses or fails, the entry becomes *Error* with
+"Error in the Tryton standard (<function>): <message>".
+The step is rolled back completely: no statement is created, the camt file
+stays in ``IN_CAMT``; no payment file is put into ``OUT_PAIN``, the file in
+the staging folder is removed and the SEPA message stays *Waiting*.
+The run shows the step as an error and the notification counts it as
+"errors: N".
+
+The message is the text of the standard, in the language of the user.
+When the standard fails with a programming error, the kind of the error is
+added (e.g. "KeyError: …") and the server log holds the traceback; report
+it to the maintainer of the Tryton installation.
+
+Example: "Error in the Tryton standard (Import Statement): A value is required for field "End Balance" in record "<statement>" of "Account Statement"."
+   The statement journal validates by *Balance* (German *Saldo*), but the
+   camt file has no balance (``Bal``, opening ``OPBD`` and closing
+   ``CLBD``) for the statement.
+   Either let the banking software export the statements with balances, or
+   change the validation of the statement journal (*Financial ›
+   Configuration › Statements › Statement Journals*, field *Validation
+   Type*, e.g. *Amount* or *Number of Lines*); then *Reprocess* the entry
+   and import it again.
 
 XSD folder
 ==========
