@@ -338,6 +338,48 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
             result['exchange_notice'] = {d.id: notice for d in directories}
         return result
 
+    # S14: value help of the folder fields
+
+    @classmethod
+    def folder_suggestions(cls, prefix):
+        """Subfolders below the root for the typed prefix (paths.subfolders);
+        an empty list in display mode (F2, D10), without write access to the
+        exchange folders (F5) and on any error, without message; no run
+        (F7), folders used elsewhere are not left out (F4)"""
+        pool = Pool()
+        ModelAccess = pool.get('ir.model.access')
+        if not ModelAccess.check(cls.__name__, 'write', raise_exception=False):
+            return []
+        try:
+            root = config.check_access()
+        except UserError:
+            return []
+        try:
+            return paths.subfolders(root, prefix)
+        except Exception:
+            logger.debug("value help of the folders failed", exc_info=True)
+            return []
+
+    @fields.depends('camt_path')
+    def autocomplete_camt_path(self):
+        return self.folder_suggestions(self.camt_path)
+
+    @fields.depends('camt_archive_path')
+    def autocomplete_camt_archive_path(self):
+        return self.folder_suggestions(self.camt_archive_path)
+
+    @fields.depends('camt_error_path')
+    def autocomplete_camt_error_path(self):
+        return self.folder_suggestions(self.camt_error_path)
+
+    @fields.depends('pain_path')
+    def autocomplete_pain_path(self):
+        return self.folder_suggestions(self.pain_path)
+
+    @fields.depends('pain_staging_path')
+    def autocomplete_pain_staging_path(self):
+        return self.folder_suggestions(self.pain_staging_path)
+
     # Paths: "\" -> "/", without trailing separator (F-CONF-01)
 
     @classmethod

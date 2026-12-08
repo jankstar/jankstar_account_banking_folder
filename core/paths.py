@@ -142,3 +142,50 @@ def same_device(path, other):
     """True if both paths are on the same device, i.e. a rename between them
     is atomic (D5, D6)"""
     return device(path) == device(other)
+
+
+#: S14 (F3): at most this many suggestions of the value help
+MAX_SUBFOLDERS = 50
+
+
+def subfolders(root, prefix, limit=MAX_SUBFOLDERS):
+    """S14: value help of the folder fields. For the typed relative prefix
+    (e.g. "banking/Com") the subfolders of its parent folder ("banking")
+    whose name begins with the started name ("Com"), as full relative paths
+    with "/"; only folders, not hidden ones (name beginning with "."), one
+    level, sorted, at most limit. Every candidate is resolved below the
+    root (F-CONF-08), so symbolic links out of the root are left out. Only
+    reads the folder list; an invalid prefix or root and any error while
+    reading give an empty list."""
+    text = (prefix or '').replace('\\', '/')
+    if text.startswith('/') or _DRIVE.match(text):
+        return []
+    parent, _, start = text.rpartition('/')
+    parent = parent.rstrip('/')
+    try:
+        if parent:
+            folder = resolve(root, parent)
+        elif is_absolute_root(root) and os.path.isabs(root):
+            folder = os.path.realpath(root)
+        else:
+            return []
+        names = os.listdir(folder)
+    except (PathError, OSError):
+        return []
+    start = os.path.normcase(start)
+    result = []
+    for name in sorted(names, key=lambda n: (n.casefold(), n)):
+        if name.startswith('.') or not os.path.normcase(name).startswith(
+                start):
+            continue
+        relative = '%s/%s' % (parent, name) if parent else name
+        try:
+            target = resolve(root, relative)
+        except PathError:
+            continue
+        if not os.path.isdir(target):
+            continue
+        result.append(relative)
+        if len(result) >= limit:
+            break
+    return result

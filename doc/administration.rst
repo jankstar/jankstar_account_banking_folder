@@ -132,6 +132,19 @@ Tab *Payments (pain)*
 Tab *Archive*
    date, user and reason of the archiving.
 
+The five folder fields offer a value help: while typing, the client
+suggests the existing subfolders below the root, one level at a time
+(e.g. ``company1/`` lists the folders in ``company1``); choose one and go
+on typing for the next level.
+Only folders are suggested, no files and no hidden folders (name beginning
+with ``.``), at most 50, and only below the root; a symbolic link that
+leads out of the root is not suggested.
+The value help only reads the folder list and creates nothing; it needs
+the file exchange on, a valid root and the right to change exchange
+folders, otherwise it suggests nothing.
+Folders already used by another exchange folder are suggested as well;
+saving reports them.
+
 At least one direction must be switched on.
 The rules when saving:
 

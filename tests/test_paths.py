@@ -173,3 +173,92 @@ class PathsTestCase(unittest.TestCase):
             os.mkdir(os.path.join(root, 'b'))
             self.assertTrue(paths.same_device(
                     os.path.join(root, 'a'), os.path.join(root, 'b')))
+
+    def tree(self, root, *folders, files=()):
+        "Folders and files below the temporary root"
+        for folder in folders:
+            os.makedirs(os.path.join(root, *folder.split('/')))
+        for name in files:
+            with open(os.path.join(root, *name.split('/')), 'wb'):
+                pass
+
+    def test_subfolders(self):
+        """S14 T1: empty prefix, prefix with a started name, prefix with a
+        subfolder: the matching subfolders as relative paths with "/",
+        one level, sorted"""
+        with tempfile.TemporaryDirectory() as root:
+            self.tree(root, 'banking/Company 2/IN_CAMT',
+                'banking/Company 1/OUT_PAIN', 'banking/Archive', 'other')
+            self.assertEqual(
+                paths.subfolders(root, ''), ['banking', 'other'])
+            self.assertEqual(paths.subfolders(root, None), [
+                    'banking', 'other'])
+            self.assertEqual(paths.subfolders(root, 'ba'), ['banking'])
+            self.assertEqual(paths.subfolders(root, 'banking/'), [
+                    'banking/Archive', 'banking/Company 1',
+                    'banking/Company 2'])
+            self.assertEqual(paths.subfolders(root, 'banking/Com'), [
+                    'banking/Company 1', 'banking/Company 2'])
+            self.assertEqual(paths.subfolders(root, 'banking\\Company 2/'), [
+                    'banking/Company 2/IN_CAMT'])
+            self.assertEqual(paths.subfolders(root, 'banking//Com'), [
+                    'banking/Company 1', 'banking/Company 2'])
+            self.assertEqual(paths.subfolders(root, 'banking/x'), [])
+            self.assertEqual(paths.subfolders(root, 'missing/'), [])
+            # nothing was created
+            self.assertEqual(sorted(os.listdir(root)), ['banking', 'other'])
+
+    def test_subfolders_limits(self):
+        """S14 T2: hidden folders and files are left out, at most 50
+        suggestions"""
+        with tempfile.TemporaryDirectory() as root:
+            self.tree(root, '.hidden', 'visible', 'many',
+                *['many/f%02d' % i for i in range(60)],
+                files=['file.xml', 'many/file.xml'])
+            self.assertEqual(paths.subfolders(root, ''), ['many', 'visible'])
+            self.assertEqual(paths.subfolders(root, '.'), [])
+            many = paths.subfolders(root, 'many/')
+            self.assertEqual(len(many), paths.MAX_SUBFOLDERS)
+            self.assertEqual(many[:2], ['many/f00', 'many/f01'])
+            self.assertEqual(paths.subfolders(root, 'many/f5'), [
+                    'many/f%02d' % i for i in range(50, 60)])
+            self.assertEqual(len(paths.subfolders(root, 'many/', 3)), 3)
+
+    def test_subfolders_outside(self):
+        """S14 T3: "..", an absolute path, a drive, a symbolic link out of
+        the root and an invalid root give no suggestion outside the root"""
+        with tempfile.TemporaryDirectory() as base:
+            root = os.path.join(base, 'root')
+            outside = os.path.join(base, 'outside')
+            self.tree(base, 'root/inside/sub', 'outside/secret')
+            os.symlink(outside, os.path.join(root, 'link_out'))
+            os.symlink(os.path.join(root, 'inside'),
+                os.path.join(root, 'link_in'))
+            self.assertEqual(paths.subfolders(root, ''), [
+                    'inside', 'link_in'])
+            self.assertEqual(paths.subfolders(root, 'link_out/'), [])
+            self.assertEqual(paths.subfolders(root, 'link_in/'), [
+                    'link_in/sub'])
+            for prefix in ['../', '..', '../out', 'inside/../../',
+                    'inside/../', outside, outside + '/', '/', 'C:/',
+                    'C:\\Users', '//server/share/']:
+                with self.subTest(prefix=prefix):
+                    self.assertEqual(paths.subfolders(root, prefix), [])
+            for invalid in [None, '', 'relative/root']:
+                with self.subTest(root=invalid):
+                    self.assertEqual(paths.subfolders(invalid, ''), [])
+
+    @unittest.skipIf(
+        os.name != 'posix' or os.geteuid() == 0,
+        "needs POSIX permissions without superuser")
+    def test_subfolders_unreadable(self):
+        "S14 T5: a folder that cannot be read gives an empty list"
+        with tempfile.TemporaryDirectory() as root:
+            self.tree(root, 'locked/sub')
+            locked = os.path.join(root, 'locked')
+            os.chmod(locked, 0)
+            try:
+                self.assertEqual(paths.subfolders(root, 'locked/'), [])
+                self.assertEqual(paths.subfolders(root, ''), ['locked'])
+            finally:
+                os.chmod(locked, 0o700)
