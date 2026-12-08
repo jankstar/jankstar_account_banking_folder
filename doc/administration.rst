@@ -128,6 +128,13 @@ Tab *Payments (pain)*
    Automatically* (German *Automatisch exportieren*); *Banking Software Deletes
    Picked up Files* (German *Banking-Software löscht übernommene Dateien*);
    *Days until Pickup Warning* and *Days until Archiving*.
+   Set *Banking Software Deletes Picked up Files* only when the banking
+   software really deletes the files in ``OUT_PAIN`` after reading them;
+   then *Check Pickup* recognizes the pickup by the missing file.
+   Otherwise leave it off: the payment users confirm the pickup by hand,
+   and ``OUT_PAIN`` keeps growing, because Tryton never deletes an
+   exported file; the administration cleans it up (see *Files in OUT_PAIN*
+   in :doc:`payments`).
 
 Tab *Archive*
    date, user and reason of the archiving.

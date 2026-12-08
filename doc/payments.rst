@@ -254,6 +254,47 @@ look in the banking software why the file was not taken.
 Without this setting, confirm the pickup by hand with *Confirm Pickup*
 after the file was taken in the banking software.
 
+Files in OUT_PAIN
+-----------------
+
+After the export, Tryton never touches the file in ``OUT_PAIN`` again.
+*Check Pickup*, *Confirm Pickup* and *Archive* change only the state of the
+entry; the file is neither moved nor deleted.
+*Archived* means "entry closed", not "file moved to an archive folder" –
+unlike statement files, where the file is moved into the statement archive
+folder.
+
+Cleaning up ``OUT_PAIN`` is up to the banking software (deleting the files
+after reading them, if it offers that) or to the administration.
+
+The states depend on the setting *Banking Software Deletes Picked up Files*
+(German *Banking-Software löscht übernommene Dateien*) of the exchange
+folder:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
+
+   * - Setting
+     - States of the entry
+   * - on
+     - *Exported*; the banking software deletes the file and *Check Pickup*
+       notices it: *Picked up*; then *Archived*
+   * - off
+     - *Exported*; *Confirm Pickup* by hand: *Picked up*; then *Archived*.
+       A file deleted elsewhere is not noticed: the entry stays *Exported*
+       until the pickup is confirmed
+
+Why the module leaves the file alone:
+
+* a payment is sent at most once: Tryton never creates, moves or deletes
+  an exported file, so it can neither send it twice nor take it away while
+  the banking software reads it;
+* ``OUT_PAIN`` belongs to the banking software, which watches it;
+* the record in Tryton is the SEPA message with the file name, the time of
+  the export and the checksum (*Banking File Name*, *Exported at*, *Banking
+  SHA-256*), not a copy of the file.
+
 XSD deviation
 -------------
 

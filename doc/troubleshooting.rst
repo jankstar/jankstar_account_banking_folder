@@ -171,6 +171,14 @@ Payment files
    The module never creates it again: check with the bank whether the
    payments were sent, then decide by hand.
 
+Exported files stay in ``OUT_PAIN``
+   This is intended: after the export Tryton never moves or deletes the
+   file, also not with *Check Pickup*, *Confirm Pickup* or *Archive*; these
+   change only the state of the entry.
+   Let the banking software delete the files after reading them, or clean
+   up the folder in the administration (see *Files in OUT_PAIN* in
+   :doc:`payments`).
+
 "<file>: a file of this name is already in the payment folder; new name …"
    Only a warning: the export got the next number.
 
