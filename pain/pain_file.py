@@ -406,7 +406,7 @@ class PainFile(
         pool = Pool()
         Directory = pool.get('banking.folder')
         domain = [('pain_export', '=', True)]
-        if companies:
+        if companies is not None:
             domain.append(('companies', 'in', list(companies)))
         with without_check_access():
             return Directory.search(
@@ -1230,16 +1230,8 @@ class PainFileCollect(Wizard):
     def transition_collect(self):
         pool = Pool()
         PainFile = pool.get('banking.payment.file')
-        Directory = pool.get('banking.folder')
-        if self.start.directory:
-            directories = [self.start.directory]
-            if not directories[0].pain_export:
-                directories = []
-        else:
-            directories = Directory.search([
-                    ('pain_export', '=', True),
-                    ], order=[('name', 'ASC'), ('id', 'ASC')])
-        PainFile.collect_new(directories)
+        PainFile.collect_new(
+            PainFile.user_directories(self.start.directory))
         return 'end'
 
     def end(self):

@@ -30,13 +30,14 @@ DIRECTION_MODELS = {
 
 
 def allowed_directions():
-    """Directions the user may operate; all for the root user (no access
-    check)"""
+    """Directions the user may operate; all for the root user. S15: the
+    client runs the states of a wizard without access check, so the groups
+    are checked always"""
     pool = Pool()
     ModelData = pool.get('ir.model.data')
     User = pool.get('res.user')
     transaction = Transaction()
-    if not transaction.user or not transaction.check_access:
+    if not transaction.user:
         return list(DIRECTION_GROUPS)
     groups = set(User.get_groups())
     return [
@@ -45,14 +46,15 @@ def allowed_directions():
 
 
 def user_companies():
-    "Companies of the user as filter of the exchange directories (D4)"
+    """Companies of the user as filter of the exchange directories (D4);
+    None (all) only for the root user"""
     pool = Pool()
     User = pool.get('res.user')
     transaction = Transaction()
     if not transaction.user:
         return None
     user = User(transaction.user)
-    return [c.id for c in user.companies] or None
+    return [c.id for c in user.companies]
 
 
 class ExchangeRunStart(ModelView):
@@ -76,14 +78,20 @@ class ExchangeRun(Wizard):
             ])
     run = StateTransition()
 
-    def default_start(self, fields):
-        pool = Pool()
-        Run = pool.get('banking.run')
-        Run.check_exchange()
+    @staticmethod
+    def _directions():
+        "Directions of the user; message when there is none"
         directions = allowed_directions()
         if not directions:
             raise UserError(
                 gettext('account_banking_folder.msg_exchange_rights'))
+        return directions
+
+    def default_start(self, fields):
+        pool = Pool()
+        Run = pool.get('banking.run')
+        Run.check_exchange()
+        directions = self._directions()
         return {
             'directions': '\n'.join(
                 gettext('account_banking_folder.msg_exchange_' + d)
@@ -91,7 +99,7 @@ class ExchangeRun(Wizard):
             }
 
     def transition_run(self):
-        self.run_exchange(allowed_directions(), user_companies())
+        self.run_exchange(self._directions(), user_companies())
         return 'end'
 
     @classmethod

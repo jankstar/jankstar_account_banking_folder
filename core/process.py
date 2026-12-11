@@ -18,7 +18,7 @@ from trytond.i18n import gettext
 from trytond.model import fields
 from trytond.model.exceptions import AccessError
 from trytond.pool import Pool
-from trytond.transaction import Transaction, without_check_access
+from trytond.transaction import Transaction, check_access, without_check_access
 
 from . import config, lock, paths, xsd
 
@@ -840,6 +840,32 @@ class ProcessMixin:
         visible = {r.id for r in cls.search([('id', 'in', list(ids))])}
         if ids - visible:
             raise AccessError(gettext(cls._msg_access))
+
+    @classmethod
+    def user_directories(cls, directory=None):
+        """S15: exchange directories of a wizard of the list: the selected
+        one, which the user must see, otherwise the active ones of the
+        direction the user sees (record rule: one of its companies is a
+        company of the user). The client runs the states of a wizard
+        without access check, so the rule is applied here; not for the
+        root user."""
+        pool = Pool()
+        Directory = pool.get('banking.folder')
+        enabled = cls._processor().enabled_field
+        with check_access():
+            if directory:
+                # an archived one is refused by its run
+                with Transaction().set_context(active_test=False):
+                    found = Directory.search([('id', '=', directory.id)])
+                if not found:
+                    raise AccessError(gettext(cls._msg_access))
+                found = [d for d in found if getattr(d, enabled)]
+            else:
+                found = Directory.search(
+                    [(enabled, '=', True)],
+                    order=[('name', 'ASC'), ('id', 'ASC')])
+        # the records without the context of the access check
+        return Directory.browse([d.id for d in found])
 
     @classmethod
     def execute(cls, function, records, trigger='list', **kwargs):

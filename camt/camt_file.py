@@ -382,7 +382,7 @@ class CamtFile(
         pool = Pool()
         Directory = pool.get('banking.folder')
         domain = [('camt_import', '=', True)]
-        if companies:
+        if companies is not None:
             domain.append(('companies', 'in', list(companies)))
         with without_check_access():
             return Directory.search(
@@ -1157,16 +1157,8 @@ class CamtFileCollect(Wizard):
     def transition_collect(self):
         pool = Pool()
         CamtFile = pool.get('banking.statement.file')
-        Directory = pool.get('banking.folder')
-        if self.start.directory:
-            directories = [self.start.directory]
-            if not directories[0].camt_import:
-                directories = []
-        else:
-            directories = Directory.search([
-                    ('camt_import', '=', True),
-                    ], order=[('name', 'ASC'), ('id', 'ASC')])
-        CamtFile.collect_new(directories)
+        CamtFile.collect_new(
+            CamtFile.user_directories(self.start.directory))
         return 'end'
 
     def end(self):

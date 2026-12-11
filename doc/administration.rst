@@ -279,6 +279,10 @@ The menu *Financial* of the standard is shown only to the groups
 users the group *Accounting* as well, otherwise they do not see *Financial
 › Banking*.
 Users see the entries and runs of their companies only.
+The same applies to the dialogs: *Run Banking Exchange* runs only the
+directions of the user's groups; *Fetch Statement Files (IN)* and *Prepare
+Payment Files (OUT)* without an exchange folder process only the exchange
+folders the user sees; an exchange folder of other companies is refused.
 Nobody, also not the administrator, deletes an exchange folder, a run or
 a statement or payment file.
 
