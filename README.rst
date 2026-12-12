@@ -24,8 +24,8 @@ files. Payment files are created by ``account_payment_sepa`` in the flavor
 chosen on the payment journal; the module is format neutral (it checks only
 the message family pain.001 / pain.008 and camt.052 / camt.053 / camt.054,
 any version). Which versions the banking software and the bank accept is
-up to the user
-(pain.001.001.09 / pain.008.001.08 are provided by Tryton 8.2 and later).
+up to the user; the banking software and the bank must accept it
+(Tryton 8.2 adds pain.001.001.09 and pain.008.001.08).
 Optionally the administrator provides XSD files (ISO 20022 or the DK
 schemas ``*_GBIC_*``) in a folder (option ``xsd_dir``); camt and pain files
 are then checked against them, only reading: a deviation is a warning and
@@ -100,12 +100,13 @@ Available:
   Deviation* and *Export despite XSD Deviation* by hand.
 * Rights only through the groups of the standard: *Account
   Administration*, *Statement* (statement files) and *Payment* (payment
-  files).
+  files); a user with the mark *Administrator* may use all functions
+  without groups, only for the user's companies.
 
 Dependencies
 ************
 
-* Tryton 8.0 modules: ``company``, ``bank``, ``account_statement``,
+* Tryton 8.2 modules: ``company``, ``bank``, ``account_statement``,
   ``account_statement_sepa``, ``account_payment``,
   ``account_payment_sepa``; optional ``account_statement_rule``.
 * Python 3.10 to 3.13 with ``lxml`` and ``genshi`` (dependencies of

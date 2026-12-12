@@ -17,6 +17,7 @@ from trytond.exceptions import UserError, UserWarning
 from trytond.i18n import gettext
 from trytond.model import fields
 from trytond.model.exceptions import AccessError
+from trytond.modules.account_statement.exceptions import ImportStatementError
 from trytond.pool import Pool
 from trytond.transaction import Transaction, check_access, without_check_access
 
@@ -87,19 +88,25 @@ def standard_call(function):
     the ir.message with its label (msg_standard_*). A refusal of the
     standard keeps its text, any other exception gets its kind and a
     traceback in the server log (F3). The exception is raised again as
-    StandardCallError, so the step is rolled back as before."""
+    StandardCallError, so the step is rolled back as before. The import
+    wizard wraps any error of the parsing as ImportStatementError: its cause
+    counts (S10)."""
     try:
         yield
     except StandardCallError:
         raise
-    except (UserError, UserWarning) as exception:
-        raise StandardCallError(
-            function, message_text(exception)) from exception
     except Exception as exception:
-        logger.exception("error in the Tryton standard (%s)", function)
+        error = exception
+        if isinstance(exception, ImportStatementError) and exception.__cause__:
+            error = exception.__cause__
+        if isinstance(error, (UserError, UserWarning)):
+            kind = None
+        else:
+            kind = type(error).__name__
+            logger.error(
+                "error in the Tryton standard (%s)", function, exc_info=error)
         raise StandardCallError(
-            function, message_text(exception),
-            type(exception).__name__) from exception
+            function, message_text(error), kind) from error
 
 
 #: S11: reasons of an unusable XSD folder and of an XSD not loaded

@@ -59,9 +59,9 @@ class CamtCronTestMixin:
 
     def notifications(self, user):
         Notification = Pool().get('res.notification')
-        return Notification.search(
+        return list(Notification.search(
             [('user', '=', user.id if user else Transaction().user)],
-            order=[('id', 'ASC')])
+            order=[('id', 'ASC')]))
 
     def subscribe(self, user):
         "The user subscribes to the notifications of the job"

@@ -85,8 +85,11 @@ statements are read only by the standard wizard *Import Statement*.
 The module is format neutral: it checks only the message family (pain.001
 credit transfer, pain.008 direct debit; camt.052, camt.053, camt.054) of any
 version; against a schema only with the option ``xsd_dir`` (see below).
-Which versions the banking software and the bank accept is up to the user;
-pain.001.001.09 and pain.008.001.08 are provided by Tryton 8.2 and later.
+Tryton 8.2 offers pain.001.001.03, pain.001.001.05, pain.001.001.09 and
+pain.001.003.03 for credit transfers and pain.008.001.02, pain.008.001.04,
+pain.008.001.08 and pain.008.003.02 for direct debits.
+The choice is up to the user; the banking software and the bank must
+accept the chosen version.
 
 ZIP files are not processed (as in the standard, because of ZIP bombs): a
 statement file that begins with the bytes ``PK`` becomes *Error* "ZIP is not
@@ -260,6 +263,9 @@ The module installs the scheduled action *Process Statements from the Banking
 Software (camt)* (*Administration › Scheduler › Actions*, method
 ``banking.statement.file|cron_process_camt``) **inactive**, without companies
 and with an interval of 15 minutes; an update of the module keeps its settings.
+Companies at the scheduled action select the exchange folders of these
+companies; without companies all are processed. When the method is chosen
+in a new scheduled action, the standard fills in all companies.
 Activate it only after the exchange folders have been set up and
 checked (*Check Folders*) and ``exchange`` is on.
 
@@ -402,8 +408,13 @@ The module has no groups of its own; it uses those of the standard:
 
 Statement users do not see the payment files, payment users not the
 statement files (neither the list, nor the menu entry, nor the tab of the
-run). *Accounting* alone grants nothing of the module. Nobody, also not the
-administrator, deletes an exchange folder, a run or a statement or
+run). *Accounting* alone grants nothing of the module. A user with the mark
+*Administrator* may use all functions without these groups, but only for
+the exchange folders, files and runs of the user's companies. The dialogs
+*Run Banking Exchange*, *Fetch Statement Files (IN)* and *Prepare Payment
+Files (OUT)* check the directions and companies themselves, because the
+client runs wizards without the access check of the server. Nobody, also
+not the administrator, deletes an exchange folder, a run or a statement or
 payment file. The menu *Financial* of the standard is shown only to the
 groups *Accounting* and *Account Administration*: give statement and
 payment users also *Accounting* or another way into the menu.

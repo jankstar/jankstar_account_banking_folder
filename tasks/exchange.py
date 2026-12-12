@@ -30,14 +30,14 @@ DIRECTION_MODELS = {
 
 
 def allowed_directions():
-    """Directions the user may operate; all for the root user. S15: the
-    client runs the states of a wizard without access check, so the groups
-    are checked always"""
+    """Directions the user may operate; all for the root user and for an
+    administrator (S10). S15: the client runs the states of a wizard
+    without access check, so the rights are checked always"""
     pool = Pool()
     ModelData = pool.get('ir.model.data')
     User = pool.get('res.user')
     transaction = Transaction()
-    if not transaction.user:
+    if not transaction.user or User.is_administrator():
         return list(DIRECTION_GROUPS)
     groups = set(User.get_groups())
     return [

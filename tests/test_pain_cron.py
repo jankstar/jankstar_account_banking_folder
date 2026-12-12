@@ -423,8 +423,8 @@ class PainCronTestMixin:
             commit()
 
             def notifications():
-                return Notification.search(
-                    [('user', '=', user.id)], order=[('id', 'ASC')])
+                return list(Notification.search(
+                    [('user', '=', user.id)], order=[('id', 'ASC')]))
             self.payable_group(env)
             with self.exchange(root):
                 # prepared, Ready to Export without Export Automatically
@@ -470,15 +470,15 @@ class PainCronTestMixin:
                 self.payable_group(env)
                 self.pain_collect([directory])
                 ready = self.pain_entries(directory, state='ready')
-                own = Notification.search(
+                own = list(Notification.search(
                     [('user', '=', Transaction().user)],
-                    order=[('id', 'ASC')])
+                    order=[('id', 'ASC')]))
                 self.assertEqual(
                     own[-1].description, "new: 1, to export: 1")
                 self.pain_call('submit', ready)
-                own = Notification.search(
+                own = list(Notification.search(
                     [('user', '=', Transaction().user)],
-                    order=[('id', 'ASC')])
+                    order=[('id', 'ASC')]))
                 self.assertEqual(
                     own[-1].description,
                     EXPORTED)
@@ -553,8 +553,8 @@ class PainCronTestMixin:
             hint = IMPORTED
 
             def notifications(user_id):
-                return Notification.search(
-                    [('user', '=', user_id)], order=[('id', 'ASC')])
+                return list(Notification.search(
+                    [('user', '=', user_id)], order=[('id', 'ASC')]))
             with self.exchange(root):
                 self.tick(cron)
                 entry, = self.entries(directory)

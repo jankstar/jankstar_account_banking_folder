@@ -46,13 +46,15 @@ Format of the payment file
 The module does not create the payment file and does not change it.
 The version of pain.001 (credit transfer) or pain.008 (direct debit) is
 chosen on the payment journal, *Financial › Configuration › Payments ›
-Payment Journals* (German *Rechnungswesen › Einstellungen › Zahlungen ›
-Zahlungsjournale*), fields *Payable Flavor* (German *Nachrichtenformat für
+Journals* (German *Rechnungswesen › Einstellungen › Zahlungen ›
+Journale*), fields *Payable Flavor* (German *Nachrichtenformat für
 Überweisungen*) and *Receivable Flavor* (German *Nachrichtenformat für
 Lastschriften*).
-Tryton 8.0 offers pain.001.001.03, pain.001.001.05, pain.001.003.03,
-pain.008.001.02, pain.008.001.04 and pain.008.003.02; pain.001.001.09 and
-pain.008.001.08 come with Tryton 8.2.
+Tryton 8.2 offers pain.001.001.03, pain.001.001.05, pain.001.001.09,
+pain.001.003.03 for credit transfers and pain.008.001.02, pain.008.001.04,
+pain.008.001.08, pain.008.003.02 for direct debits.
+The choice stays with the user; the module transports each of them in the
+same way.
 
 .. important::
 

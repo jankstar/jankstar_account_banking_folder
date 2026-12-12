@@ -17,6 +17,8 @@ from trytond.modules.account_banking_folder.core import \
     config as banking_config
 from trytond.modules.account_banking_folder.core import paths
 from trytond.modules.account_banking_folder.log.run import CHECK_RECOVERY_AGE
+from trytond.modules.account_banking_folder.tests.test_access import (
+    AccessTestMixin)
 from trytond.modules.account_banking_folder.tests.test_camt import (
     CamtTestMixin)
 from trytond.modules.account_banking_folder.tests.test_camt_cron import (
@@ -116,7 +118,7 @@ def directory_values(companies, prefix, bank_accounts=None, **values):
     return result
 
 
-def create_user(login, companies, groups):
+def create_user(login, companies, groups, administrator=False):
     pool = Pool()
     User = pool.get('res.user')
     ModelData = pool.get('ir.model.data')
@@ -125,6 +127,7 @@ def create_user(login, companies, groups):
                 'login': login,
                 'companies': [('add', [c.id for c in companies])],
                 'company': companies[0].id,
+                'administrator': administrator,
                 'groups': [('add', [
                             ModelData.get_id(*g.split('.')) for g in groups])],
                 }])
@@ -194,8 +197,8 @@ ADMIN = 'account.group_account_admin'
 
 
 class AccountBankingFolderTestCase(
-        WizardRightsTestMixin, FolderHelpTestMixin, StandardTestMixin,
-        XsdTestMixin, UiTestMixin,
+        AccessTestMixin, WizardRightsTestMixin, FolderHelpTestMixin,
+        StandardTestMixin, XsdTestMixin, UiTestMixin,
         PainCronTestMixin, PainTestMixin, CamtCronTestMixin, CamtTestMixin,
         CompanyTestMixin, ModuleTestCase):
     "Test Account Banking Folder module"
@@ -252,7 +255,7 @@ class AccountBankingFolderTestCase(
         Run = Pool().get('banking.run')
         clause = [('directory', '=', directory.id if directory else None)]
         clause.extend((k, '=', v) for k, v in domain.items())
-        return Run.search(clause, order=[('id', 'ASC')])
+        return list(Run.search(clause, order=[('id', 'ASC')]))
 
     def check_wizard(self, directories):
         "Dialog Check Folders: the result page (S08 F10)"

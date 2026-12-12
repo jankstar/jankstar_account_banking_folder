@@ -37,6 +37,8 @@ class Cron(metaclass=PoolMeta):
                 ])
         cls._notifications.add(CAMT_METHOD)
         cls._notifications.add(PAIN_METHOD)
+        # the companies of the job as filter (D4)
+        cls.methods_company_needed.update(ONCE_METHODS)
 
     @dualmethod
     @ModelView.button

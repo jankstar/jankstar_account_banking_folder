@@ -222,6 +222,9 @@ Activate them after the exchange folders have been checked and
 ``exchange`` is on.
 Companies set at a scheduled action only select the exchange folders;
 leave them empty to process all.
+When the method is chosen in a new scheduled action, the standard fills in
+all companies; remove them to process all exchange folders, also those of
+companies created later.
 An update of the module keeps the settings of the scheduled actions.
 
 The menu entry *Financial › Banking › Run Banking Exchange* (German
@@ -283,6 +286,12 @@ The same applies to the dialogs: *Run Banking Exchange* runs only the
 directions of the user's groups; *Fetch Statement Files (IN)* and *Prepare
 Payment Files (OUT)* without an exchange folder process only the exchange
 folders the user sees; an exchange folder of other companies is refused.
+These dialogs check the rights themselves, because the client runs them
+without the access check of the server.
+A user with the mark *Administrator* (German *Administrator*, in the form
+of the user) may use all functions of the module without any of these
+groups, but only for the exchange folders, files and runs of the user's
+companies.
 Nobody, also not the administrator, deletes an exchange folder, a run or
 a statement or payment file.
 
@@ -323,8 +332,9 @@ A file without a schema for its namespace is *Not Checked*; a file that
 passes none of the schemas of its namespace gets the mark *Deviation* and
 is held until a user decides, see :doc:`statements` and :doc:`payments`.
 Put into the folder the schemas of the versions that are really used: the
-payment journals of Tryton 8.0 create pain.001.001.03, pain.001.001.05,
-pain.001.003.03, pain.008.001.02, pain.008.001.04 or pain.008.003.02.
+payment journals of Tryton 8.2 create pain.001.001.03, pain.001.001.05,
+pain.001.001.09, pain.001.003.03, pain.008.001.02, pain.008.001.04,
+pain.008.001.08 or pain.008.003.02.
 *Check Folders* shows the number of schemas and the namespaces found.
 
 Banking software

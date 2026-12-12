@@ -4,6 +4,23 @@
 Release notes
 =============
 
+8.2.0
+=====
+
+Port to Tryton 8.2.
+
+* Tryton 8.2 (``trytond >=8.2, <8.3``); the module works as in 8.0.0.
+* The payment journals of Tryton 8.2 also offer pain.001.001.09 and
+  pain.008.001.08; the module transports them like the other versions.
+* A user with the mark *Administrator* may use all functions of the module
+  without groups, only for the user's companies; nobody deletes.
+* Companies at the scheduled actions select the exchange folders (when the
+  method is chosen, the standard fills in all companies).
+* An error of the standard while reading a statement file keeps the kind
+  of the error (e.g. ``KeyError``) in the message of the entry.
+* *Run Banking Exchange*, *Fetch Statement Files (IN)* and *Prepare Payment
+  Files (OUT)* check the rights of the user themselves.
+
 8.0.0
 =====
 

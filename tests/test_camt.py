@@ -127,7 +127,7 @@ class CamtTestMixin:
         CamtFile = Pool().get('banking.statement.file')
         clause = [('directory', '=', directory.id)]
         clause.extend((k, '=', v) for k, v in domain.items())
-        return CamtFile.search(clause, order=[('id', 'ASC')])
+        return list(CamtFile.search(clause, order=[('id', 'ASC')]))
 
     def collect(self, directories):
         "Fetch Statement Files (F10, F13) with captured logging; committed"

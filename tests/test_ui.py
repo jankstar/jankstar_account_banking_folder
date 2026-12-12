@@ -28,7 +28,12 @@ USERS = {
     'payment': [PAYMENT, ACCOUNT],
     'account': [ACCOUNT],
     'none': [],
+    'administrator': [],
     }
+#: user with the mark Administrator and without groups (S10): everything
+#: the standard allows; deleting is refused by the models (D7)
+ADMINISTRATOR = 'administrator'
+MODES = {'r': 'read', 'w': 'write', 'c': 'create', 'd': 'delete'}
 R, RWC = 'r', 'rwc'
 #: specification ch. 7 (rights), F8: model -> {user: permissions}; missing
 #: user = no access; delete for nobody (D7)
@@ -189,7 +194,9 @@ class UiTestMixin:
         from .test_module import create_user, unique
         company, = self.run_companies(1)
         return {
-            key: create_user(unique('ui' + key), [company], groups)
+            key: create_user(
+                unique('ui' + key), [company], groups,
+                administrator=key == ADMINISTRATOR)
             for key, groups in USERS.items()}
 
     @with_transaction()
@@ -210,21 +217,25 @@ class UiTestMixin:
         for key, user in users.items():
             with as_user(user):
                 groups = set(User.get_groups())
+                administrator = User.is_administrator()
+                self.assertEqual(administrator, key == ADMINISTRATOR)
+                if administrator:
+                    self.assertEqual(groups, set())
                 access = ModelAccess.get_access(list(MODELS))
                 for model, rows in MODELS.items():
-                    expected = rows.get(key, '')
+                    expected = 'rwcd' if administrator else rows.get(key, '')
                     with self.subTest(user=key, model=model):
                         self.assertEqual(
                             {mode for mode in ['read', 'write', 'create',
                                     'delete'] if access[model][mode]},
-                            {{'r': 'read', 'w': 'write', 'c': 'create'}[c]
-                                for c in expected})
+                            {MODES[c] for c in expected})
                 for (model, name), allowed in BUTTONS.items():
                     with self.subTest(user=key, button=(model, name)):
                         button_groups = Button.get_groups(model, name)
                         self.assertTrue(button_groups)
                         self.assertEqual(
-                            bool(button_groups & groups), key in allowed)
+                            administrator or bool(button_groups & groups),
+                            administrator or key in allowed)
                 for (name, model), allowed in WIZARDS.items():
                     Wizard = pool.get(name, type='wizard')
                     if model.startswith('banking.'):
@@ -240,14 +251,16 @@ class UiTestMixin:
                             granted = False
                         else:
                             granted = True
-                        self.assertEqual(granted, key in allowed)
+                        self.assertEqual(
+                            granted, administrator or key in allowed)
                 visible = {
                     menus[m.id] for m in Menu.search(
                         [('id', 'in', list(menus))])}
                 with self.subTest(user=key, menus=True):
                     self.assertEqual(
                         visible,
-                        {m for m, allowed in MENUS.items() if key in allowed})
+                        {m for m, allowed in MENUS.items()
+                            if administrator or key in allowed})
 
     @with_transaction()
     def test_rights_run_tabs(self):
@@ -257,11 +270,14 @@ class UiTestMixin:
         from .test_module import as_user
         Run = Pool().get('banking.run')
         users = self.matrix_users()
-        for key in ['admin', 'statement', 'payment']:
+        for key in ['admin', 'statement', 'payment', ADMINISTRATOR]:
             with self.subTest(user=key), as_user(users[key]):
                 fields = Run.fields_view_get(view_type='form')['fields']
-                self.assertEqual('camt_files' in fields, key in CAMT)
-                self.assertEqual('pain_files' in fields, key in PAIN)
+                administrator = key == ADMINISTRATOR
+                self.assertEqual(
+                    'camt_files' in fields, administrator or key in CAMT)
+                self.assertEqual(
+                    'pain_files' in fields, administrator or key in PAIN)
 
     @with_transaction()
     def test_terms(self):

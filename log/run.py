@@ -321,13 +321,13 @@ class Run(LockedMixin, ModelSQL, ModelView):
     @classmethod
     def check_acknowledge(cls, runs):
         """S08.2: only runs with errors or aborted, not acknowledged, and
-        only by the groups of the direction"""
+        only by the groups of the direction or an administrator (S10)"""
         pool = Pool()
         User = pool.get('res.user')
         ModelData = pool.get('ir.model.data')
         transaction = Transaction()
         groups = None
-        if transaction.user:
+        if transaction.user and not User.is_administrator():
             groups = set(User.get_groups())
         for run in runs:
             if run.state not in ERROR_STATES:

@@ -770,7 +770,7 @@ class Processor(process.Processor):
             limit=1)
         if others:
             return found('group', others[0].rec_name)
-        # (c) in Tryton 8.0 a payment belongs to one group, so this is (b)
+        # (c) in Tryton a payment belongs to one group, so this is (b)
         # for the payments; kept for D9 (3)
         payments = [p.id for p in group.payments]
         if payments:

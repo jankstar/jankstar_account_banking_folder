@@ -116,11 +116,39 @@ class PainTestMixin:
             'company': company,
             'journal': journal,
             'customer': customer,
+            'customer_account': customer_account,
             'directory': directory,
             'iban': iban,
             }
 
-    def payable_group(self, env, data=None, amount=Decimal('100')):
+    def sepa_mandate(self, env):
+        "A validated mandate of the customer and the creditor ID (invented)"
+        pool = Pool()
+        Identifier = pool.get('party.identifier')
+        Mandate = pool.get('account.payment.sepa.mandate')
+        customer = env['customer']
+        with set_company(env['company']):
+            Identifier.create([{
+                        'party': env['company'].party.id,
+                        'type': 'eu_at_02',
+                        'code': 'DE98ZZZ09999999999',
+                        }])
+            mandate, = Mandate.create([{
+                        'company': env['company'].id,
+                        'party': customer.id,
+                        'address': customer.addresses[0].id,
+                        'account_number': (
+                            env['customer_account'].numbers[0].id),
+                        'identification': 'M-%s' % uuid.uuid4().hex[:12],
+                        'type': 'recurrent',
+                        'sequence_type_rcur': False,
+                        'signature_date': datetime.date.today(),
+                        'state': 'validated',
+                        }])
+        return mandate
+
+    def payable_group(
+            self, env, data=None, amount=Decimal('100'), kind='payable'):
         """A payment group of the standard: payment processed, one waiting
         SEPA message (process_sepa); data replaces its bytes (draft, write,
         wait as a user would); committed"""
@@ -134,9 +162,10 @@ class PainTestMixin:
                         'company': env['company'].id,
                         'party': env['customer'].id,
                         'journal': env['journal'].id,
-                        'kind': 'payable',
+                        'kind': kind,
                         'amount': amount,
-                        'state': 'approved',
+                        'state': ('approved' if kind == 'payable'
+                            else 'submitted'),
                         'reference': 'TEST',
                         'date': datetime.date.today(),
                         }])
@@ -163,7 +192,7 @@ class PainTestMixin:
         PainFile = Pool().get('banking.payment.file')
         clause = [('directory', '=', directory.id)]
         clause.extend((k, '=', v) for k, v in domain.items())
-        return PainFile.search(clause, order=[('id', 'ASC')])
+        return list(PainFile.search(clause, order=[('id', 'ASC')]))
 
     def pain_collect(self, directories):
         "Collect Payment Files (F8) with captured logging; committed"
@@ -334,6 +363,123 @@ class PainTestMixin:
                     self.assertEqual(entry.state, state)
                     if text:
                         self.assertIn(text, entry.message_text)
+
+    @with_transaction()
+    def test_pain_standard_formats(self):
+        """S10 (T5): pain.001.001.09 and pain.008.001.08 created by the
+        standard (flavor of the payment journal): check, XSD check (the
+        schemas of the tests of account_payment_sepa, only read; an
+        invented one for the deviation), duplicates (a)-(e), export byte
+        for byte"""
+        from trytond.modules import account_payment_sepa
+
+        from .test_module import commit
+        from .test_xsd import ANY, STRICT, schema
+        pool = Pool()
+        Group = pool.get('account.payment.group')
+        Journal = pool.get('account.payment.journal')
+        Message = pool.get('account.payment.sepa.message')
+        from .test_module import banking_settings
+        schemas = os.path.join(
+            os.path.dirname(account_payment_sepa.__file__), 'tests')
+        for kind, flavor, family, prefix in [
+                ('payable', 'pain.001.001.09', 'pain.001', 'CCT_'),
+                ('receivable', 'pain.008.001.08', 'pain.008', 'CDD_'),
+                ]:
+            namespace = 'urn:iso:std:iso:20022:tech:xsd:' + flavor
+            with self.subTest(flavor=flavor), \
+                    tempfile.TemporaryDirectory() as root, \
+                    self.exchange(root):
+                env = self.pain_setup(root)
+                directory = env['directory']
+                with set_company(env['company']):
+                    Journal.write([env['journal']], {
+                            'sepa_%s_flavor' % kind: flavor})
+                if kind == 'receivable':
+                    self.sepa_mandate(env)
+                group, message = self.payable_group(env, kind=kind)
+                content = bytes(message.message)
+                with banking_settings(xsd_dir=schemas):
+                    self.pain_collect([directory])
+                first, = self.pain_entries(directory)
+                self.assertEqual(
+                    (first.state, first.family, first.kind, first.namespace,
+                        first.message_text),
+                    ('ready', family, kind, namespace, None))
+                self.assertTrue(first.message_id)
+                self.assertTrue(first.payment_info_ids)
+                self.assertTrue(first.end_to_end_ids)
+                self.assertEqual(first.sha256, files.sha256(content))
+                if os.path.exists(
+                        os.path.join(schemas, flavor + '.xsd')):
+                    self.assertEqual(
+                        (first.xsd_state, first.xsd_schema),
+                        ('valid', flavor + '.xsd'))
+
+                self.pain_call('submit', [first])
+                first, = self.pain_entries(directory)
+                self.assertEqual(first.state, 'submitted')
+                self.assertTrue(first.filename.startswith(prefix))
+                with open(os.path.join(
+                            self.folder(root, directory, 'pain_path'),
+                            first.filename), 'rb') as file_:
+                    self.assertEqual(file_.read(), content)
+
+                # (a) exported already, (b) a new message of the group
+                outcome = pain_file.Processor._duplicate(
+                    None, first, {'sha256': None, 'message_id': None,
+                        'payment_info_ids': None, 'end_to_end_ids': None})
+                self.assertIn(first.filename, outcome.text)
+                Group.sepa_generate_message([Group(group.id)])
+                # (c) the payments in the group exported already
+                _, moved = self.payable_group(env, kind=kind)
+                # (d) the same bytes, (e) the same MsgId, PmtInfId, E2E
+                self.payable_group(env, content, kind=kind)
+                for values in [
+                        {'msg_id': first.message_id},
+                        {'payment_info': first.payment_info_ids},
+                        {'end_to_end': first.end_to_end_ids}]:
+                    self.payable_group(
+                        env, pain_xml(flavor, **values), kind=kind)
+                commit()
+                self.pain_collect([directory])
+                entries = self.pain_entries(directory)[1:]
+                other = entries.pop(1)
+                self.assertEqual(other.message, moved)
+                self.assertEqual(
+                    [(e.state, e.message_text.split(' ')[1:3])
+                        for e in entries], [
+                        ('duplicate', ['payment', 'group']),
+                        ('duplicate', ['same', 'file']),
+                        ('duplicate', ['message', 'ID']),
+                        ('duplicate', ['payment', 'information']),
+                        ('duplicate', ['end', 'to']),
+                        ])
+                self.assertEqual(other.state, 'ready')
+                payment, = other.group.payments
+                with Transaction().set_context(_check_access=False), \
+                        patch.object(type(other.group), 'payments',
+                            [p for p in first.group.payments]):
+                    outcome = pain_file.Processor._duplicate(
+                        None, other, {'sha256': None, 'message_id': None,
+                            'payment_info_ids': None,
+                            'end_to_end_ids': None})
+                self.assertEqual(outcome.state, 'duplicate')
+                self.assertIn(
+                    "a payment", outcome.text)
+                self.assertEqual(len(self.out_pain(root, env)), 1)
+                self.assertEqual(Message(moved.id).state, 'waiting')
+
+                # XSD of the namespace: valid and deviation
+                for body, state in [(ANY, 'valid'), (STRICT, 'deviation')]:
+                    _, message = self.payable_group(env, kind=kind)
+                    with self.xsd_folder(**{
+                                'own.xsd': schema(namespace, body)}):
+                        self.pain_collect([directory])
+                    entry = self.pain_entries(directory)[-1]
+                    self.assertEqual(entry.message, message)
+                    self.assertEqual(
+                        (entry.state, entry.xsd_state), ('ready', state))
 
     @with_transaction()
     def test_pain_duplicates(self):

@@ -12,6 +12,7 @@ from unittest.mock import patch
 from trytond.exceptions import UserError
 from trytond.modules.account_banking_folder.camt import camt_file
 from trytond.modules.account_banking_folder.tests import camt_data
+from trytond.modules.account_statement.exceptions import ImportStatementError
 from trytond.pool import Pool
 from trytond.tests.test_tryton import with_transaction
 
@@ -65,6 +66,40 @@ class StandardTestMixin:
             entry = self.assert_camt_error(root, directory, feedback, IMPORT)
             self.assertIn('Balance', entry.message)
             self.assertNotIn('Error:', entry.message[len(IMPORT):])
+
+    @with_transaction()
+    def test_standard_import_parse(self):
+        """S10: the import wizard wraps any error of the parsing as
+        ImportStatementError; a programming error keeps its kind and its
+        traceback in the log, a refusal its text only"""
+        Import = Pool().get('account.statement.import', type='wizard')
+        for exception, expected, traceback in [
+                (KeyError('parse'), IMPORT + "KeyError: 'parse'", True),
+                (UserError("refused by the parser"),
+                    IMPORT + "refused by the parser", False),
+                (ImportStatementError("not a statement"),
+                    IMPORT + "not a statement", False),
+                ]:
+            with self.subTest(exception=type(exception).__name__), \
+                    tempfile.TemporaryDirectory() as root:
+                with self.exchange(root):
+                    directory, entry = self.camt_ready(root)
+                    parse = 'parse_%s' % entry.file_format
+                    self.assertTrue(hasattr(Import, parse))
+                    with patch.object(
+                            Import, parse, side_effect=exception), \
+                            self.assertLogs(LOGGER, 'DEBUG') as logs:
+                        feedback = camt_file_execute(entry)
+                    from .test_module import commit
+                    commit()
+                entry = self.assert_camt_error(
+                    root, directory, feedback, IMPORT)
+                self.assertEqual(entry.message, expected)
+                tracebacks = [r for r in logs.records
+                    if r.exc_info and 'Tryton standard' in r.getMessage()]
+                self.assertEqual(
+                    [r.exc_info[1] for r in tracebacks],
+                    [exception] if traceback else [])
 
     @with_transaction()
     def test_standard_apply_rules(self):

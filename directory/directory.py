@@ -388,6 +388,15 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
         for name in PATH_FIELDS:
             if name in values:
                 values[name] = paths.clean(values[name])
+        if mode == 'create' and Transaction().context.get(COPY_CONTEXT):
+            # S02.2: the archive fields are readonly, so the server sets
+            # them here and not as values of the copy (S10)
+            values['active'] = False
+            values['archived_at'] = datetime.datetime.now()
+            values['archived_by'] = Transaction().user
+            values['archive_reason'] = gettext(
+                'account_banking_folder.msg_directory_copy_reason',
+                directory=values['name'])
         return values
 
     # Validation (working paper S02 ch. 4.2)
@@ -632,19 +641,17 @@ class Directory(HistoryMixin, ModelSQL, ModelView):
     @classmethod
     def copy(cls, directories, default=None):
         """S02.2 (variant a): the copy is created archived with the reason
-        "Copy of <name>"; the archive fields of the original are not taken
-        over. It becomes active only with Reactivate (F-CONF-02, -03, -05);
+        "Copy of <name>" (preprocess_values); the archive fields of the
+        original are not taken over. It becomes active only with
+        Reactivate (F-CONF-02, -03, -05);
         F-CONF-07 applies to the creation as before"""
         default = default.copy() if default is not None else {}
-        now = datetime.datetime.now()
-        default['active'] = False
-        default['archived_at'] = now
-        default['archived_by'] = Transaction().user
-        default['archive_reason'] = lambda data: gettext(
-            'account_banking_folder.msg_directory_copy_reason',
-            directory=data['name'])
+        # readonly fields may only be copied with their default value
+        default['active'] = cls.default_active()
+        for name in ARCHIVE_FIELDS[1:]:
+            default[name] = None
         # the protection of the start of operation from the copy on
-        default['pain_export_since'] = now
+        default['pain_export_since'] = datetime.datetime.now()
         with Transaction().set_context(**{COPY_CONTEXT: True}):
             return super().copy(directories, default=default)
 

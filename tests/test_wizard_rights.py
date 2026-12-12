@@ -28,35 +28,41 @@ PREPARE = ('banking.payment.file.collect', 'collect',
     'wizard_pain_file_collect_menu')
 
 
-def client_rpc(user, name, method, *args, **context):
-    "Call of a wizard method by the client (protocols/dispatcher.py)"
+def client_rpc(user, name, method, *args, type='wizard', **context):
+    """Call of a method of a wizard or a model (type) by the client
+    (protocols/dispatcher.py)"""
     pool = Pool()
     User = pool.get('res.user')
-    Wizard = pool.get(name, type='wizard')
-    rpc = Wizard.__rpc__[method]
+    Model = pool.get(name, type=type)
+    rpc = Model.__rpc__[method]
     transaction = Transaction()
     with transaction.set_user(user.id):
         context = dict(User.get_preferences(context_only=True), **context)
-        args, kwargs, context, _ = rpc.convert(Wizard, *args, context)
+        args, kwargs, context, _ = rpc.convert(Model, *args, context)
         with transaction.set_context(context):
-            return rpc.result(getattr(Wizard, method)(*args, **kwargs))
+            return rpc.result(getattr(Model, method)(*args, **kwargs))
 
 
-def client_wizard(user, wizard, values=None):
-    """The wizard from its menu entry like the client: start, button, end;
-    returns the defaults of the dialog"""
+def client_wizard(user, wizard, values=None, records=None):
+    """The wizard from its menu entry, with records from the list, like the
+    client: start, button, end; returns the defaults of the dialog"""
     name, button, xml_id = wizard
     action_id = Pool().get('ir.model.data').get_id(
         'account_banking_folder', xml_id)
-    session_id, start, _ = client_rpc(
-        user, name, 'create', action_id=action_id)
+    context = {'action_id': action_id}
+    if records:
+        context.update(
+            active_model=records[0].__name__, active_id=records[0].id,
+            active_ids=[r.id for r in records])
+    session_id, start, _ = client_rpc(user, name, 'create', **context)
     result = client_rpc(
-        user, name, 'execute', session_id, {}, start, action_id=action_id)
-    defaults = result['view']['defaults']
-    client_rpc(
-        user, name, 'execute', session_id,
-        {start: values or {}}, button, action_id=action_id)
-    client_rpc(user, name, 'delete', session_id, action_id=action_id)
+        user, name, 'execute', session_id, {}, start, **context)
+    defaults = result['view']['defaults'] if 'view' in result else {}
+    if button:
+        client_rpc(
+            user, name, 'execute', session_id,
+            {start: values or {}}, button, **context)
+    client_rpc(user, name, 'delete', session_id, **context)
     return defaults
 
 
@@ -91,9 +97,10 @@ class WizardRightsTestMixin:
         commit()
         return companies, directories
 
-    def rights_user(self, companies, groups, **values):
+    def rights_user(self, companies, groups, administrator=False, **values):
         from .test_module import commit, create_user, unique
-        user = create_user(unique('rights'), companies, groups)
+        user = create_user(
+            unique('rights'), companies, groups, administrator=administrator)
         if values:
             Pool().get('res.user').write([user], values)
         commit()
@@ -134,8 +141,11 @@ class WizardRightsTestMixin:
                     ([STATEMENT, PAYMENT],
                         ['camt_process', 'pain_process']),
                     ([ADMIN], ['camt_process', 'pain_process']),
+                    # an administrator without groups (S10)
+                    (None, ['camt_process', 'pain_process']),
                     ]:
-                user = self.rights_user(companies[:1], groups)
+                user = self.rights_user(
+                    companies[:1], groups or [], administrator=groups is None)
                 for call in [client_wizard, checked_wizard]:
                     with self.subTest(groups=groups, call=call.__name__):
                         defaults = []
@@ -228,10 +238,16 @@ class WizardRightsTestMixin:
                     (FETCH, 'camt_collect', [ADMIN]),
                     (PREPARE, 'pain_collect', [PAYMENT]),
                     (PREPARE, 'pain_collect', [ADMIN]),
+                    # an administrator without groups: own companies (S10)
+                    (FETCH, 'camt_collect', None),
+                    (PREPARE, 'pain_collect', None),
                     ]:
-                one = self.rights_user(companies[:1], groups)
+                administrator = groups is None
+                one = self.rights_user(
+                    companies[:1], groups or [], administrator=administrator)
                 both = self.rights_user(
-                    companies, groups, company_filter='all')
+                    companies, groups or [], administrator=administrator,
+                    company_filter='all')
                 for user, expected in [
                         (one, [[function], []]),
                         (both, [[function], [function]])]:
@@ -278,11 +294,16 @@ class WizardRightsTestMixin:
                                 client_wizard, user, wizard,
                                 {'directory': directory.id}))
                         self.assertEqual(functions, [[function]])
-                with self.subTest(wizard=wizard[0], directory='foreign'):
-                    def call():
-                        with self.assertRaises(AccessError) as cm:
-                            client_wizard(
-                                user, wizard, {'directory': foreign.id})
-                        self.assertIn(message, str(cm.exception))
-                    self.assertEqual(
-                        self.new_functions([foreign], call), [[]])
+                administrator = self.rights_user(
+                    companies[:1], [], administrator=True)
+                for stranger in [user, administrator]:
+                    with self.subTest(wizard=wizard[0], directory='foreign',
+                            administrator=stranger.administrator):
+                        def call(stranger=stranger):
+                            with self.assertRaises(AccessError) as cm:
+                                client_wizard(
+                                    stranger, wizard,
+                                    {'directory': foreign.id})
+                            self.assertIn(message, str(cm.exception))
+                        self.assertEqual(
+                            self.new_functions([foreign], call), [[]])

@@ -110,7 +110,7 @@ Statement files
 
 "No company of the exchange folder has a statement journal for the account <IBAN>."
    Create the statement journal with this bank account (*Financial ›
-   Configuration › Statements › Statement Journals*), or add the company to
+   Configuration › Statements › Journals*), or add the company to
    the exchange folder; then *Reprocess*.
 
 "Several companies have a statement journal for the account <IBAN>: …", "The statements of the file belong to several companies: …"
@@ -227,7 +227,7 @@ Example: "Error in the Tryton standard (Import Statement): A value is required f
    ``CLBD``) for the statement.
    Either let the banking software export the statements with balances, or
    change the validation of the statement journal (*Financial ›
-   Configuration › Statements › Statement Journals*, field *Validation
+   Configuration › Statements › Journals*, field *Validation
    Type*, e.g. *Amount* or *Number of Lines*); then *Reprocess* the entry
    and import it again.
 
