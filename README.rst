@@ -47,8 +47,9 @@ options.
 Status
 ******
 
-Ready for the acceptance test with a banking software; not yet tested on
-a real share.
+Beta: all functions are implemented and tested automatically and by hand
+with test data; the acceptance test with a real banking software and a
+real share is still open. Feedback is welcome.
 
 Available:
 

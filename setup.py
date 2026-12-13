@@ -82,7 +82,7 @@ setup(name=name,
                 'tests/*.rst', 'tests/*.xml', 'tests/data/*']),
         },
     classifiers=[
-        'Development Status :: 2 - Pre-Alpha',
+        'Development Status :: 4 - Beta',
         'Environment :: Plugins',
         'Framework :: Tryton',
         'Intended Audience :: Developers',
