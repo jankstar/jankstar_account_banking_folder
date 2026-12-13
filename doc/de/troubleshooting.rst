@@ -68,7 +68,7 @@ Beim Speichern eines Austauschverzeichnisses
    Austauschverzeichnisses.
 
 Läufe (Protokolle)
-=====
+==================
 
 *Abgewiesen* – „Ein anderer Lauf verarbeitet gerade die Auszugsdateien des Austauschverzeichnisses „<Verzeichnis>“.“ (oder Zahlungsdateien)
    Ein Lauf desselben Austauschverzeichnisses und derselben Richtung
@@ -221,7 +221,7 @@ Das Modul ruft drei Funktionen des Tryton-Standards auf:
 * *SEPA-Nachricht erledigen* (englisch *Do SEPA Message*) – setzt die
   SEPA-Nachricht beim Export auf *Erledigt*.
 
-Wenn eine solche Funktion ablehnt wird oder scheitert, wird der Eintrag *Fehler*
+Wenn eine solche Funktion abgelehnt wird oder scheitert, wird der Eintrag *Fehler*
 mit „Fehler im Tryton-Standard (<Funktion>): <Meldung>“.
 Der Schritt wird vollständig zurückgerollt: Es wird kein Kontoauszug
 angelegt, die camt-Datei bleibt in ``IN_CAMT``; es kommt keine Zahlungsdatei

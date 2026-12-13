@@ -8,7 +8,7 @@ Ohne ein solches Ereignis gibt es keine Benachrichtigung; der Lauf unter
 *Rechnungswesen › Banking › Banking-Läufe* ist immer der Nachweis.
 
 Wer Benachrichtigungen erhält
-==============
+=============================
 
 * Zeitplan-Aktionen: die Benutzer, die *Kontoauszüge aus der
   Banking-Software verarbeiten (camt)* oder *Zahlungen für die
@@ -41,7 +41,7 @@ Ein Eintrag, der im selben Lauf neu ist und importiert oder exportiert
 wird, ist kein Handlungsbedarf.
 
 Was die Benachrichtigungen bedeuten
-================
+===================================
 
 .. list-table:: Auszugsdateien (IN)
    :header-rows: 1

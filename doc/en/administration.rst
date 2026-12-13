@@ -42,7 +42,7 @@ Overview
    * - Payment Staging Folder
      - Tryton (*Export*)
      - Tryton (rename into ``OUT_PAIN`` after the commit)
-     - payment files before they are handed over
+     - payment files before they reach ``OUT_PAIN``
    * - Payment Folder (``OUT_PAIN``)
      - Tryton (only by renaming from the staging folder)
      - banking software (scan of the folder); the file stays or the
@@ -65,8 +65,8 @@ The server administrator sets three options in the section
 * ``roots`` – the root of the shared folders as seen from the Tryton
   server, e.g. ``/mnt/FiBu_Banking``; all folders of the exchange
   folders are relative to it;
-* ``exchange`` – the file exchange on or off; keep it off on test systems
-  and on copies of the production database;
+* ``exchange`` – the file exchange is switched on (True) or off (False);
+  keep it off on test systems and on copies of the production database;
 * ``xsd_dir`` – optional folder with XSD files for a schema check, see
   `XSD check`_.
 
@@ -81,8 +81,7 @@ Folders
 =======
 
 Tryton never creates or deletes a folder.
-Create all folders of an exchange folder beforehand on the share, below
-the root:
+Create all folders of an exchange folder beforehand below the root:
 
 * for statements: the statement folder (``IN_CAMT``), the statement archive
   folder and the statement error folder;
@@ -90,8 +89,9 @@ the root:
   folder on the same share as ``OUT_PAIN`` (a rename works only within one
   share).
 
-No folder may be the same as another or lie inside another, within one
-exchange folder and over all active exchange folders.
+No folder may lie inside or above another.
+The folders should be on one device, so that the export into ``OUT_PAIN``
+by *renaming* works in one step.
 The user of the Tryton server needs the right to read and write
 ``IN_CAMT`` and to write the other folders.
 
@@ -142,17 +142,10 @@ Tab *Archive*
    date, user and reason of the archiving.
 
 The five folder fields offer a value help: while typing, the client
-suggests the existing subfolders below the root, one level at a time
-(e.g. ``company1/`` lists the folders in ``company1``); choose one and go
-on typing for the next level.
-Only folders are suggested, no files and no hidden folders (name beginning
-with ``.``), at most 50, and only below the root; a symbolic link that
-leads out of the root is not suggested.
+suggests the existing subfolders below the root, one level at a time.
 The value help only reads the folder list and creates nothing; it needs
-the file exchange on, a valid root and the right to change exchange
+the file exchange on, a valid root and the right to write exchange
 folders, otherwise it suggests nothing.
-Folders already used by another exchange folder are suggested as well;
-saving reports them.
 
 At least one direction must be switched on.
 The rules when saving:
@@ -180,14 +173,15 @@ Check Folders
 -----------------
 
 The button *Check Folders* (German *Verzeichnisse prüfen*) checks for
-the selected exchange folders whether each folder exists, is a folder,
-has the rights needed and lies below the root, and whether the staging
-folder is on the same share as ``OUT_PAIN``.
-It creates, writes, reads and deletes nothing and does not look into the
-folders.
+the selected exchange folders whether each folder exists, has the rights
+needed and lies below the root, and whether the staging folder is on the
+same share as ``OUT_PAIN``.
+This function creates, writes, reads and deletes nothing and does not look
+into the folders.
 The result is shown in a dialog, one paragraph per exchange folder and
-at the end the paragraph *XSD check*; each exchange folder gets a run.
-Use it after every change of the folders and before activating the
+at the end the paragraph *XSD check*; each *Check Folders* gets a banking
+run (log).
+Use the function after every change of the folders and before activating the
 scheduled actions.
 
 Archive, reactivate, copy
@@ -195,12 +189,10 @@ Archive, reactivate, copy
 
 Exchange folders are never deleted.
 *Archive* (German *Archivieren*) asks for a reason and a confirmation; an
-archived exchange folder is not processed and its folders are free for
-another one.
+archived exchange folder is no longer processed and its folders are free
+for another exchange folder.
 *Reactivate* (German *Reaktivieren*) checks the rules again and makes it
 active.
-A copy is created archived (reason "Copy of …"): adapt its folders and
-reactivate it.
 The history of all changes is kept.
 
 Scheduled actions
@@ -213,26 +205,26 @@ Actions* (German *Verwaltung › Zeitplaner › Aktionen*), **inactive**, every
 * *Process Statements from the Banking Software (camt)* (German *Kontoauszüge
   aus der Banking-Software verarbeiten (camt)*): fetches, checks and assigns
   the statement files, imports them when the exchange folder has *Import
-  Automatically*, archives imported entries after the days until archiving;
+  Automatically*, archives imported entries after the given days until
+  archiving;
 * *Process Payments for the Banking Software (pain)* (German *Zahlungen für die
   Banking-Software verarbeiten (pain)*): prepares and checks the payment files,
   exports them when the exchange folder has *Export Automatically*, checks the
   pickup when *Banking Software Deletes Picked up Files* is set, archives
   picked up entries after the days until archiving.
 
-Activate them after the exchange folders have been checked and
+Activate the actions after the exchange folders have been checked and
 ``exchange`` is on.
-Companies set at a scheduled action only select the exchange folders;
-leave them empty to process all.
-When the method is chosen in a new scheduled action, the standard fills in
-all companies; remove them to process all exchange folders, also those of
-companies created later.
+If a company is set at a scheduled action, the exchange folders of this
+company are processed.
+If no company is set, all exchange folders are processed.
+
 An update of the module keeps the settings of the scheduled actions.
 
 The menu entry *Financial › Banking › Run Banking Exchange* (German
-*Rechnungswesen › Banking › Banking-Austausch ausführen*) does by hand what
-both scheduled actions do, for the exchange folders of the user's
-companies and only for the directions the user may operate.
+*Rechnungswesen › Banking › Banking-Austausch ausführen*) runs the
+scheduled actions by hand, but only for the exchange folders of the user's
+companies and only for the directions the user is authorized for.
 
 Notifications of the scheduled actions go to the users who subscribed:
 each user chooses them in the preferences, field *Notifications* (German
@@ -240,14 +232,14 @@ each user chooses them in the preferences, field *Notifications* (German
 their companies.
 See :doc:`notifications`.
 
-Language of the runs
-====================
+Language of the runs (logs)
+===========================
 
-Runs and the messages of the entries are stored as text.
+Runs (logs) and the messages of the entries are stored as text.
 A run of a scheduled action writes in the language of the company of the
 exchange folder, i.e. the field *Language* (German *Sprache*) of the
-company's party; without it in the default language of the database.
-Set *German* at the party of the company to get German runs.
+company's party.
+Set *German* at the party of the company to get German runs (logs).
 A run started by hand uses the language of the user; notifications use the
 language of each recipient.
 
@@ -277,8 +269,10 @@ The module has no groups of its own; it uses those of the standard:
    * - *Accounting* (German *Rechnungswesen*) alone
      - nothing of the module
 
-Statement users do not see the payment files and payment users do not see
-the statement files.
+Users with the right for statements (camt) do not see the payment files
+(pain), and users with the right for payments do not see the statement
+files.
+
 The menu *Financial* of the standard is shown only to the groups
 *Accounting* and *Accounting Administration*: give statement and payment
 users the group *Accounting* as well, otherwise they do not see *Financial
@@ -290,15 +284,16 @@ Payment Files (OUT)* without an exchange folder process only the exchange
 folders the user sees; an exchange folder of other companies is refused.
 These dialogs check the rights themselves, because the client runs them
 without the access check of the server.
+
 A user with the mark *Administrator* (German *Administrator*, in the form
 of the user) may use all functions of the module without any of these
-groups, but only for the exchange folders, files and runs of the user's
-companies.
+groups, but only for the exchange folders, files and runs (logs) of the
+user's companies.
 Nobody, also not the administrator, deletes an exchange folder, a run or
-a statement or payment file.
+a statement or payment file. Such a function is not implemented.
 
-Runs and open errors
-====================
+Runs (logs) and open errors
+===========================
 
 Every function writes a run in *Financial › Banking › Banking Runs* (German
 *Rechnungswesen › Banking › Banking-Läufe*): one run per exchange folder and

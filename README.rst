@@ -14,39 +14,41 @@ EBICS keys; Tryton reads and writes files only:
   created by Tryton are written to the folder ``OUT_PAIN``, where the
   banking software picks them up.
 
-The module is a file transport layer only: bank statements are parsed by
-``account_statement_sepa``, payment files are created by
-``account_payment_sepa``, and matching against open items is done by
-``account_statement_rule`` (optional).
-
 The module only transports files: it never creates or changes camt or pain
-files. Payment files are created by ``account_payment_sepa`` in the flavor
-chosen on the payment journal; the module is format neutral (it checks only
-the message family pain.001 / pain.008 and camt.052 / camt.053 / camt.054,
-any version). Which versions the banking software and the bank accept is
-up to the user; the banking software and the bank must accept it
-(Tryton 8.2 adds pain.001.001.09 and pain.008.001.08).
+files. Bank statements are parsed by ``account_statement_sepa``, payment
+files are created by ``account_payment_sepa`` in the flavor chosen on the
+payment journal, and matching against open items is done by
+``account_statement_rule`` (optional). The module is format neutral: it
+checks only the message family pain.001 / pain.008 and camt.052 / camt.053
+/ camt.054, any version. The banking software and the bank must accept the
+chosen version (Tryton 8.2 adds pain.001.001.09 and pain.008.001.08).
 Optionally the administrator provides XSD files (ISO 20022 or the DK
 schemas ``*_GBIC_*``) in a folder (option ``xsd_dir``); camt and pain files
 are then checked against them, only reading: a deviation is a warning and
 holds the automatic processing until the user decides.
 ZIP files are not processed: unpack them and put the XML files one by one.
 
+This module was developed with the support of Claude Code; the
+requirements, the specification, the review of the code and the acceptance
+tests were done by the developers.
+
 Documentation
 *************
 
-The documentation in ``doc/en/`` (Sphinx) describes the module for its
-roles: administration (``doc/en/administration.rst``), statements
-(``doc/en/statements.rst``), payments (``doc/en/payments.rst``),
-notifications, troubleshooting and the server options
-(``doc/en/configuration.rst``); start with ``doc/en/index.rst``.
-A German version with the same pages is in ``doc/de/``.
+The documentation describes the module for its roles: administration,
+statements, payments, notifications, troubleshooting and the server
+options.
+
+* English: `doc/en <https://github.com/jankstar/jankstar_account_banking_folder/blob/main/doc/en/index.rst>`_,
+  `PDF <https://github.com/jankstar/jankstar_account_banking_folder/blob/main/doc/jankstar_account_banking_folder_en.pdf>`__
+* German: `doc/de <https://github.com/jankstar/jankstar_account_banking_folder/blob/main/doc/de/index.rst>`_,
+  `PDF <https://github.com/jankstar/jankstar_account_banking_folder/blob/main/doc/jankstar_account_banking_folder_de.pdf>`__
 
 Status
 ******
 
-Complete for the acceptance with the banking software (block S07); not
-yet tested on a real share.
+Ready for the acceptance test with a banking software; not yet tested on
+a real share.
 
 Available:
 
@@ -114,6 +116,7 @@ Dependencies
   Tryton).
 * Database: PostgreSQL in production; SQLite only for development and
   tests.
+* For Tryton 8.0 use the branch ``tryton-8.0`` (corrections only).
 
 Tests
 *****
@@ -136,3 +139,5 @@ License
 *******
 
 GPL-3.0-or-later, see ``LICENSE`` and ``COPYRIGHT``.
+This program comes with absolutely no warranty; for details see the GNU
+General Public License, version 3 or later.

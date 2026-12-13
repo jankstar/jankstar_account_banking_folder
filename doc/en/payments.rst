@@ -2,9 +2,9 @@
 Payments
 ########
 
-This page is for the payment users (group *Payment*): it follows a payment
-from the payment group in Tryton to the file that the banking software sends to
-the bank.
+This section is for the users of the payment function (group *Payment*):
+a payment is followed from the payment group in Tryton to the file that the
+banking software sends to the bank.
 
 The way of a payment file
 =========================
@@ -35,10 +35,10 @@ The way of a payment file
    is validated, or by hand.
 
 Only SEPA messages of a payment group are taken, created from the *Export
-Since* of the exchange folder on, of a company with a responsible
-exchange folder.
-Prepare for one exchange folder or for all: leave the field *Exchange
-Folder* empty and press *Prepare* (German *Bereitstellen*).
+Since* of the exchange folder on, of a company with a valid exchange
+folder.
+Prepare for one exchange folder (or for all, when you leave the field
+*Exchange Folder* empty) and press *Prepare* (German *Bereitstellen*).
 
 Format of the payment file
 ==========================
@@ -97,7 +97,7 @@ software has not taken within the days of the exchange folder.
 Each entry shows the payment group, the kind, the family, the payment
 journal, the IBAN, the number of payments, the total, the state, the file
 name, the time exported and the last *Message*; the form links the SEPA
-message and the payment group and shows the runs.
+message and the payment group and shows the runs (logs).
 
 The SEPA message shows *Banking Status* (German *Banking-Status*), *Banking
 File Name* and *Exported at*; the payment group shows *Banking Status*, after
@@ -224,7 +224,7 @@ If a file of the same name already lies in ``OUT_PAIN``, the entry gets
 the next free number; the other file is not touched.
 
 The scheduled action *Process Payments for the Banking Software (pain)* exports
-only when the exchange folder has *Export Automatically*; otherwise the entries
+only when the exchange folder has the mark *Export Automatically*; otherwise the entries
 wait in *Ready to Export* and a notification "to export: N" asks to export
 them by hand.
 
@@ -238,8 +238,10 @@ Tryton warns:
 are no longer exported."
 After the confirmation the open entry becomes *Error* "done by hand, not
 exported"; the module does not export this message any more.
-Use *Done* in the standard only when the payments reach the bank in another
-way.
+
+.. important::
+  Use *Done* in the standard only when the payments reach the bank in
+  another way.
 
 A SEPA message that was set back to *Draft* and changed in the standard is
 exported only after it was checked again.
@@ -247,8 +249,8 @@ exported only after it was checked again.
 Pickup
 ------
 
-With *Banking Software Deletes Picked up Files* at the exchange folder, *Check
-Pickup* (by hand or by the scheduled action) recognizes the pickup when the
+With the mark *Banking Software Deletes Picked up Files* at the exchange
+folder, *Check Pickup* (by hand or by the scheduled action) recognizes the pickup when the
 file is no longer in ``OUT_PAIN``.
 If it is still there after the *Days until Pickup Warning*, the entry is
 marked *Not Picked up*: it stays *Exported* and is listed in *To Review*;
@@ -266,8 +268,9 @@ entry; the file is neither moved nor deleted.
 unlike statement files, where the file is moved into the statement archive
 folder.
 
-Cleaning up ``OUT_PAIN`` is up to the banking software (deleting the files
-after reading them, if it offers that) or to the administration.
+.. important::
+  Cleaning up ``OUT_PAIN`` is up to the banking software (deleting the files
+  after reading them, if it offers that) or to the administration.
 
 The states depend on the setting *Banking Software Deletes Picked up Files*
 (German *Banking-Software löscht übernommene Dateien*) of the exchange

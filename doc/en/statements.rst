@@ -2,8 +2,8 @@
 Statements
 ##########
 
-This page is for the statement users (group *Statement*): it follows a
-statement file from the banking software up to the posted statement in Tryton.
+This section is for the users of the statement function (group
+*Statement*): it follows a statement file from the banking software up to the posted statement in Tryton.
 
 The way of a statement file
 ===========================
@@ -19,15 +19,17 @@ The way of a statement file
    the standard wizard *Import Statement*; the statements are created as
    drafts in the statement journal of the bank account.
    After the import the file is moved into the statement archive folder.
-#. The statements are checked and posted in the standard, *Financial ›
+#. The statements are checked and posted in the Tryton standard, *Financial ›
    Statements › Statements* (German *Rechnungswesen › Auszüge › Auszüge*),
    with *Validate* (German *Prüfen*) and *Post* (German *Festschreiben*).
    With *Apply Statement Rules* set at the exchange folder, the rules of
    the module *Account Statement Rule* match the lines with open items
-   right after the import.
+   right after the import
+   (this step is not part of the module but of the standard; see
+   :doc:`account_statement_rule:index`).
 
-The fetch is done for one exchange folder or for all: leave the field
-*Exchange Folder* empty and press *Fetch* (German *Abrufen*).
+The fetch is done for one exchange folder (or for all, when you leave the
+field *Exchange Folder* empty); press *Fetch* (German *Abrufen*).
 
 The list
 ========
@@ -182,15 +184,16 @@ A file is a *Duplicate*
   *Statement ID*, *Electronic Sequence Number*, *To Date*.
   Statements imported by hand with the standard wizard are found as well.
 
-A feature that is chosen at the exchange folder but missing in the file
-gives an *Error*.
+.. important::
+  A duplicate feature that is chosen at the exchange folder but missing in
+  the file gives an *Error*.
 
 Automatic import
 ----------------
 
 The scheduled action *Process Statements from the Banking Software (camt)*
 fetches, checks and assigns the files.
-It imports them only when the exchange folder has *Import
+The job imports them only when the exchange folder has the mark *Import
 Automatically*; otherwise the entries wait in *Ready to Import* and a
 notification "to import: N" asks to import them by hand.
 Imported entries are archived after the *Days until Archiving*.
@@ -201,7 +204,7 @@ XSD deviation
 
 When the administrator has provided XSD files, *Check* also checks the file
 against the schemas of its namespace.
-The column *XSD* (German *XSD*) shows *Not Checked* (German *Nicht
+The column *XSD* shows *Not Checked* (German *Nicht
 geprüft*), *Valid* (German *Gültig*) or *Deviation* (German *Abweichung*);
 the form shows the schema and the messages in the group *XSD Check*
 (German *XSD-Prüfung*).

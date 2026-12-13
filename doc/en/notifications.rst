@@ -6,8 +6,8 @@ The module notifies when something has happened or when the user must act.
 Without such an event there is no notification; the run in *Financial ›
 Banking › Banking Runs* is always the record.
 
-Who gets them
-=============
+Who receives notifications
+==========================
 
 * Scheduled actions: the users who subscribed to *Process Statements from
   the Banking Software (camt)* or *Process Payments for the Banking Software
@@ -36,8 +36,8 @@ notified again at the next tick.
 An entry that is new and imported or exported in the same run is not an
 action needed.
 
-What they mean
-==============
+What the notifications mean
+===========================
 
 .. list-table:: Statement files (IN)
    :header-rows: 1
@@ -111,7 +111,8 @@ What they mean
      - warning
      - N exported files are still in ``OUT_PAIN`` after the days until the
        pickup warning
-     - look in the banking software whether the transfer folder is scanned
+     - look in the banking software whether the folder ``OUT_PAIN`` is
+       scanned
    * - XSD deviation: N (German *XSD-Abweichung: N*)
      - warning
      - N files are *Ready to Export* but pass none of the XSD files of their

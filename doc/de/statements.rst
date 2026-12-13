@@ -31,7 +31,7 @@ Der Weg einer Auszugsdatei
    gleichen die Regeln des Moduls *Account Statement Rule* die Positionen
    direkt nach dem Import mit offenen Posten ab.
    (dieser Schritt ist nicht Teil des Moduls, sondern des Standards; siehe
-   :doc:`account_statement_rule`).
+   :doc:`account_statement_rule:index`).
 
 Das Abrufen geschieht für ein Austauschverzeichnis (oder für alle, wenn Sie 
 das Feld *Austauschverzeichnis* leer lassen) und drücken Sie *Abrufen* (englisch

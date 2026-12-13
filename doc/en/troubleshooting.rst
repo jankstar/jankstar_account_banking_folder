@@ -65,8 +65,8 @@ When saving an exchange folder
 "You cannot change the exchange folder "<directory>" because you do not have access to all its companies."
    Ask a user with all companies of the exchange folder.
 
-Runs
-====
+Runs (logs)
+===========
 
 *Refused* – "Another run is processing the statement files of the exchange folder "<directory>"." (or payment files)
    A run of the same exchange folder and direction was working, e.g. the
@@ -208,7 +208,7 @@ The module calls three functions of the Tryton standard:
 * *Do SEPA Message* (German *SEPA-Nachricht erledigen*) – sets the SEPA
   message to *Done* when it is exported.
 
-When such a function refuses or fails, the entry becomes *Error* with
+When such a function is refused or fails, the entry becomes *Error* with
 "Error in the Tryton standard (<function>): <message>".
 The step is rolled back completely: no statement is created, the camt file
 stays in ``IN_CAMT``; no payment file is put into ``OUT_PAIN``, the file in

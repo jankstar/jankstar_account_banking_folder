@@ -175,7 +175,7 @@ zu schreiben und die anderen Ordner zu schreiben.
 *Verzeichnisse prüfen* prüft diese Punkte, ohne eine Datei zu schreiben.
 
 Läufe (Protokolle)
-=====
+==================
 
 Jeder Aufruf einer Funktion des Moduls mit Zugriff auf die Dateien wird als
 Lauf unter *Rechnungswesen › Banking › Banking-Läufe* aufgezeichnet: ein
@@ -183,6 +183,18 @@ Lauf je Austauschverzeichnis und Richtung, mit Auslöser, Benutzer, Beginn
 und Ende, Ergebnis, Zählern und jedem Schritt als Textzeile.
 Dieselben Zeilen gehen ins Server-Log (Logger
 ``trytond.modules.account_banking_folder``).
+Im Server-Log maskiert das Modul IBANs: Länderkennung, Prüfziffer,
+``****`` und die letzten vier Zeichen (z. B. ``DE89****3000``), auch in
+Dateinamen und im Text eines Fehlers samt Traceback; eine Kontonummer ohne
+IBAN-Form wird dort maskiert, wo das Modul sie in eine Zeile schreibt
+(``****`` und die letzten vier Zeichen).
+Der Lauf, die Einträge, die Meldungen im Client und die Benachrichtigungen
+behalten die vollständigen Werte.
+Andere Logger werden nicht maskiert: Der Server protokolliert die Aufrufe
+des Clients (Logger ``trytond.protocols.dispatcher``), auf der Stufe
+``INFO`` gekürzt und auf ``DEBUG`` vollständig, sodass diese Zeilen
+Bankdaten enthalten können; betreiben Sie einen Produktivserver nicht auf
+``DEBUG`` und beschränken Sie den Zugriff auf die Log-Dateien.
 Ein Lauf wird in eigenen Transaktionen festgeschrieben und bleibt, wenn die
 Arbeit zurückgerollt wird; er wird danach nie geändert und nie gelöscht,
 auch nicht von der Administration.

@@ -199,11 +199,8 @@ ADMIN = 'account.group_account_admin'
 
 
 class AccountBankingFolderTestCase(
-<<<<<<< HEAD
-        AccessTestMixin, WizardRightsTestMixin, FolderHelpTestMixin,
-=======
-        LogmaskTestMixin, WizardRightsTestMixin, FolderHelpTestMixin,
->>>>>>> tryton-8.0
+        LogmaskTestMixin, AccessTestMixin, WizardRightsTestMixin,
+        FolderHelpTestMixin,
         StandardTestMixin, XsdTestMixin, UiTestMixin,
         PainCronTestMixin, PainTestMixin, CamtCronTestMixin, CamtTestMixin,
         CompanyTestMixin, ModuleTestCase):

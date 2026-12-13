@@ -164,8 +164,8 @@ The user of the Tryton server needs the right to read and write
 ``IN_CAMT`` and to write the other folders.
 *Check Folders* checks these points without writing a file.
 
-Runs
-====
+Runs (logs)
+===========
 
 Every call of a function of the module with access to the files is
 recorded as a run in *Financial › Banking › Banking Runs*: one run per exchange
@@ -189,7 +189,7 @@ rolled back; it is never changed afterwards and never deleted, also not by
 the administrator.
 A run left *Running* by a server abort is set to *Aborted* by the next run
 of the same exchange folder and direction, which notes it as *Recovery*.
-The import of statements and the submission of payments do this after they
+The import of statements and the export of payments do this after they
 got the lock of the exchange folder.
 *Check Folders* takes no lock; it completes only checks of the same
 exchange folder that have been running for more than 10 minutes, so that two

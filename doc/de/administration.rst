@@ -97,7 +97,7 @@ unterhalb der Wurzel an:
   nur innerhalb einer Freigabe).
 
 Kein Ordner darf in oder über einem anderen liegen.
-Die Verzeichnisse sollten auf einem Gerät liegen, damit die Übergabe mit *Umbenennen* in einem Schritt funktioniert.
+Die Verzeichnisse sollten auf einem Gerät liegen, damit der Export nach ``OUT_PAIN`` mit *Umbenennen* in einem Schritt funktioniert.
 Der Benutzer des Tryton-Servers braucht das Recht, ``IN_CAMT`` zu lesen und
 zu schreiben und die anderen Ordner zu schreiben.
 
@@ -158,8 +158,8 @@ Die fünf Ordnerfelder bieten eine Werthilfe: Während der Eingabe schlägt der
 Client die vorhandenen Unterordner unterhalb der Wurzel vor, eine Ebene nach
 der anderen.
 Die Werthilfe liest nur die Ordnerliste und legt nichts an; sie braucht den
-eingeschalteten Dateiaustausch, eine gültige Wurzel und das Recht,
-Dateien zu schreiben, sonst schlägt sie nichts vor.
+eingeschalteten Dateiaustausch, eine gültige Wurzel und das Schreibrecht
+auf die Austauschverzeichnisse, sonst schlägt sie nichts vor.
 
 Mindestens eine Richtung muss eingeschaltet sein.
 Die Regeln beim Speichern:
@@ -204,7 +204,7 @@ Archivieren, reaktivieren, kopieren
 Austauschverzeichnisse werden nie gelöscht.
 *Archivieren* (englisch *Archive*) fragt nach einem Grund und einer
 Bestätigung; ein archiviertes Austauschverzeichnis wird nicht mehr verarbeitet,
-und seine Ordner sind für ein anderes Austauschverzeichnisfrei.
+und seine Ordner sind für ein anderes Austauschverzeichnis frei.
 *Reaktivieren* (englisch *Reactivate*) prüft die Regeln erneut und macht es
 aktiv.
 Die Historie aller Änderungen bleibt erhalten.
@@ -231,7 +231,7 @@ alle 15 Minuten, ohne Unternehmen:
 Aktivieren Sie die Aktionen, nachdem die Austauschverzeichnisse geprüft sind und
 ``exchange`` eingeschaltet ist.
 Wird in einer Zeitplan-Aktion ein Unternehmen angegeben, werden die Austauschverzeichnisse 
-dieses Unternehmen verarbeitet. Bleibt die Zuordnung eines Unternehmen leer, werden alle 
+dieses Unternehmens verarbeitet. Bleibt die Zuordnung eines Unternehmens leer, werden alle 
 Austauschverzeichnisse verarbeitet.
 
 Ein Update des Moduls behält die Einstellungen der Zeitplan-Aktionen.
@@ -249,7 +249,7 @@ Austauschverzeichnisse seiner Unternehmen.
 Siehe :doc:`notifications`.
 
 Sprache der Läufe (Protokolle)
-=================
+==============================
 
 Läufe (Protokolle) und die Meldungen der Einträge werden als Text gespeichert.
 Ein Lauf einer Zeitplan-Aktion schreibt in der Sprache des Unternehmens des
@@ -310,7 +310,7 @@ Niemand, auch nicht der Administrator, löscht ein Austauschverzeichnis,
 einen Lauf oder eine Auszugs- oder Zahlungsdatei. So eine Funktion ist nicht implementiert.
 
 Läufe (Protokolle) und offene Fehler
-=======================
+====================================
 
 Jede Funktion schreibt einen Lauf unter *Rechnungswesen › Banking ›
 Banking-Läufe* (englisch *Financial › Banking › Banking Runs*): einen Lauf

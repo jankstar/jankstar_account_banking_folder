@@ -9,8 +9,8 @@ einer Banking-Software über freigegebene Ordner aus. Es unterstützt die Verwal
 Es werden für die Verarbeitung die Tryton Standard Module *Account Statement* und *Account Payment* verwendet.
 Im Modul werden also die Bank-Dateien selbst nicht verarbeitet, sondern nur zwischen Tryton und der Banking-Software transportiert.
 
-Die Banking-Software muss Dateien über freigegebene Ordner verarbeiten können (z.B. SFirm, StarMoney Business).
-Es werden also über die Banking-Software diese Dateien entweder für Tryton zur Verfügung gestellt (Kontoauszäge) oder
+Die Banking-Software muss Dateien über freigegebene Ordner verarbeiten können (z. B. SFirm, StarMoney Business).
+Es werden also über die Banking-Software diese Dateien entweder für Tryton zur Verfügung gestellt (Kontoauszüge) oder
 Dateien von Tryton verarbeitet (Zahlungsdateien). Die Freigabe und Übertragung der Dateien an die Bank erfolgt ausschließlich über die Banking-Software.
 Also Authentifizierung, Verschlüsselung und Kommunikation mit der Bank erfolgen ausschließlich über die Banking-Software.
 

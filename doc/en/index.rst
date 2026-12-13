@@ -2,23 +2,51 @@
 Account Banking Folder
 ######################
 
+.. rubric:: Introduction
+
 The *Account Banking Folder* module exchanges bank files between Tryton and
-a banking software through shared folders.
-The banking software (e.g. SFirm or StarMoney) is the only program with a
-connection to the bank (EBICS) and with the bank keys; Tryton never talks to a
-bank, it only reads and writes files:
+a banking software through shared folders. It supports the management of
+the files.
+The processing uses the Tryton standard modules *Account Statement* and
+*Account Payment*.
+So the module does not process the bank files themselves, it only
+transports them between Tryton and the banking software.
+
+The banking software must be able to process files through shared folders
+(e.g. SFirm, StarMoney Business).
+The banking software either provides these files for Tryton (statements)
+or processes files of Tryton (payment files). The authorization and the
+transmission of the files to the bank are done only by the banking
+software.
+So authentication, encryption and communication with the bank are done
+only by the banking software.
+
+Supported folder structure:
 
 * **IN** – bank statements (camt.053, optionally camt.052 and camt.054)
   that the banking software exports into the statement folder ``IN_CAMT``
   are fetched, checked and imported as statements of Tryton;
 * **OUT** – SEPA messages of Tryton (pain.001 credit transfers, pain.008
   direct debits) are exported into the payment folder ``OUT_PAIN``, where
-  the banking software reads them; the user authorizes and sends them
-  there.
+  the banking software reads them.
+
+The user authorizes and sends or receives the bank data to or from the
+bank only through the banking software.
 
 IN and OUT are seen from Tryton, like the names of the folders.
 The banking software speaks the other way round: it *exports* the statements
 and *reads* the payment files.
+
+This module works only with a banking software that exchanges the files
+through shared folders.
+The banking software must be operated separately by the user.
+
+This module was developed with the support of Claude Code – all
+requirements, specifications, tests, corrections and optimizations were
+done by developers.
+
+This program comes with absolutely no warranty.
+For details see the GNU General Public License, version 3 or later.
 
 .. rubric:: What the module does not do
 
