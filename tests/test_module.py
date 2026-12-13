@@ -23,6 +23,8 @@ from trytond.modules.account_banking_folder.tests.test_camt_cron import (
     CamtCronTestMixin)
 from trytond.modules.account_banking_folder.tests.test_folder_help import (
     FolderHelpTestMixin)
+from trytond.modules.account_banking_folder.tests.test_logmask import (
+    LogmaskTestMixin)
 from trytond.modules.account_banking_folder.tests.test_pain import (
     PainTestMixin)
 from trytond.modules.account_banking_folder.tests.test_pain_cron import (
@@ -194,8 +196,8 @@ ADMIN = 'account.group_account_admin'
 
 
 class AccountBankingFolderTestCase(
-        WizardRightsTestMixin, FolderHelpTestMixin, StandardTestMixin,
-        XsdTestMixin, UiTestMixin,
+        LogmaskTestMixin, WizardRightsTestMixin, FolderHelpTestMixin,
+        StandardTestMixin, XsdTestMixin, UiTestMixin,
         PainCronTestMixin, PainTestMixin, CamtCronTestMixin, CamtTestMixin,
         CompanyTestMixin, ModuleTestCase):
     "Test Account Banking Folder module"

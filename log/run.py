@@ -22,9 +22,10 @@ from trytond.pyson import Eval, If
 from trytond.transaction import Transaction, without_check_access
 from trytond.wizard import Button, StateTransition, StateView, Wizard
 
-from ..core import config
+from ..core import config, logmask
 
-logger = logging.getLogger('trytond.modules.account_banking_folder')
+#: S17: the filter masks IBANs in every line
+logger = logmask.logger()
 
 DIRECTIONS = [
     ('camt', "Statements (camt)"),
@@ -483,8 +484,9 @@ class RunRecorder:
         with Transaction().new_transaction(), without_check_access():
             Run.write([Run(self.run_id)], values)
 
-    def _line(self, text, level=INFO):
-        "Add the line with the time and commit the run"
+    def _line(self, text, level=INFO, secrets=()):
+        """Add the line with the time and commit the run; the server log
+        gets the line with the account numbers secrets masked (S17, F3)"""
         prefix = ''
         if level in _LEVEL_MESSAGES:
             prefix = '[%s] ' % gettext(
@@ -494,12 +496,13 @@ class RunRecorder:
             prefix, text)
         self.lines.append(line)
         logger.log(
-            _LOG_LEVELS[level], "banking run %s: %s", self.run_id, text)
+            _LOG_LEVELS[level], "banking run %s: %s", self.run_id,
+            logmask.mask_values(text, secrets))
         values = {'history': '\n'.join(self.lines)}
         values.update(self.counters)
         self._write(values)
 
-    def step(self, text, level=INFO):
+    def step(self, text, level=INFO, secrets=()):
         """One step (info, warning, error); committed at once and given to
         the logger; warnings and errors count in count_warning and
         count_error"""
@@ -508,7 +511,7 @@ class RunRecorder:
             self.counters['count_warning'] += 1
         elif level == ERROR:
             self.counters['count_error'] += 1
-        self._line(text, level)
+        self._line(text, level, secrets)
 
     def recovery(self, text):
         "A step of the restart (F8, N-11); counts in count_recovered"

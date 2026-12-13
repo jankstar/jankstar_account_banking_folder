@@ -8,7 +8,6 @@ run (S08) under the advisory lock of the directory and camt (D6); one
 transaction per entry and step, file actions only after the commit
 (N-11)."""
 import datetime
-import logging
 import os
 import posixpath
 from collections import OrderedDict
@@ -23,14 +22,15 @@ from trytond.pyson import Bool, Eval, If
 from trytond.transaction import Transaction, without_check_access
 from trytond.wizard import Button, StateTransition, StateView, Wizard
 
-from ..core import config, files, paths, process
+from ..core import config, files, logmask, paths, process
 from ..core.history import HistoryMixin
 from ..core.process import (  # noqa: F401
     CRON_TRIGGERS, NO_XSD_DEVIATION, Outcome, SystemMixin, XsdMixin)
 from ..log.run import LockedMixin
 from . import documents
 
-logger = logging.getLogger('trytond.modules.account_banking_folder')
+#: S17: the filter masks IBANs in every line
+logger = logmask.logger()
 
 #: 4.1
 STATES = [
@@ -778,20 +778,21 @@ class Processor(process.Processor):
             if not found:
                 return Outcome('error', gettext(
                         'account_banking_folder.msg_camt_no_journal',
-                        account=number), 'error')
+                        account=number), 'error', secrets=[number])
             if len(found) > 1:
                 return Outcome('error', gettext(
                         'account_banking_folder.msg_camt_several_journals',
                         account=number,
                         companies=', '.join(
-                            j.company.rec_name for j in found)), 'error')
+                            j.company.rec_name for j in found)), 'error',
+                    secrets=[number])
             journal, = found
             if (directory.bank_accounts
                     and journal.bank_account not in directory.bank_accounts):
                 return Outcome('error', gettext(
                         'account_banking_folder.msg_camt_bank_account',
                         account=number, directory=directory.rec_name),
-                    'error')
+                    'error', secrets=[number])
             journals.append(journal)
             companies.add(journal.company)
         if len(companies) > 1:
@@ -833,7 +834,8 @@ class Processor(process.Processor):
                             'account_banking_folder.msg_camt_feature_missing',
                             feature=self._feature_string(key),
                             statement=statement['id'] or '-',
-                            account=statement['account_number']), 'error')
+                            account=statement['account_number']), 'error',
+                        secrets=[statement['account_number']])
                 domain.append((field, '=', statement[key]))
             found.extend(Statement.search(domain, order=[('id', 'ASC')]))
         if found:

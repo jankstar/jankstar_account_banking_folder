@@ -2,7 +2,6 @@
 # The COPYRIGHT file at the top level of this repository contains the full
 # copyright notices and license terms.
 import datetime
-import logging
 
 from trytond.exceptions import UserError
 from trytond.i18n import gettext
@@ -13,11 +12,12 @@ from trytond.pyson import Bool, Eval
 from trytond.transaction import Transaction, without_check_access
 from trytond.wizard import Button, StateTransition, StateView, Wizard
 
-from ..core import config, paths, process
+from ..core import config, logmask, paths, process
 from ..core.history import HistoryMixin
 from ..log.run import CHECK_RECOVERY_AGE
 
-logger = logging.getLogger('trytond.modules.account_banking_folder')
+#: S17: the filter masks IBANs in every line
+logger = logmask.logger()
 
 #: All folder fields of a directory (F-CONF-05)
 PATH_FIELDS = [
