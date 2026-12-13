@@ -9,7 +9,6 @@ exchange directory and direction under the advisory lock with one
 transaction per entry and step (Processor, D6, N-11) and the functions of
 the list (ProcessMixin)."""
 import datetime
-import logging
 from collections import OrderedDict
 from contextlib import contextmanager
 
@@ -21,9 +20,10 @@ from trytond.modules.account_statement.exceptions import ImportStatementError
 from trytond.pool import Pool
 from trytond.transaction import Transaction, check_access, without_check_access
 
-from . import config, lock, paths, xsd
+from . import config, lock, logmask, paths, xsd
 
-logger = logging.getLogger('trytond.modules.account_banking_folder')
+#: S17: the filter masks IBANs in every line
+logger = logmask.logger()
 
 #: triggers of the cron (S03.1): no notification for a refused run (S03.2)
 CRON_TRIGGERS = {'cron', 'cron_manual'}
@@ -400,7 +400,8 @@ class Outcome:
     values, step text and level, file action after the commit"""
 
     def __init__(self, state=None, text=None, level='info', values=None,
-            move=False, skipped=False, not_ready=False, details=None):
+            move=False, skipped=False, not_ready=False, details=None,
+            secrets=()):
         self.state = state
         self.text = text
         self.level = level
@@ -412,6 +413,9 @@ class Outcome:
         self.not_ready = not_ready
         #: S11: further lines of the run after the step (info)
         self.details = details or []
+        #: S17 (F3): account numbers without IBAN form that the module put
+        #: into the text; masked in the server log only
+        self.secrets = tuple(secrets)
 
 
 class XsdCheck:
@@ -772,7 +776,7 @@ class Processor:
         self.recorder.step(gettext(
                 'account_banking_folder.msg_camt_step', file=name,
                 text=outcome.text or self._state_text(outcome.state)),
-            level)
+            level, secrets=outcome.secrets)
         for line in outcome.details:
             self.recorder.step(gettext(
                     'account_banking_folder.msg_camt_step', file=name,

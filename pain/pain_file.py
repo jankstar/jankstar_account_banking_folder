@@ -11,7 +11,6 @@ pain (D6); one transaction per entry and step; the file goes into the
 staging folder before the commit and is renamed into OUT_PAIN after it
 (D6 (4), N-11)."""
 import datetime
-import logging
 import os
 import re
 
@@ -26,13 +25,14 @@ from trytond.tools import timezone as tz
 from trytond.transaction import Transaction, without_check_access
 from trytond.wizard import Button, StateTransition, StateView, Wizard
 
-from ..core import config, files, process
+from ..core import config, files, logmask, process
 from ..core.history import HistoryMixin
 from ..core.process import NO_XSD_DEVIATION, Outcome, SystemMixin, XsdMixin
 from ..log.run import LockedMixin
 from . import documents
 
-logger = logging.getLogger('trytond.modules.account_banking_folder')
+#: S17: the filter masks IBANs in every line
+logger = logmask.logger()
 
 #: 4.1
 STATES = [

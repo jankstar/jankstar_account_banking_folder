@@ -173,6 +173,17 @@ folder and direction, with trigger, user, start and end, result,
 counters and every step as a line of text.
 The same lines go to the server log (logger
 ``trytond.modules.account_banking_folder``).
+In the server log the module masks IBANs: country code, check digits,
+``****`` and the last four characters (e.g. ``DE89****3000``), also in file
+names and in the text of an error with its traceback; an account number
+without IBAN form is masked where the module writes it into a line
+(``****`` and the last four characters).
+The run, the entries, the messages in the client and the notifications keep
+the complete values.
+Other loggers are not masked: the server logs the calls of the client
+(logger ``trytond.protocols.dispatcher``), shortened at level ``INFO`` and
+complete at ``DEBUG``, so these lines may hold bank data; do not run a
+production server at ``DEBUG`` and restrict the access to the log files.
 A run is committed in transactions of its own and stays when the work is
 rolled back; it is never changed afterwards and never deleted, also not by
 the administrator.
