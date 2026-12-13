@@ -2,8 +2,8 @@
 <!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="390"
-    viewBox="0 0 900 390" font-family="Helvetica, Arial, sans-serif"
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="406"
+    viewBox="0 0 900 406" font-family="Helvetica, Arial, sans-serif"
     font-size="12" role="img" aria-labelledby="title desc">
   <title id="title">States of a payment file</title>
   <desc id="desc">Main path New, Ready to Export, Exported, Picked up,
@@ -76,12 +76,12 @@ copyright notices and license terms. -->
 
   <!-- from the main path into the tab -->
   <path class="edge" d="M 100 94 V 228"/>
-  <text class="label" x="96" y="150" text-anchor="end">Check,</text>
+  <text class="label" x="96" y="150" text-anchor="end">Check*,</text>
   <text class="label" x="96" y="164" text-anchor="end">Discard</text>
   <path class="edge" d="M 140 230 V 96"/>
   <text class="label" x="146" y="150">Reprocess</text>
   <path class="edge" d="M 290 94 V 228"/>
-  <text class="label" x="296" y="190">Export,</text>
+  <text class="label" x="296" y="190">Export*,</text>
   <text class="label" x="296" y="204">Discard</text>
   <path class="edge" d="M 495 94 V 228"/>
   <text class="label" x="501" y="190">Rename failed</text>
@@ -96,4 +96,5 @@ copyright notices and license terms. -->
   <!-- notes -->
   <text class="small" x="40" y="352">With an XSD deviation the entry stays Ready to Export and is listed in To Review as well;</text>
   <text class="small" x="40" y="368">only Export despite XSD Deviation exports it.</text>
+  <text class="small" x="40" y="384">* Depending on the result, the entry goes to To Review (Error or Duplicate).</text>
 </svg>

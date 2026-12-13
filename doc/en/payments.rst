@@ -108,7 +108,7 @@ A user sees only the entries of their companies.
 States and functions
 ====================
 
-.. figure:: payment_states.svg
+.. figure:: ../images/payment_states.svg
    :alt: New, Ready to Export, Exported, Picked up, Archived;
          Error, Duplicate and Discarded in the tab To Review; the functions
          are the arrows.

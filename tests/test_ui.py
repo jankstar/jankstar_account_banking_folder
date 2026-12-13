@@ -125,8 +125,19 @@ BRITISH = re.compile(
 #: S12 (F6, T2, T3): the name of the banking software the module was first
 #: written for, in two parts so that this file does not hold it either
 FORMER_NAME = 'sf' + 'irm'
-#: S12 (F6): at most one example sentence in doc/ may name it
+#: S12 (F6), S16: at most one example sentence per language of the
+#: documentation (doc/en, doc/de) may name it
 DOC_EXAMPLES = 1
+#: S16 (F1): the languages of the documentation, one folder each
+DOC_LANGUAGES = ['en', 'de']
+#: S16 (F5): German terms of the user interface (D13) the German
+#: documentation must use
+DOC_TERMS_DE = TERMS + ["Automatisch exportieren", "Automatisch importieren"]
+#: S16 (F5): English names of the user interface that the German
+#: documentation uses only in "(englisch *label*)"
+DOC_ENGLISH = [
+    'Exchange Folder', 'Statement File', 'Payment File', 'Banking Runs',
+    'Run Banking Exchange', 'Ready to Export', 'Ready to Import']
 #: S12 (T2): not checked: the specification (not part of the module),
 #: version control, caches and build results
 UNCHECKED = {'specs', '__pycache__', 'build', 'dist', '_build'}
@@ -138,6 +149,13 @@ DOC_PO_MODULES = [
     'modules/account_payment_sepa']
 #: S09 (4.3): "(German *label*)", also over line breaks
 GERMAN = re.compile(r'German\s+\*([^*]+)\*')
+#: S16: in doc/de "*German label* (englisch *English label*)"
+ENGLISH = re.compile(r'(?:\*([^*]+)\*\s+\()?englisch\s+\*([^*]+)\*')
+#: S16 (F5): section adornment characters of reStructuredText
+ADORNMENT = re.compile(r'^([=\-#*~^"+`:.\'_])\1+$')
+#: S16 (F5): target labels and pictures
+LABEL = re.compile(r'^\.\. _([^:]+):\s*$', re.M)
+PICTURE = re.compile(r'^\.\. (?:image|figure):: (\S+)', re.M)
 
 
 def module_path(*parts):
@@ -148,11 +166,56 @@ def po_path():
     return module_path('locale', 'de.po')
 
 
-def doc_files():
-    "S09: the pages of the documentation and the README"
-    folder = module_path('doc')
+def doc_pages(language):
+    "S16: the pages of the documentation in one language"
+    folder = module_path('doc', language)
     return [os.path.join(folder, n) for n in sorted(os.listdir(folder))
-        if n.endswith('.rst')] + [module_path('README.rst')]
+        if n.endswith('.rst')]
+
+
+def doc_files():
+    "S09: the English pages of the documentation and the README"
+    return doc_pages('en') + [module_path('README.rst')]
+
+
+def doc_structure(path):
+    """S16 (F5): number of headings per level (levels in the order the
+    adornment styles first appear), labels and pictures of a page"""
+    with open(path, encoding='utf-8') as file:
+        text = file.read()
+    lines = text.splitlines()
+    styles, counts = [], {}
+    for i, line in enumerate(lines[:-1]):
+        under = ADORNMENT.match(lines[i + 1])
+        if (not line.strip() or line[0].isspace() or ADORNMENT.match(line)
+                or not under):
+            continue
+        over = i > 0 and lines[i - 1] == lines[i + 1]
+        style = (under.group(1), over)
+        if style not in styles:
+            styles.append(style)
+        level = styles.index(style)
+        counts[level] = counts.get(level, 0) + 1
+    return (
+        [counts[n] for n in sorted(counts)], sorted(LABEL.findall(text)),
+        PICTURE.findall(text))
+
+
+def po_pairs():
+    """S16: (English, German) labels of the module and of the standard
+    modules quoted in the documentation, "%(count)s" written as N"""
+    import trytond
+    paths = [po_path()] + [
+        os.path.join(os.path.dirname(trytond.__file__), m, 'locale', 'de.po')
+        for m in DOC_PO_MODULES]
+    pairs = set()
+    for path in paths:
+        for entry in polib.pofile(path):
+            if entry.msgstr:
+                pairs.add(tuple(
+                        ' '.join(t.replace('%(count)s', 'N').split())
+                        for t in (entry.msgid, entry.msgstr)))
+    return pairs
 
 
 def module_files():
@@ -372,15 +435,80 @@ class UiTestMixin:
         nowhere in the module (file names, code, views, messages, de.po,
         tests, README, CLAUDE.md) except at most one example sentence in
         doc/; the specification is not checked"""
-        examples = []
+        examples = {language: [] for language in DOC_LANGUAGES}
         for name, text in module_files():
             with self.subTest(file=name):
                 self.assertNotIn(FORMER_NAME, name.lower())
             lines = [n for n, line in enumerate(text.splitlines(), 1)
                 if FORMER_NAME in line.lower()]
-            if name.startswith('doc' + os.sep):
-                examples.extend((name, n) for n in lines)
+            parts = name.split(os.sep)
+            if parts[0] == 'doc' and len(parts) > 2 and parts[1] in examples:
+                examples[parts[1]].extend((name, n) for n in lines)
             else:
                 with self.subTest(file=name):
                     self.assertEqual(lines, [])
-        self.assertLessEqual(len(examples), DOC_EXAMPLES, examples)
+        for language, found in examples.items():
+            with self.subTest(language=language):
+                self.assertLessEqual(len(found), DOC_EXAMPLES, found)
+
+    def test_doc_terms_de(self):
+        """S16 (F5, T2): the German documentation uses the German terms of
+        D13, no forbidden German term (D13), no English name of the user
+        interface outside "(englisch *label*)", and every English label in
+        parentheses is a label of de.po of the module or of the standard,
+        with the German label before it as its translation"""
+        pairs = po_pairs()
+        english = {e for e, _ in pairs}
+        texts = []
+        for path in doc_pages('de'):
+            with open(path, encoding='utf-8') as file:
+                text = file.read()
+            texts.append(' '.join(text.split()))
+            name = os.path.basename(path)
+            for word in FORBIDDEN:
+                with self.subTest(file=name, word=word):
+                    self.assertNotIn(word, text.lower())
+            rest = ENGLISH.sub('', text)
+            for word in DOC_ENGLISH:
+                with self.subTest(file=name, english=word):
+                    self.assertNotIn(word, ' '.join(rest.split()))
+            for match in ENGLISH.finditer(text):
+                german = ' '.join((match.group(1) or '').split())
+                label = ' '.join(match.group(2).split())
+                parts = label.split(' › ')
+                german_parts = german.split(' › ') if german else []
+                for n, part in enumerate(parts):
+                    with self.subTest(file=name, label=part):
+                        self.assertIn(part, english)
+                        if len(german_parts) == len(parts):
+                            self.assertIn((part, german_parts[n]), pairs)
+        text = ' '.join(texts)
+        for term in DOC_TERMS_DE:
+            with self.subTest(term=term):
+                self.assertIn(term, text)
+
+    def test_doc_structure(self):
+        """S16 (F5, T4): both languages have the same pages, per page the
+        same number of headings per level and the same labels; every
+        picture exists"""
+        names = {
+            language: [os.path.basename(p) for p in doc_pages(language)]
+            for language in DOC_LANGUAGES}
+        self.assertTrue(names['en'])
+        self.assertEqual(names['de'], names['en'])
+        for name in names['en']:
+            structures = {}
+            for language in DOC_LANGUAGES:
+                path = module_path('doc', language, name)
+                structures[language] = doc_structure(path)
+                for picture in structures[language][2]:
+                    with self.subTest(page=name, language=language,
+                            picture=picture):
+                        self.assertTrue(os.path.isfile(os.path.normpath(
+                                    os.path.join(
+                                        os.path.dirname(path), picture))))
+            with self.subTest(page=name):
+                self.assertTrue(structures['en'][0])
+                self.assertEqual(structures['de'][:2], structures['en'][:2])
+                self.assertEqual(
+                    len(structures['de'][2]), len(structures['en'][2]))

@@ -35,11 +35,12 @@ ZIP files are not processed: unpack them and put the XML files one by one.
 Documentation
 *************
 
-The documentation in ``doc/`` (Sphinx) describes the module for its roles:
-administration (``doc/administration.rst``), statements
-(``doc/statements.rst``), payments (``doc/payments.rst``), notifications,
-troubleshooting and the server options (``doc/configuration.rst``); start
-with ``doc/index.rst``.
+The documentation in ``doc/en/`` (Sphinx) describes the module for its
+roles: administration (``doc/en/administration.rst``), statements
+(``doc/en/statements.rst``), payments (``doc/en/payments.rst``),
+notifications, troubleshooting and the server options
+(``doc/en/configuration.rst``); start with ``doc/en/index.rst``.
+A German version with the same pages is in ``doc/de/``.
 
 Status
 ******
@@ -52,7 +53,7 @@ Available:
 * Exchange folders (*Financial › Configuration › Banking › Exchange
   Folders*) for one or more companies, optionally limited to bank
   accounts, with folders relative to the root configured in
-  ``trytond.conf`` (see ``doc/configuration.rst``), separate folders for
+  ``trytond.conf`` (see ``doc/en/configuration.rst``), separate folders for
   the banking software and Tryton, the button *Check Folders* (checks
   only, creates and writes nothing), history, and archiving instead of
   deleting.
@@ -94,7 +95,7 @@ Available:
   direction only for the users allowed to operate it.
 * Notifications of the cron jobs under the titles *Statement Files
   (IN)* and *Payment Files (OUT)*, runs in the language of the
-  company's party (see ``doc/configuration.rst``).
+  company's party (see ``doc/en/configuration.rst``).
 * Optional XSD check (option ``xsd_dir``): mark *XSD* at the statement and
   payment files, deviations in the tab *To Review*, *Continue despite XSD
   Deviation* and *Export despite XSD Deviation* by hand.

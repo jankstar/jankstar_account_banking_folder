@@ -71,7 +71,7 @@ companies of the exchange folder, afterwards the company found.
 States and functions
 ====================
 
-.. figure:: statement_states.svg
+.. figure:: ../images/statement_states.svg
    :alt: New, Checked, Ready to Import, Imported, Archived; Ignored,
          Duplicate, Error and Discarded in the tab To Review; the functions
          are the arrows.

@@ -67,7 +67,7 @@ setup(name=name,
             'https://github.com/jankstar/jankstar_account_banking_folder',
         'Documentation':
             'https://github.com/jankstar/jankstar_account_banking_folder/'
-            'tree/main/doc',
+            'tree/main/doc/en',
         },
     keywords='Tryton banking software folder bank statement camt SEPA pain',
     package_dir={'trytond.modules.account_banking_folder': '.'},

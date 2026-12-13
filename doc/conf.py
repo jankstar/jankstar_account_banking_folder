@@ -99,4 +99,30 @@ try:
 except FileNotFoundError:
     pass
 
+#: S16.1 (F6): title of the documentation per language of the build; the
+#: English build keeps the description of setup.py
+TITLES = {
+    'de': (
+        "Austausch von Bankdateien (camt/pain) mit einer Banking-Software "
+        "über Ordner für Tryton"),
+    }
+
+
+def localize_title(app, config):
+    """S16.1: -D language=de is applied only after this file was read, so
+    the title is set when the configuration is complete"""
+    title = TITLES.get(config.language)
+    if not title:
+        return
+    config.project = title
+    config.html_title = title
+    config.latex_documents = [
+        (start, target, title) + tuple(rest)
+        for start, target, _, *rest in config.latex_documents]
+
+
+def setup(app):
+    app.connect('config-inited', localize_title)
+
+
 del get_info, info, base_url, modules_url, trytond_url

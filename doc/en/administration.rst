@@ -9,7 +9,7 @@ The technical details of the server options are in :doc:`configuration`.
 Overview
 ========
 
-.. figure:: folders.svg
+.. figure:: ../images/folders.svg
    :alt: The bank exchanges files only with the banking software. The
          banking software exports the statements into IN_CAMT and scans
          OUT_PAIN; Tryton fetches and imports the statements, moves them into its archive or error
@@ -115,7 +115,9 @@ Tab *Statements (camt)*
    (camt.053)* (German *Kontoauszug (camt.053)*), *Intraday (camt.052)*
    (German *Vormerkposten (camt.052)*) and *Debit/Credit Notification
    (camt.054)* (German *Sammlerauflösung (camt.054)*); the *Minimum Age* of a
-   file in seconds; *Import Automatically* (German *Automatisch
+   file in seconds (default 30): a younger file is not processed yet, because
+   the banking software may still be writing it (see *Check* in the chapter
+   on statements); *Import Automatically* (German *Automatisch
    importieren*); *Days until Archiving*; *Apply Statement Rules*; the
    features of the duplicate check (*Statement ID*, *Electronic Sequence
    Number*, *To Date*, at least one).

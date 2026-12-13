@@ -2,8 +2,8 @@
 <!-- This file is part of the account_banking_folder module for Tryton.
 The COPYRIGHT file at the top level of this repository contains the full
 copyright notices and license terms. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="390"
-    viewBox="0 0 900 390" font-family="Helvetica, Arial, sans-serif"
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="406"
+    viewBox="0 0 900 406" font-family="Helvetica, Arial, sans-serif"
     font-size="12" role="img" aria-labelledby="title desc">
   <title id="title">States of a statement file</title>
   <desc id="desc">Main path New, Checked, Ready to Import, Imported,
@@ -74,17 +74,17 @@ copyright notices and license terms. -->
 
   <!-- from the main path into the tab -->
   <path class="edge" d="M 100 94 V 228"/>
-  <text class="label" x="96" y="150" text-anchor="end">Check</text>
+  <text class="label" x="96" y="150" text-anchor="end">Check*</text>
   <path class="edge" d="M 140 230 V 96"/>
   <text class="label" x="146" y="150">Reprocess</text>
   <path class="edge" d="M 275 94 V 228"/>
-  <text class="label" x="270" y="200" text-anchor="end">Assign,</text>
+  <text class="label" x="270" y="200" text-anchor="end">Assign*,</text>
   <text class="label" x="270" y="214" text-anchor="end">Discard</text>
   <path class="edge" d="M 310 230 V 96"/>
   <text class="label" x="316" y="150">Reprocess</text>
   <text class="small" x="316" y="163">(error in Assign)</text>
   <path class="edge" d="M 460 94 V 228"/>
-  <text class="label" x="466" y="200">Import,</text>
+  <text class="label" x="466" y="200">Import*,</text>
   <text class="label" x="466" y="214">Discard</text>
 
   <!-- from the tab to Archived -->
@@ -95,4 +95,5 @@ copyright notices and license terms. -->
   <!-- notes -->
   <text class="small" x="40" y="352">A file that is not ready stays New. Continue runs Check, Assign and Import in one go.</text>
   <text class="small" x="40" y="368">With an XSD deviation the entry stays Checked and is listed in To Review as well.</text>
+  <text class="small" x="40" y="384">* Depending on the result, the entry goes to To Review (Ignored, Duplicate or Error).</text>
 </svg>
